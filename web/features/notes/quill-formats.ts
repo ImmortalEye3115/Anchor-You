@@ -1,5 +1,7 @@
+import { markdownToDelta } from "@/features/import-export/adapters/markdown-mapping";
 import { HIGHLIGHTS } from "@/lib/design/tokens";
 import { LINK_PROTOCOLS } from "./link-utils";
+import { isMarkdownPaste } from "./markdown-paste";
 import { deleteWholeLines, isWholeLines, type QuillInstance } from "./quill";
 import { MAX_LIST_INDENT } from "./quill-lines";
 
@@ -93,7 +95,8 @@ export function registerNoteFormats(Quill: QuillStatic) {
     onPaste(range: Range, data: { text?: string; html?: string }) {
       const quill = this.quill;
       const text = data.text?.replace(/\r\n?/g, "\n");
-      const { html } = data;
+      const isMarkdown = isMarkdownPaste(text, data.html);
+      const html = isMarkdown ? "markdown" : data.html;
       const formats = quill.getFormat(range.index);
       const line = pick(formats, (key) => LINE_FORMATS.includes(key));
       const [caretLine, offset] = quill.getLine(range.index);
@@ -117,7 +120,10 @@ export function registerNoteFormats(Quill: QuillStatic) {
           "code-block": formats["code-block"],
         });
       } else if (html) {
-        pasted = this.convertHTML(html);
+        pasted =
+          isMarkdown && text
+            ? new Delta().concat(markdownToDelta(text) as DeltaInstance)
+            : this.convertHTML(html);
         const last = pasted.ops[pasted.ops.length - 1];
         const lastFormats = cleanLine(last?.attributes ?? {});
         // Only Anchor's own copies say whether their last line was whole.
