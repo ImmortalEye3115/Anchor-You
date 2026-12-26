@@ -10,6 +10,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/theme/context_extensions.dart';
 import '../../core/theme/tokens/anchor_tokens.dart';
 import '../../core/widgets/app_buttons.dart';
+import '../../core/widgets/page_bar.dart';
 import '../../l10n/l10n.dart';
 import '../notes/domain/note.dart';
 import '../notes/presentation/notes_controller.dart';

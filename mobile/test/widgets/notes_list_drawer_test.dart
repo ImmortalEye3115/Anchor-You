@@ -1,4 +1,3 @@
-import 'package:anchor/features/hidden_notes/hidden_notes.dart';
 import 'package:anchor/core/network/connectivity_provider.dart';
 import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/storage/preferences_repository.dart';
@@ -6,6 +5,7 @@ import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/anchor_sheet.dart';
 import 'package:anchor/features/auth/domain/user.dart';
 import 'package:anchor/features/auth/presentation/auth_controller.dart';
+import 'package:anchor/features/hidden_notes/hidden_notes.dart';
 import 'package:anchor/features/notes/data/repository/notes_repository.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/presentation/notes_controller.dart';
