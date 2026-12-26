@@ -8,9 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getNote } from "@/features/notes/api";
 import type { Note } from "@/features/notes/types";
 import { useIsHidden } from "@/features/tags/hooks";
-import { askToUnlock, useHiddenNotesStore } from "./store";
-
-const LOCKS_AFTER_AWAY = 5 * 60 * 1000;
+import { askToUnlock, lockExpired, useHiddenNotesStore } from "./store";
 
 /** Stands in front of the note, whether a card, a link or a reload opened it. */
 export function HiddenNoteGate({
@@ -33,7 +31,7 @@ export function HiddenNoteGate({
         .find((listed) => listed.id === noteId),
   });
   const isUnlocked = useHiddenNotesStore((s) => s.unlocked.has(noteId));
-  const lock = useHiddenNotesStore((s) => s.lock);
+  const unlock = useHiddenNotesStore((s) => s.unlock);
   // A note that can't be read has nothing to guard; its page says why.
   const isKnown = isError ? !note || !!isHiddenNote : !!note && !!isHiddenNote;
   const isLocked = isKnown && !!note && !!isHiddenNote?.(note) && !isUnlocked;
@@ -41,21 +39,20 @@ export function HiddenNoteGate({
   const [wasOpened, setWasOpened] = React.useState(isOpen);
   if (isOpen && !wasOpened) setWasOpened(true);
 
-  React.useEffect(() => () => lock(noteId), [lock, noteId]);
-
+  // Using the note keeps it open; its ten minutes start with the last touch.
   React.useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onVisibility = () => {
-      clearTimeout(timer);
-      if (document.hidden)
-        timer = setTimeout(() => lock(noteId), LOCKS_AFTER_AWAY);
-    };
+    if (!isUnlocked) return;
+    const keepOpen = () => unlock(noteId);
+    const onVisibility = () => lockExpired();
+    document.addEventListener("keydown", keepOpen, true);
+    document.addEventListener("pointerdown", keepOpen, true);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      clearTimeout(timer);
+      document.removeEventListener("keydown", keepOpen, true);
+      document.removeEventListener("pointerdown", keepOpen, true);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [lock, noteId]);
+  }, [isUnlocked, noteId, unlock]);
 
   const wasAsked = React.useRef(false);
   React.useEffect(() => {

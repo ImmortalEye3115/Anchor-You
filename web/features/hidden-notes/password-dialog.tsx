@@ -24,6 +24,7 @@ export function PasswordDialog() {
   const isOpen = useHiddenNotesStore((s) => !!s.answer);
   const settle = useHiddenNotesStore((s) => s.settle);
   const hasPassword = useAuthStore((s) => s.user?.hasPassword !== false);
+  const lockAll = useHiddenNotesStore((s) => s.lockAll);
   const [password, setPassword] = React.useState("");
   const [passwordError, setPasswordError] = React.useState<string | null>(null);
   const passwordInput = React.useRef<HTMLInputElement>(null);
@@ -42,6 +43,9 @@ export function PasswordDialog() {
       passwordInput.current?.focus();
     },
   });
+
+  // Signing out takes this off the page, and locks everything.
+  React.useEffect(() => () => lockAll(), [lockAll]);
 
   React.useEffect(() => {
     if (isOpen) return;
@@ -62,7 +66,8 @@ export function PasswordDialog() {
           <DialogHeader>
             <DialogTitle className="pr-0">Unlock hidden note</DialogTitle>
             <DialogDescription>
-              Hidden notes lock again when you leave them.
+              It stays unlocked for 10 minutes, or until you close or reload
+              this tab.
             </DialogDescription>
           </DialogHeader>
           <DialogBody>

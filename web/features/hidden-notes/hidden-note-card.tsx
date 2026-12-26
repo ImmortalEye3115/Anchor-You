@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Note } from "@/features/notes/types";
 import { cn } from "@/lib/utils";
-import { askToUnlock } from "./store";
+import { askToUnlock, lockExpired, useHiddenNotesStore } from "./store";
 
 /**
  * A hidden note's card. The words under the frost are made up, so nothing of
@@ -42,7 +42,10 @@ export function HiddenNoteCard({
             onPick?.(note.id, e.shiftKey);
             return;
           }
-          if (await askToUnlock(note.id)) router.push(href);
+          lockExpired();
+          const { unlocked } = useHiddenNotesStore.getState();
+          if (unlocked.has(note.id) || (await askToUnlock(note.id)))
+            router.push(href);
         }}
         onKeyDown={(e) => {
           if (e.key === " " && onPick) {

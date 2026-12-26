@@ -171,7 +171,7 @@ void main() {
             theme: AppTheme.light(),
             home: const HiddenNoteGate(
               noteId: 'n1',
-              locksWhenLeft: true,
+              isMainPage: true,
               child: Text('the words', textDirection: TextDirection.ltr),
             ),
           ),
@@ -204,10 +204,20 @@ void main() {
       expect(find.text('the words'), findsOneWidget);
     });
 
-    testWidgets('locks again once it is left', (tester) async {
+    testWidgets('stays unlocked for ten minutes after it is left', (
+      tester,
+    ) async {
       final lock = _FakeLock();
       await pumpGate(tester, lock);
-      expect(container.read(unlockedNotesProvider), {'n1'});
+      final unlocked = container.read(unlockedNotesProvider.notifier);
+      var now = DateTime(2026, 12, 26, 12);
+      unlocked.clock = () => now;
+
+      // Reading or writing for long doesn't lock it.
+      now = now.add(const Duration(minutes: 30));
+      await tester.pump(const Duration(minutes: 30));
+      expect(find.text('the words'), findsOneWidget);
+
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -215,8 +225,52 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(container.read(unlockedNotesProvider), isEmpty);
       expect(lock.private, [true, false]);
+      expect(container.read(unlockedNotesProvider), {'n1'});
+
+      now = now.add(const Duration(minutes: 9));
+      await tester.pump(const Duration(minutes: 9));
+      expect(container.read(unlockedNotesProvider), {'n1'});
+
+      now = now.add(const Duration(minutes: 1));
+      await tester.pump(const Duration(minutes: 1));
+      expect(container.read(unlockedNotesProvider), isEmpty);
+    });
+
+    testWidgets('locks while it is open once the app was away for ten '
+        'minutes', (tester) async {
+      final lock = _FakeLock();
+      await pumpGate(tester, lock);
+      final unlocked = container.read(unlockedNotesProvider.notifier);
+      var now = DateTime(2026, 12, 26, 12);
+      unlocked.clock = () => now;
+
+      Future<void> goAwayFor(Duration away) async {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        now = now.add(away);
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pump();
+        await tester.pump();
+      }
+
+      await goAwayFor(const Duration(minutes: 9));
+      expect(find.text('the words'), findsOneWidget);
+      await goAwayFor(const Duration(minutes: 10));
+      expect(find.text('the words'), findsNothing);
+      expect(find.text('Hidden note'), findsOneWidget);
+      expect(lock.asked, 1);
     });
 
     testWidgets('any other note just opens', (tester) async {

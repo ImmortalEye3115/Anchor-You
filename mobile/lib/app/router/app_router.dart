@@ -107,7 +107,7 @@ GoRouter goRouter(Ref ref) {
                 child: HiddenNoteGate(
                   noteId: id,
                   note: note,
-                  locksWhenLeft: true,
+                  isMainPage: true,
                   child: NoteEditScreen(noteId: id, note: note),
                 ),
               );
@@ -193,7 +193,7 @@ GoRouter goRouter(Ref ref) {
             key: ValueKey('widget-note/$id'),
             child: HiddenNoteGate(
               noteId: id,
-              locksWhenLeft: true,
+              isMainPage: true,
               child: NoteEditScreen(noteId: id),
             ),
           );

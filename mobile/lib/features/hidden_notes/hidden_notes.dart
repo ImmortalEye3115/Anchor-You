@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ids.dart';
+import '../../core/session/active_user_id_provider.dart';
 import '../../l10n/l10n.dart';
 import '../notes/data/repository/notes_repository.dart';
 import '../notes/domain/note.dart';
@@ -95,43 +96,101 @@ class HiddenNotes {
   }
 }
 
-/// The hidden notes someone proved they may read. Each closes again once it
-/// is left, and all of them once the app was away for a while.
+/// The hidden notes someone proved they may read. Each stays open for a while
+/// after it is left, and none outlives the app.
 final unlockedNotesProvider = NotifierProvider<UnlockedNotes, Set<String>>(
   UnlockedNotes.new,
 );
 
 class UnlockedNotes extends Notifier<Set<String>> {
-  /// Picking a photo or answering a call shouldn't lock the note.
-  static const away = Duration(seconds: 30);
+  static const staysOpen = Duration(minutes: 10);
 
-  DateTime? _leftAt;
+  /// When each unlocked note locks; none for a note that is being read.
+  final Map<String, DateTime> _locksAt = {};
+  final Set<String> _onScreen = {};
+  DateTime? _pausedAt;
+  Timer? _timer;
 
   @override
   Set<String> build() {
+    // Someone else signing in starts with everything locked.
+    ref.watch(activeUserIdProvider);
+    _locksAt.clear();
+    _onScreen.clear();
+    // Timers may stand still while the app is away, so the clock decides.
     final lifecycle = AppLifecycleListener(
-      onPause: () => _leftAt ??= DateTime.now(),
-      onResume: () {
-        final leftAt = _leftAt;
-        _leftAt = null;
-        if (leftAt == null || DateTime.now().difference(leftAt) < away) return;
-        _set(const {});
-      },
+      onPause: () => _pausedAt ??= clock(),
+      onResume: _resumed,
     );
-    ref.onDispose(lifecycle.dispose);
+    ref.onDispose(() {
+      lifecycle.dispose();
+      _timer?.cancel();
+    });
     return const {};
   }
 
-  void unlock(String noteId) => _set({...state, noteId});
+  @visibleForTesting
+  DateTime Function() clock = DateTime.now;
 
-  void lock(String noteId) {
-    if (state.contains(noteId)) _set({...state}..remove(noteId));
+  void unlock(String noteId) {
+    _locksAt[noteId] = clock().add(staysOpen);
+    state = {...state, noteId};
+    _wait();
   }
 
-  void _set(Set<String> next) {
-    if (state.isEmpty != next.isEmpty) {
-      unawaited(ref.read(screenLockProvider).setPrivate(next.isNotEmpty));
+  void lock(String noteId) {
+    _locksAt.remove(noteId);
+    if (state.contains(noteId)) state = {...state}..remove(noteId);
+    _wait();
+  }
+
+  /// The note is on screen: it doesn't lock while someone is writing, and
+  /// stays out of screenshots.
+  void opened(String noteId) {
+    _locksAt.remove(noteId);
+    if (_onScreen.add(noteId)) _keepPrivate();
+    _wait();
+  }
+
+  void left(String noteId) {
+    if (!_onScreen.remove(noteId)) return;
+    _keepPrivate();
+    if (state.contains(noteId)) unlock(noteId);
+  }
+
+  void _keepPrivate() => unawaited(
+    ref.read(screenLockProvider).setPrivate(_onScreen.isNotEmpty),
+  );
+
+  void _resumed() {
+    final pausedAt = _pausedAt;
+    _pausedAt = null;
+    if (pausedAt != null && clock().difference(pausedAt) >= staysOpen) {
+      _locksAt.clear();
+      state = const {};
     }
-    state = next;
+    _lockExpired();
+  }
+
+  void _lockExpired() {
+    final now = clock();
+    final expired = {
+      for (final MapEntry(key: id, value: at) in _locksAt.entries)
+        if (!at.isAfter(now)) id,
+    };
+    if (expired.isNotEmpty) {
+      expired.forEach(_locksAt.remove);
+      state = state.difference(expired);
+    }
+    _wait();
+  }
+
+  void _wait() {
+    _timer?.cancel();
+    _timer = null;
+    if (_locksAt.isEmpty) return;
+    final next = _locksAt.values.reduce((a, b) => a.isBefore(b) ? a : b);
+    final wait = next.difference(clock());
+    _timer = Timer(wait.isNegative ? Duration.zero : wait, _lockExpired);
   }
 }

@@ -176,7 +176,8 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
   Future<void> _open(Note note) async {
     if (_searching) FocusScope.of(context).unfocus();
     final hiddenTagIds = ref.read(hiddenTagIdsProvider).value ?? const {};
-    if (note.isHiddenBy(hiddenTagIds)) {
+    if (note.isHiddenBy(hiddenTagIds) &&
+        !ref.read(unlockedNotesProvider).contains(note.id)) {
       if (!await unlockNote(context, ref, note.id) || !mounted) return;
     }
     context.go(AppRoutes.note(note.id), extra: note);

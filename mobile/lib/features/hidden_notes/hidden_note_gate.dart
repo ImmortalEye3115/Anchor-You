@@ -24,7 +24,7 @@ class HiddenNoteGate extends ConsumerStatefulWidget {
     super.key,
     required this.noteId,
     this.note,
-    this.locksWhenLeft = false,
+    this.isMainPage = false,
     required this.child,
   });
 
@@ -33,8 +33,9 @@ class HiddenNoteGate extends ConsumerStatefulWidget {
   /// The note as the list had it, so the page doesn't wait for it.
   final Note? note;
 
-  /// Whether closing this page locks the note again.
-  final bool locksWhenLeft;
+  /// The note itself, not a page above it like its history. The time until
+  /// the note locks starts when this page closes.
+  final bool isMainPage;
   final Widget child;
 
   @override
@@ -45,6 +46,7 @@ class _HiddenNoteGateState extends ConsumerState<HiddenNoteGate> {
   late final UnlockedNotes _unlocked = ref.read(unlockedNotesProvider.notifier);
   bool _wasOpened = false;
   bool _wasAsked = false;
+  bool _isReading = false;
 
   @override
   void initState() {
@@ -54,11 +56,11 @@ class _HiddenNoteGateState extends ConsumerState<HiddenNoteGate> {
 
   @override
   void dispose() {
-    if (widget.locksWhenLeft) {
+    if (widget.isMainPage) {
       final unlocked = _unlocked;
       final noteId = widget.noteId;
       // Providers can't change while the tree is being torn down.
-      scheduleMicrotask(() => unlocked.lock(noteId));
+      scheduleMicrotask(() => unlocked.left(noteId));
     }
     super.dispose();
   }
@@ -71,6 +73,17 @@ class _HiddenNoteGateState extends ConsumerState<HiddenNoteGate> {
     });
   }
 
+  void _setReading(bool isReading) {
+    if (!widget.isMainPage || _isReading == isReading) return;
+    _isReading = isReading;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      isReading
+          ? _unlocked.opened(widget.noteId)
+          : _unlocked.left(widget.noteId);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final hidden = ref.watch(hiddenTagIdsProvider).value;
@@ -78,11 +91,12 @@ class _HiddenNoteGateState extends ConsumerState<HiddenNoteGate> {
     final note = stored.value ?? widget.note;
     // A note that is gone has nothing to guard; its page says so.
     final isKnown = hidden != null && (note != null || stored.hasValue);
+    final isHidden = isKnown && note != null && note.isHiddenBy(hidden);
     final isOpen =
         isKnown &&
-        (note == null ||
-            !note.isHiddenBy(hidden) ||
+        (!isHidden ||
             ref.watch(unlockedNotesProvider).contains(widget.noteId));
+    _setReading(isHidden && isOpen);
     if (isOpen) _wasOpened = true;
     if (isKnown && !isOpen) _askOnce();
     return Stack(

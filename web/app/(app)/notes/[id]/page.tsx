@@ -159,6 +159,7 @@ function NoteEditor({
       }
       // Hiding closes the note, so what was just hidden isn't left on screen.
       actions.goBack();
+      setTimeout(() => useHiddenNotesStore.getState().lock(noteId), 1000);
       refreshNotes();
       toast.success("Note hidden", {
         undo: () =>

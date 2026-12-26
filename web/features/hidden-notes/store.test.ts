@@ -1,12 +1,30 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { askForPassword, askToUnlock, useHiddenNotesStore } from "./store";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  askForPassword,
+  askToUnlock,
+  STAYS_UNLOCKED,
+  useHiddenNotesStore,
+} from "./store";
 
 const store = () => useHiddenNotesStore.getState();
 
 describe("hidden notes", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     store().settle(false);
     store().lockAll();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("stays unlocked for ten minutes after the last use", () => {
+    store().unlock("n1");
+    vi.advanceTimersByTime(STAYS_UNLOCKED - 1000);
+    store().unlock("n1");
+    vi.advanceTimersByTime(STAYS_UNLOCKED - 1000);
+    expect(store().unlocked.has("n1")).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(store().unlocked.has("n1")).toBe(false);
   });
 
   it("opens only the note that was asked for", async () => {
