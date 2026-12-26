@@ -16,6 +16,7 @@ import 'package:anchor/features/notes/presentation/editor/editor_tool_button.dar
 import 'package:anchor/features/notes/presentation/editor/editor_toolbar.dart';
 import 'package:anchor/features/notes/presentation/editor/line_kind.dart';
 import 'package:anchor/features/notes/presentation/editor/link_bubble.dart';
+import 'package:anchor/features/notes/presentation/editor/markdown_field.dart';
 import 'package:anchor/features/notes/presentation/editor/rich_text_editor.dart';
 import 'package:anchor/features/notes/presentation/editor/slash_hint.dart';
 import 'package:anchor/features/notes/presentation/editor/slash_menu.dart';
@@ -291,6 +292,80 @@ void main() {
     final note = captured.single as Note;
     expect(note.content, contains('hello'));
     expect(note.title, isEmpty);
+  });
+
+  group('editing as Markdown', () {
+    const note = Note(
+      id: 'n1',
+      title: 'Plan',
+      content:
+          '{"ops":[{"insert":"Hi "},{"insert":"there","attributes":'
+          '{"bold":true}},{"insert":"\\n"}]}',
+    );
+    final field = find.byType(MarkdownField);
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(barButton('Edit as Markdown'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.tap(barButton('Show formatted text'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the source, and changes nothing by itself', (
+      tester,
+    ) async {
+      await pumpScreen(tester, note: note);
+      await open(tester);
+      expect(find.text('Hi **there**'), findsOneWidget);
+      await close(tester);
+      expect(field, findsNothing);
+      expect(
+        editorController(tester).document.toPlainText(),
+        'Hi there\n',
+      );
+      await tester.pump(const Duration(seconds: 3));
+      verifyNever(() => notesRepo.updateNote(any()));
+    });
+
+    testWidgets('pasted Markdown comes back formatted, and is saved', (
+      tester,
+    ) async {
+      await pumpScreen(tester, note: note);
+      await open(tester);
+      await tester.enterText(
+        find.descendant(of: field, matching: find.byType(TextField)),
+        '## Shopping\n- [ ] Bread',
+      );
+      await close(tester);
+      expect(
+        editorController(tester).document.toPlainText(),
+        'Shopping\nBread\n',
+      );
+      await tester.pump(const Duration(seconds: 3));
+      final saved =
+          verify(() => notesRepo.updateNote(captureAny())).captured.single
+              as Note;
+      expect(saved.content, contains('"header":2'));
+      expect(saved.content, contains('"list":"unchecked"'));
+    });
+
+    testWidgets('saves while the source is still showing', (tester) async {
+      await pumpScreen(tester, note: note);
+      await open(tester);
+      await tester.enterText(
+        find.descendant(of: field, matching: find.byType(TextField)),
+        '**all bold**',
+      );
+      await tester.pump(const Duration(seconds: 3));
+      final saved =
+          verify(() => notesRepo.updateNote(captureAny())).captured.single
+              as Note;
+      expect(saved.content, contains('"bold":true'));
+      expect(field, findsOneWidget);
+    });
   });
 
   testWidgets('an untouched new note is never saved', (tester) async {

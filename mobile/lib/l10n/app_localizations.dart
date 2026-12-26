@@ -3784,6 +3784,24 @@ abstract class AppLocalizations {
   /// **'Archived'**
   String get groupArchived;
 
+  /// Button that shows a note's text as raw Markdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit as Markdown'**
+  String get noteMarkdownOpen;
+
+  /// Button that leaves Markdown and shows the formatted note.
+  ///
+  /// In en, this message translates to:
+  /// **'Show formatted text'**
+  String get noteMarkdownClose;
+
+  /// Hint in an empty note while it is edited as Markdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Write in Markdown'**
+  String get noteMarkdownHint;
+
   /// The note’s color or pattern.
   ///
   /// In en, this message translates to:

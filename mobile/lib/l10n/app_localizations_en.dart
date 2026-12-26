@@ -2486,6 +2486,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupArchived => 'Archived';
 
   @override
+  String get noteMarkdownOpen => 'Edit as Markdown';
+
+  @override
+  String get noteMarkdownClose => 'Show formatted text';
+
+  @override
+  String get noteMarkdownHint => 'Write in Markdown';
+
+  @override
   String get noteBackground => 'Background';
 
   @override

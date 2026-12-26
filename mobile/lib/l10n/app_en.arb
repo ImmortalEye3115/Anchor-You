@@ -3337,6 +3337,18 @@
   "@groupArchived": {
     "description": "Heading of the archived notes listed below the others in search results and on a tag's page, with their count. On a tag's page it can be tapped to show or hide them."
   },
+  "noteMarkdownOpen": "Edit as Markdown",
+  "@noteMarkdownOpen": {
+    "description": "Button that shows a note's text as raw Markdown."
+  },
+  "noteMarkdownClose": "Show formatted text",
+  "@noteMarkdownClose": {
+    "description": "Button that leaves Markdown and shows the formatted note."
+  },
+  "noteMarkdownHint": "Write in Markdown",
+  "@noteMarkdownHint": {
+    "description": "Hint in an empty note while it is edited as Markdown."
+  },
   "noteBackground": "Background",
   "@noteBackground": {
     "description": "The note’s color or pattern."

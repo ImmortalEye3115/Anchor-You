@@ -26,6 +26,8 @@ class NoteBar extends StatelessWidget {
     required this.onBackground,
     required this.onReminder,
     required this.onMore,
+    this.isMarkdown = false,
+    this.onMarkdown,
   });
 
   final NoteAppearance appearance;
@@ -42,13 +44,24 @@ class NoteBar extends StatelessWidget {
   /// Null while the note is new and has nothing to act on yet.
   final VoidCallback? onMore;
 
+  final bool isMarkdown;
+
+  /// Null hides the switch between Markdown and formatted text.
+  final VoidCallback? onMarkdown;
+
   @override
   Widget build(BuildContext context) {
     final leading = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         PageBackButton(onPressed: onBack),
-        if (isUnsynced) _UnsyncedBadge(appearance: appearance),
+        if (isUnsynced)
+          _UnsyncedBadge(
+            appearance: appearance,
+            // Four buttons leave no room for the words on a phone.
+            isIconOnly:
+                onMarkdown != null && MediaQuery.sizeOf(context).width < 420,
+          ),
       ],
     );
     final actions = <Widget>[
@@ -59,6 +72,15 @@ class NoteBar extends StatelessWidget {
           onPressed: onHistory,
         )
       else ...[
+        if (!isReadOnly && onMarkdown != null)
+          BarButton(
+            icon: LucideIcons.code,
+            label: isMarkdown
+                ? context.l10n.noteMarkdownClose
+                : context.l10n.noteMarkdownOpen,
+            color: isMarkdown ? context.anchor.accentStrong : null,
+            onPressed: onMarkdown,
+          ),
         if (!isReadOnly)
           BarButton(
             icon: LucideIcons.palette,
@@ -83,9 +105,10 @@ class NoteBar extends StatelessWidget {
 }
 
 class _UnsyncedBadge extends StatelessWidget {
-  const _UnsyncedBadge({required this.appearance});
+  const _UnsyncedBadge({required this.appearance, required this.isIconOnly});
 
   final NoteAppearance appearance;
+  final bool isIconOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -109,12 +132,13 @@ class _UnsyncedBadge extends StatelessWidget {
               size: AnchorTokens.sizeIconSmall,
               color: appearance.colors.muted,
             ),
-            Text(
-              context.l10n.noteOnThisPhone,
-              style: AppTypography.footnote.copyWith(
-                color: appearance.colors.muted,
+            if (!isIconOnly)
+              Text(
+                context.l10n.noteOnThisPhone,
+                style: AppTypography.footnote.copyWith(
+                  color: appearance.colors.muted,
+                ),
               ),
-            ),
           ],
         ),
       ),

@@ -29,12 +29,15 @@ import '../data/repository/note_shares_repository.dart';
 import '../data/repository/notes_repository.dart';
 import '../domain/note.dart';
 import '../domain/note_attachment.dart';
+import '../domain/note_blocks.dart';
 import '../domain/note_history.dart';
 import 'checked_folds_controller.dart';
 import 'editor/editor_overlay.dart';
 import 'editor/editor_overlay_controller.dart';
 import 'editor/editor_palette.dart';
 import 'editor/line_kind.dart';
+import 'editor/markdown_draft.dart';
+import 'editor/markdown_field.dart';
 import 'editor/rich_text_editor.dart';
 import 'note_actions.dart';
 import 'note_editor_controller.dart';
@@ -65,11 +68,14 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     with WidgetsBindingObserver, TickerProviderStateMixin {
   final _titleFocus = FocusNode();
   final _editorFocus = FocusNode();
+  final _markdownFocus = FocusNode();
   final _editorKey = GlobalKey<RichTextEditorState>();
   final _scroll = ScrollController();
   final _corrections = ScrollCorrections();
   late final _scrollOffset = ScrollOffset(_scroll, corrections: _corrections);
   final _titleHistory = UndoHistoryController();
+  late final _content = _EditorContent(_editorKey);
+  int _contentVersion = 0;
   double _readOnlyBarHeight = 0;
   late final AnimationController _nudge = AnimationController(
     vsync: this,
@@ -85,7 +91,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     notes: ref.read(notesRepositoryProvider),
     sharesOf: (noteId) =>
         ref.read(noteSharesRepositoryProvider).getNoteShares(noteId),
-    editor: _EditorContent(_editorKey),
+    editor: _content,
     newNoteTagIds: [?ref.read(selectedTagFilterProvider)],
     onNoteDeleted: _handleNoteDeleted,
     note: widget.note,
@@ -107,7 +113,10 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
 
   bool get _isReadOnly => _draft.isReadOnly;
 
-  bool get _writing => _titleFocus.hasFocus || _editorFocus.hasFocus;
+  MarkdownDraft? get _markdown => _content.markdown;
+
+  bool get _writing =>
+      _titleFocus.hasFocus || _editorFocus.hasFocus || _markdownFocus.hasFocus;
 
   @override
   void initState() {
@@ -122,6 +131,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     }
     _titleFocus.addListener(_focusChanged);
     _editorFocus.addListener(_focusChanged);
+    _markdownFocus.addListener(_focusChanged);
     if (_openedAsNew) _draft.title.addListener(_updateEmptyNoteActions);
   }
 
@@ -153,6 +163,12 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
 
   void _draftChanged() {
     if (!mounted) return;
+    if (_draft.contentVersion != _contentVersion) {
+      // The text was replaced from elsewhere.
+      _contentVersion = _draft.contentVersion;
+      _content.handover = null;
+      _markdown?.load(_draft.initialContent);
+    }
     setState(() {});
     final route = NoteMorphRoute.of(context);
     if (route == null) return;
@@ -230,14 +246,53 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     _editorOverlay.dispose();
     _titleFocus.removeListener(_focusChanged);
     _editorFocus.removeListener(_focusChanged);
+    _markdownFocus.removeListener(_focusChanged);
     _titleFocus.dispose();
     _editorFocus.dispose();
+    _markdownFocus.dispose();
+    _markdown?.dispose();
     _scroll.dispose();
     _corrections.dispose();
     _titleHistory.dispose();
     _nudge.dispose();
     _flash.dispose();
     super.dispose();
+  }
+
+  void _toggleMarkdown() {
+    final draft = _markdown;
+    final content = _content.content ?? _draft.initialContent;
+    if (draft == null && !MarkdownDraft.canEdit(content)) return;
+    Haptics.selection();
+    final wasWriting = _editorFocus.hasFocus || _markdownFocus.hasFocus;
+    _editorOverlay
+      ..closeLink()
+      ..closeSubmenu();
+    setState(() {
+      if (draft == null) {
+        _content.markdown = MarkdownDraft(content);
+      } else {
+        // Set first: a save may run before the rich editor is built again.
+        _content
+          ..handover = content
+          ..markdown = null;
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      draft?.dispose();
+      if (!mounted) return;
+      if (draft != null) _bodyBlankChanged(_editor?.isEmpty ?? true);
+      if (wasWriting && !_isReadOnly) {
+        (draft == null ? _markdownFocus : _editorFocus).requestFocus();
+      }
+      // The toolbar needs the rich editor, which exists only from here on.
+      setState(() {});
+    });
+  }
+
+  void _markdownChanged(String text) {
+    _bodyBlankChanged(text.trim().isEmpty);
+    _draft.contentChanged();
   }
 
   void _showBackground() {
@@ -458,12 +513,20 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
 
   void _focusEditorEnd() {
     if (_isReadOnly) return _shakeReadOnly();
+    if (_markdown case final draft?) {
+      _markdownFocus.requestFocus();
+      draft.controller.selection = TextSelection.collapsed(
+        offset: draft.controller.text.length,
+      );
+      return;
+    }
     _editor?.focusEnd();
   }
 
   void _splitTitle() {
     final editor = _editor;
-    if (editor == null) return;
+    final markdown = _markdown;
+    if (editor == null && markdown == null) return;
     final value = _draft.title.value;
     final text = value.text;
     final selection = value.selection.isValid
@@ -474,7 +537,17 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
       text: head,
       selection: TextSelection.collapsed(offset: head.length),
     );
-    editor.addFirstLine(text.substring(selection.end));
+    final rest = text.substring(selection.end);
+    if (markdown == null) {
+      editor?.addFirstLine(rest);
+      return;
+    }
+    if (rest.isNotEmpty) {
+      markdown.controller.text = '$rest\n${markdown.controller.text}';
+      _markdownChanged(markdown.controller.text);
+    }
+    _markdownFocus.requestFocus();
+    markdown.controller.selection = const TextSelection.collapsed(offset: 0);
   }
 
   void _joinTitle(String words) {
@@ -550,6 +623,8 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
       onBackground: _showBackground,
       onReminder: _showReminder,
       onMore: isNew ? null : _showMore,
+      isMarkdown: _markdown != null,
+      onMarkdown: _draft.isLoaded ? _toggleMarkdown : null,
     );
 
     final content = Column(
@@ -672,7 +747,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
                     ),
                 ],
               ),
-              if (showsEmptyNoteActions)
+              if (showsEmptyNoteActions && _markdown == null)
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     AnchorTokens.spaceGutterPhone,
@@ -708,10 +783,18 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
               ),
               child: child,
             ),
-            child: _draft.isLoaded
+            child: _markdown != null
+                ? MarkdownField(
+                    controller: _markdown!.controller,
+                    focusNode: _markdownFocus,
+                    isReadOnly: _isReadOnly,
+                    hintColor: appearance.colors.muted,
+                    onChanged: _markdownChanged,
+                  )
+                : _draft.isLoaded
                 ? RichTextEditor(
                     key: _editorKey,
-                    initialContent: _draft.initialContent,
+                    initialContent: _content.handover ?? _draft.initialContent,
                     contentVersion: _draft.contentVersion,
                     focusNode: _editorFocus,
                     canEdit: !_isReadOnly,
@@ -857,18 +940,35 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
 }
 
 class _EditorContent implements NoteEditorContent {
-  const _EditorContent(this._key);
+  _EditorContent(this._key);
 
   final GlobalKey<RichTextEditorState> _key;
 
-  @override
-  String? get content => _key.currentState?.getContent();
+  /// Set while the note is edited as Markdown.
+  MarkdownDraft? markdown;
+
+  /// What Markdown left for the rich editor to open with.
+  String? handover;
+
+  RichTextEditorState? get _editor => _key.currentState;
 
   @override
-  String? get plainText => _key.currentState?.getPlainText();
+  String? get content =>
+      markdown?.content ?? _editor?.getContent() ?? handover;
 
   @override
-  bool? matches(String? content) => _key.currentState?.matchesContent(content);
+  String? get plainText {
+    if (markdown case final draft?) return draft.plainText;
+    if (_editor case final editor?) return editor.getPlainText();
+    return handover == null ? null : plainTextOf(handover);
+  }
+
+  @override
+  bool? matches(String? content) {
+    if (markdown case final draft?) return draft.matches(content);
+    if (_editor case final editor?) return editor.matchesContent(content);
+    return handover == null ? null : isSameContent(handover, content);
+  }
 }
 
 class _AboveKeyboard extends StatelessWidget {
