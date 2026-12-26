@@ -7,11 +7,12 @@ import 'tokens/anchor_tokens.dart';
 AnchorColors wallpaperColors(Color seed, Brightness brightness) {
   final isDark = brightness == Brightness.dark;
   final base = isDark ? AnchorColors.dark : AnchorColors.light;
+  // A gray accent would otherwise come out tinted.
+  final isGray = HSVColor.fromColor(seed).saturation < 0.05;
   final scheme = ColorScheme.fromSeed(
     seedColor: seed,
     brightness: brightness,
-    // A gray accent would otherwise come out tinted.
-    dynamicSchemeVariant: HSVColor.fromColor(seed).saturation < 0.05
+    dynamicSchemeVariant: isGray
         ? DynamicSchemeVariant.monochrome
         : DynamicSchemeVariant.tonalSpot,
   );
@@ -36,7 +37,8 @@ AnchorColors wallpaperColors(Color seed, Brightness brightness) {
     // Main buttons, New note, the selection bar and toasts.
     appInverse: scheme.primary,
     appOnInverse: scheme.onPrimary,
-    appInverseLink: scheme.primaryContainer,
+    // The gray scheme's container is too close to its primary to read.
+    appInverseLink: isGray ? scheme.inversePrimary : scheme.primaryContainer,
     appInverseDanger: scheme.errorContainer,
     notes: {
       ...base.notes,
