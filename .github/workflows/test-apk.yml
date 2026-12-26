@@ -3,6 +3,9 @@ name: Test APK
 on:
   push:
     branches: [material-you]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/test-apk.yml"
   workflow_dispatch:
 
 concurrency:
