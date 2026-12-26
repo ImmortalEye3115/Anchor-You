@@ -187,6 +187,7 @@ void main() {
       expect(lock.asked, 1);
       expect(lock.private, [true]);
       expect(find.text('the words'), findsOneWidget);
+      container.read(unlockedNotesProvider.notifier).lock('n1');
     });
 
     testWidgets('shows nothing when that fails, and can be tried again', (
@@ -202,6 +203,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(lock.asked, 2);
       expect(find.text('the words'), findsOneWidget);
+      container.read(unlockedNotesProvider.notifier).lock('n1');
     });
 
     testWidgets('stays unlocked for ten minutes after it is left', (
