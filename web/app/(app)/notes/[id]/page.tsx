@@ -9,6 +9,12 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth";
 import {
+  HiddenNoteGate,
+  hideNotes,
+  unhideNotes,
+  useHiddenNotesStore,
+} from "@/features/hidden-notes";
+import {
   deletionDate,
   EditorSkeleton,
   getNoteShares,
@@ -27,7 +33,14 @@ import {
   useNoteEditor,
 } from "@/features/notes";
 import type { RichTextEditorHandle } from "@/features/notes/components/editor";
-import { createTag, nextTagColor, type Tag, useTags } from "@/features/tags";
+import { useRefreshNotes } from "@/features/notes/hooks/use-refresh-notes";
+import {
+  createTag,
+  nextTagColor,
+  type Tag,
+  useIsHidden,
+  useTags,
+} from "@/features/tags";
 import { useDelayedFlag } from "@/lib/hooks/use-delayed-flag";
 import { swapView } from "@/lib/morph";
 import { cn } from "@/lib/utils";
@@ -49,12 +62,19 @@ export default function NoteEditorPage() {
       setCreatedHere(null);
   }
   const editsInPlace = routeId === "new" || routeId === createdHere;
-  return (
+  const noteEditor = (
     <NoteEditor
       key={editsInPlace ? `new-${newVisit}` : routeId}
       routeId={routeId}
       onCreated={setCreatedHere}
     />
+  );
+  return editsInPlace ? (
+    noteEditor
+  ) : (
+    <HiddenNoteGate key={routeId} noteId={routeId}>
+      {noteEditor}
+    </HiddenNoteGate>
   );
 }
 
@@ -118,6 +138,37 @@ function NoteEditor({
     queryKey: ["note-shares", noteId],
     queryFn: () => getNoteShares(noteId),
     enabled: !isNew && isOwner && shareCount > 0,
+  });
+
+  const isHidden = !!useIsHidden()?.({ tagIds: editor.selectedTagIds });
+  const refreshNotes = useRefreshNotes();
+  const toggleHidden = useMutation({
+    mutationFn: async () => {
+      await editor.flushEdits();
+      if (isHidden) return unhideNotes([noteId]);
+      // Else the page would ask for the password while it closes.
+      useHiddenNotesStore.getState().unlock(noteId);
+      await hideNotes([noteId]);
+    },
+    onSuccess: async () => {
+      if (isHidden) {
+        await refreshNotes();
+        await editor.refetchNote();
+        toast.success("Note no longer hidden");
+        return;
+      }
+      // Hiding closes the note, so what was just hidden isn't left on screen.
+      actions.goBack();
+      refreshNotes();
+      toast.success("Note hidden", {
+        undo: () =>
+          unhideNotes([noteId]).then(refreshNotes, () =>
+            toast.error("Couldn’t undo that"),
+          ),
+      });
+    },
+    onError: () =>
+      toast.error(isHidden ? "Couldn’t unhide note" : "Couldn’t hide note"),
   });
 
   const createTagMutation = useMutation({
@@ -258,6 +309,8 @@ function NoteEditor({
             canSetReminder={canSetReminder}
             isPinned={editor.isPinned}
             isArchived={editor.isArchived}
+            isHidden={isHidden}
+            onToggleHidden={() => toggleHidden.mutate()}
             background={editor.background}
             reminder={editor.reminder}
             sharedWithCount={shareCount}

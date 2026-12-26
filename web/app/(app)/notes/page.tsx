@@ -4,6 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
+  Eye,
+  EyeOff,
   Hash,
   Pin,
   PinOff,
@@ -28,6 +30,11 @@ import { SelectionBar } from "@/components/ui/selection-bar";
 import { toast } from "@/components/ui/toast";
 import { Tip } from "@/components/ui/tooltip";
 import {
+  askForPassword,
+  hideNotes,
+  unhideNotes,
+} from "@/features/hidden-notes";
+import {
   bulkArchiveNotes,
   bulkDeleteNotes,
   bulkPinNotes,
@@ -50,7 +57,7 @@ import { useNoteList } from "@/features/notes/hooks/use-note-list";
 import { useRefreshNotes } from "@/features/notes/hooks/use-refresh-notes";
 import { deletedNotesText, deleteNotesWarning } from "@/features/notes/trash";
 import type { Note } from "@/features/notes/types";
-import { tagColorStyle, useTagMap } from "@/features/tags";
+import { tagColorStyle, useIsHidden, useTagMap } from "@/features/tags";
 import { eachLimited } from "@/lib/each";
 import { rememberNewNoteButton } from "@/lib/morph";
 import { plural } from "@/lib/utils";
@@ -68,6 +75,8 @@ const UNDOABLE_ACTIONS = {
     undo: (ids: string[]) => bulkPinNotes(ids, true),
     done: "unpinned",
   },
+  hide: { run: hideNotes, undo: unhideNotes, done: "hidden" },
+  unhide: { run: unhideNotes, undo: hideNotes, done: "no longer hidden" },
   archive: {
     run: (ids: string[]) => bulkArchiveNotes(ids),
     undo: (ids: string[]) => eachLimited(ids, unarchiveNote),
@@ -129,6 +138,8 @@ function NotesView({ tagId }: { tagId: string | null }) {
     list.hasArchived && archived.query.isError && !archived.query.data;
 
   const allPinned = chosen.length > 0 && chosen.every((n) => n.isPinned);
+  const isHidden = useIsHidden();
+  const allHidden = chosen.length > 0 && chosen.every((n) => isHidden?.(n));
   const allArchived = chosen.length > 0 && chosen.every((n) => n.isArchived);
 
   const noteAction = useMutation({
@@ -419,6 +430,27 @@ function NotesView({ tagId }: { tagId: string | null }) {
                   noteAction.mutate({
                     kind: "pin",
                     ids: chosen.filter((n) => !n.isPinned).map((n) => n.id),
+                  }),
+              },
+          allHidden
+            ? {
+                key: "unhide",
+                label: "Unhide",
+                icon: <Eye aria-hidden />,
+                onClick: async () => {
+                  const ids = chosen.map((n) => n.id);
+                  if (await askForPassword())
+                    noteAction.mutate({ kind: "unhide", ids });
+                },
+              }
+            : {
+                key: "hide",
+                label: "Hide",
+                icon: <EyeOff aria-hidden />,
+                onClick: () =>
+                  noteAction.mutate({
+                    kind: "hide",
+                    ids: chosen.filter((n) => !isHidden?.(n)).map((n) => n.id),
                   }),
               },
           allArchived

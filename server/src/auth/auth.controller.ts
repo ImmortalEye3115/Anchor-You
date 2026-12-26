@@ -20,6 +20,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
+import { VerifyPasswordDto } from './dto/verify-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LogoutDto } from './dto/logout.dto';
@@ -93,6 +94,16 @@ export class AuthController {
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
     return this.authService.changePassword(user.id, changePasswordDto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('verify-password')
+  verifyPassword(
+    @CurrentUser() user: User,
+    @Body() verifyPasswordDto: VerifyPasswordDto,
+  ) {
+    return this.authService.verifyPassword(user.id, verifyPasswordDto.password);
   }
 
   @UseGuards(JwtAuthGuard)

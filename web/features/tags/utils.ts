@@ -3,6 +3,15 @@ import { TAG_COLORS } from "@/lib/design/tokens";
 
 type TagColor = (typeof TAG_COLORS)[number];
 
+/**
+ * Notes are hidden by a tag with this name, which no list of tags shows. Must
+ * match `hiddenTagName` in the mobile app.
+ */
+export const HIDDEN_TAG_NAME = "Hidden (Anchor You)";
+
+export const isHiddenTag = (tag: { name: string }): boolean =>
+  tag.name === HIDDEN_TAG_NAME;
+
 function findTagColor(stored: string | null | undefined): TagColor | undefined {
   if (!stored) return undefined;
   const hex = stored.toUpperCase();

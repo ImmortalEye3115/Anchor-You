@@ -8,6 +8,7 @@ import {
   usePreferencesStore,
   type ViewMode,
 } from "@/features/preferences";
+import { useIsHidden } from "@/features/tags/hooks";
 import { useFlip } from "@/lib/use-flip";
 import { deltaToFullPlainText } from "../quill";
 import { compareNotes } from "../sort";
@@ -34,9 +35,14 @@ function findAndSort(
   term: string,
   sortBy: SortBy,
   sortOrder: SortOrder,
+  isHidden: ((note: Note) => boolean) | undefined,
 ) {
+  // A search that finds a hidden note would tell what is in it.
   const found = term
-    ? notes.filter((note) => searchTextOf(note).includes(term))
+    ? notes.filter(
+        (note) =>
+          isHidden && !isHidden(note) && searchTextOf(note).includes(term),
+      )
     : notes;
   return [...found].sort(compareNotes(sortBy, sortOrder));
 }
@@ -59,6 +65,7 @@ export function useNoteList(
 ) {
   const { viewMode, sortBy, sortOrder } = usePreferencesStore((s) => s.notes);
   const setNotesPreference = usePreferencesStore((s) => s.setNotesPreference);
+  const isHidden = useIsHidden();
   const boardRef = React.useRef<HTMLDivElement>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const flip = useFlip(boardRef);
@@ -73,15 +80,15 @@ export function useNoteList(
 
   const term = searchedQuery.trim().toLowerCase();
   const visible = React.useMemo(
-    () => findAndSort(notes, term, sortBy, sortOrder),
-    [notes, term, sortBy, sortOrder],
+    () => findAndSort(notes, term, sortBy, sortOrder, isHidden),
+    [notes, term, sortBy, sortOrder, isHidden],
   );
   const isSearching = term !== "";
   const hasArchived = !!archived && (isSearching || !archived.isSearchOnly);
   const archivedNotes = (hasArchived && archived?.notes) || NO_NOTES;
   const archivedVisible = React.useMemo(
-    () => findAndSort(archivedNotes, term, sortBy, sortOrder),
-    [archivedNotes, term, sortBy, sortOrder],
+    () => findAndSort(archivedNotes, term, sortBy, sortOrder, isHidden),
+    [archivedNotes, term, sortBy, sortOrder, isHidden],
   );
   const isArchivedFoldable = hasArchived && !!archived?.canFold && !isSearching;
   const isArchivedOpen =

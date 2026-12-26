@@ -3,7 +3,8 @@
 import { ChevronRight } from "lucide-react";
 import * as React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTagMap } from "@/features/tags/hooks";
+import { HiddenNoteCard } from "@/features/hidden-notes/hidden-note-card";
+import { useIsHidden, useTagMap } from "@/features/tags/hooks";
 import { useDelayedFlag } from "@/lib/hooks/use-delayed-flag";
 import { cn } from "@/lib/utils";
 import { useCardColumns } from "../hooks/use-card-columns";
@@ -47,6 +48,7 @@ export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
   ) => {
     const isList = layout === "list";
     const tagMap = useTagMap();
+    const isHidden = useIsHidden();
     const boardRef = React.useRef<HTMLDivElement>(null);
     const rulerRef = React.useRef<HTMLDivElement>(null);
     const boardId = React.useId();
@@ -113,20 +115,31 @@ export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
                   id={cardsId}
                   className={cn("cards", layout, picking && "picking")}
                 >
-                  {group.notes.map((note) => (
-                    <NoteCard
-                      key={note.id}
-                      note={note}
-                      tagMap={tagMap}
-                      layout={layout}
-                      picking={picking}
-                      picked={picked.has(note.id)}
-                      onPick={onPick}
-                      onShare={onShare}
-                      renderActions={renderActions}
-                      dateLabel={dateLabel?.(note)}
-                    />
-                  ))}
+                  {group.notes.map((note) =>
+                    // Unknown until the tags are here: draw no card at all.
+                    !isHidden ? null : isHidden(note) ? (
+                      <HiddenNoteCard
+                        key={note.id}
+                        note={note}
+                        picking={picking}
+                        picked={picked.has(note.id)}
+                        onPick={onPick}
+                      />
+                    ) : (
+                      <NoteCard
+                        key={note.id}
+                        note={note}
+                        tagMap={tagMap}
+                        layout={layout}
+                        picking={picking}
+                        picked={picked.has(note.id)}
+                        onPick={onPick}
+                        onShare={onShare}
+                        renderActions={renderActions}
+                        dateLabel={dateLabel?.(note)}
+                      />
+                    ),
+                  )}
                 </div>
               )}
             </React.Fragment>

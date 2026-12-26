@@ -10,6 +10,8 @@ import {
   CircleAlert,
   CloudOff,
   Ellipsis,
+  Eye,
+  EyeOff,
   History,
   ListRestart,
   ListX,
@@ -59,6 +61,8 @@ interface NoteEditorHeaderProps {
   canViewHistory: boolean;
   isPinned: boolean;
   isArchived: boolean;
+  isHidden: boolean;
+  onToggleHidden: () => void;
   background: string | null;
   reminder: NoteReminder | null;
   sharedWithCount: number;
@@ -229,6 +233,10 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                     Version history
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem onSelect={props.onToggleHidden}>
+                  {props.isHidden ? <Eye /> : <EyeOff />}
+                  {props.isHidden ? "Unhide" : "Hide"}
+                </DropdownMenuItem>
                 {props.isArchived ? (
                   <DropdownMenuItem onSelect={props.onUnarchive}>
                     <ArchiveRestore />

@@ -361,6 +361,20 @@ export class AuthService {
     return { message: 'Password changed successfully' };
   }
 
+  /** For opening a hidden note: proves the password without a new session. */
+  async verifyPassword(userId: string, password: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { password: true },
+    });
+
+    if (!user?.password || !(await bcrypt.compare(password, user.password))) {
+      throw new ForbiddenException('Current password is incorrect');
+    }
+
+    return { message: 'Password is correct' };
+  }
+
   async deleteAccount(userId: string, password?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

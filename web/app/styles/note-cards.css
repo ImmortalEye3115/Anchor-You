@@ -172,6 +172,24 @@
   margin-left: auto;
   white-space: nowrap;
 }
+.nc-hidden .nc-in {
+  filter: blur(9px);
+  user-select: none;
+}
+.nc-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
+  pointer-events: none;
+}
+.nc-lock svg {
+  width: 30px;
+  height: 30px;
+}
 .nc-pick {
   position: absolute;
   top: 9px;

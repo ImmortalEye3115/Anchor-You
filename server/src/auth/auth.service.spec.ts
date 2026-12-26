@@ -427,6 +427,29 @@ describe('AuthService', () => {
     });
   });
 
+  describe('verifyPassword', () => {
+    it('accepts the right password', async () => {
+      addUser({ id: 'u1' });
+      await expect(
+        service.verifyPassword('u1', 'correct horse'),
+      ).resolves.toEqual({ message: 'Password is correct' });
+    });
+
+    it('refuses a wrong one', async () => {
+      addUser({ id: 'u1' });
+      await expect(service.verifyPassword('u1', 'wrong')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('refuses any when the account has none', async () => {
+      addUser({ id: 'u1', password: null });
+      await expect(service.verifyPassword('u1', '')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+  });
+
   describe('deleteAccount', () => {
     it('deletes with the right password', async () => {
       addUser({ id: 'u1' });
