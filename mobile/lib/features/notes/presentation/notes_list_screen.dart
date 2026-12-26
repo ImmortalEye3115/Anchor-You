@@ -15,6 +15,8 @@ import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/bar_title.dart';
 import '../../../core/widgets/selection_bar.dart';
 import '../../../l10n/l10n.dart';
+import '../../hidden_notes/hidden_notes.dart';
+import '../../hidden_notes/unlock_note.dart';
 import '../../reminders/data/reminder_permissions.dart';
 import '../../reminders/presentation/reminder_permission_prompt.dart';
 import '../../sync/data/sync_manager.dart';
@@ -155,7 +157,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
     List<Note> selectedNotes,
     VisibleNotes shown,
   ) {
-    if (action == NoteAction.pin) return const [];
+    if (action == NoteAction.pin || action == NoteAction.hide) return const [];
     if (action != NoteAction.archive) {
       return [for (final note in selectedNotes) note.id];
     }
@@ -171,8 +173,12 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
     ];
   }
 
-  void _open(Note note) {
+  Future<void> _open(Note note) async {
     if (_searching) FocusScope.of(context).unfocus();
+    final hiddenTagIds = ref.read(hiddenTagIdsProvider).value ?? const {};
+    if (note.isHiddenBy(hiddenTagIds)) {
+      if (!await unlockNote(context, ref, note.id) || !mounted) return;
+    }
     context.go(AppRoutes.note(note.id), extra: note);
   }
 
@@ -197,6 +203,8 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
         (visible.isEmpty && firstDownload == FirstDownload.running);
     final allTags = ref.watch(tagsControllerProvider).value ?? const <Tag>[];
     final tagsById = {for (final t in allTags) t.id: t};
+    final hiddenTagIds =
+        ref.watch(hiddenTagIdsProvider).value ?? const <String>{};
     final tagId = folder == NoteFolder.notes
         ? ref.watch(selectedTagFilterProvider)
         : null;
@@ -252,6 +260,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
       child: NoteCard(
         note: note,
         tags: tagsByName(note.tagIds, tagsById),
+        isHidden: note.isHiddenBy(hiddenTagIds),
         layout: layout,
         isSelecting: isSelecting,
         isSelected: selectedIds.contains(note.id),
@@ -365,7 +374,13 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
           enabled: selectedNotes.isNotEmpty,
           actions: [
             for (final action in folder.selectionActions)
-              if (action.iconAndLabelFor(selectedNotes, context.l10n)
+              if (action.iconAndLabelFor(
+                    selectedNotes,
+                    context.l10n,
+                    areHidden:
+                        selectedNotes.isNotEmpty &&
+                        selectedNotes.every((n) => n.isHiddenBy(hiddenTagIds)),
+                  )
                   case final appearance)
                 SelectionAction(
                   icon: appearance.icon,

@@ -8,6 +8,9 @@ import '../../../core/widgets/anchor_dialog.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/choice_sheet.dart';
 import '../../../l10n/l10n.dart';
+import '../../hidden_notes/hidden_notes.dart';
+import '../../hidden_notes/screen_lock.dart';
+import '../../hidden_notes/unlock_note.dart';
 import '../../tags/presentation/widgets/tag_sheets.dart';
 import '../data/repository/notes_repository.dart';
 import '../domain/note.dart';
@@ -17,6 +20,7 @@ import 'notes_controller.dart';
 enum NoteAction {
   tag,
   pin,
+  hide,
   share,
   history,
   uncheckAll,
@@ -32,14 +36,20 @@ enum NoteAction {
 
   ({IconData icon, String label}) iconAndLabelFor(
     List<Note> notes,
-    AppLocalizations l10n,
-  ) => switch (this) {
+    AppLocalizations l10n, {
+    bool areHidden = false,
+  }) => switch (this) {
     NoteAction.tag => (icon: LucideIcons.tag, label: l10n.actionTag),
     NoteAction.pin when notes.isNotEmpty && notes.every((n) => n.isPinned) => (
       icon: LucideIcons.pinOff,
       label: l10n.actionUnpin,
     ),
     NoteAction.pin => (icon: LucideIcons.pin, label: l10n.actionPin),
+    NoteAction.hide when areHidden => (
+      icon: LucideIcons.eye,
+      label: l10n.actionUnhide,
+    ),
+    NoteAction.hide => (icon: LucideIcons.eyeOff, label: l10n.actionHide),
     NoteAction.share => (icon: LucideIcons.userPlus, label: l10n.actionShare),
     NoteAction.history => (
       icon: LucideIcons.history,
@@ -99,6 +109,8 @@ class NoteActions {
       case NoteAction.pin:
         await beforeChange?.call();
         await pin(notes);
+      case NoteAction.hide:
+        await hide(notes, beforeChange: beforeChange);
       case NoteAction.archive:
         await archive(notes, beforeChange: beforeChange);
       case NoteAction.unarchive:
@@ -144,6 +156,48 @@ class NoteActions {
         await repo.setPinned(wasPinned, true);
         await repo.setPinned(wasUnpinned, false);
       },
+    );
+  }
+
+  /// Shows the notes again when every one is hidden already, which takes the
+  /// phone's lock unless they are [isUnlocked].
+  Future<void> hide(
+    List<Note> notes, {
+    bool isUnlocked = false,
+    FutureOr<void> Function()? beforeChange,
+    VoidCallback? afterChange,
+  }) async {
+    if (notes.isEmpty) return;
+    final l10n = context.l10n;
+    final hiddenTagIds = ref.read(hiddenTagIdsProvider).value ?? const {};
+    final isHiding = !notes.every((n) => n.isHiddenBy(hiddenTagIds));
+    if (isHiding) {
+      final canUnlock = await ref.read(screenLockProvider).isAvailable();
+      if (!context.mounted) return;
+      if (!canUnlock) {
+        return AppSnackbar.show(
+          context,
+          l10n.hiddenNeedsScreenLock,
+          kind: SnackbarKind.error,
+        );
+      }
+    } else if (!isUnlocked) {
+      if (!await confirmScreenLock(context, ref) || !context.mounted) return;
+    }
+    final hidden = ref.read(hiddenNotesProvider);
+    final ids = [
+      for (final n in notes)
+        if (!isHiding || !n.isHiddenBy(hiddenTagIds)) n.id,
+    ];
+    await beforeChange?.call();
+    await hidden.setHidden(ids, isHiding);
+    if (!context.mounted) return;
+    afterChange?.call();
+    AppSnackbar.show(
+      context,
+      isHiding ? l10n.hiddenDone : l10n.hiddenUndone,
+      actionLabel: l10n.commonUndo,
+      onAction: () => hidden.setHidden(ids, !isHiding),
     );
   }
 

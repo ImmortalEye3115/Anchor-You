@@ -24,6 +24,7 @@ enum NoteFolder {
     NoteFolder.notes => const [
       NoteAction.tag,
       NoteAction.pin,
+      NoteAction.hide,
       NoteAction.archive,
       NoteAction.trash,
     ],

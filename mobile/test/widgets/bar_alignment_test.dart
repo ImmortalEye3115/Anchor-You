@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:anchor/features/hidden_notes/hidden_notes.dart';
 import 'package:anchor/core/network/connectivity_provider.dart';
 import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/theme/app_theme.dart';
@@ -349,6 +350,9 @@ class _Probe {
           }),
           archivedNotesProvider.overrideWith((ref) => Stream.value([])),
           trashedNotesProvider.overrideWith((ref) => Stream.value([])),
+          hiddenTagIdsProvider.overrideWith(
+            (ref) => Stream.value(const <String>{}),
+          ),
           allActiveNotesProvider.overrideWith((ref) => Stream.value(notes)),
           tagsControllerProvider.overrideWith(() => _Tags(tags)),
           notesViewOptionsProvider.overrideWith(_ViewOptions.new),

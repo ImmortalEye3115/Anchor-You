@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:anchor/features/hidden_notes/hidden_notes.dart';
 import 'package:anchor/app/app_bootstrap.dart';
 import 'package:anchor/core/session/active_user_id_provider.dart';
 import 'package:anchor/features/auth/domain/user.dart';
@@ -540,6 +541,9 @@ void main() {
         overrides: [
           appBootstrapProvider.overrideWithValue(AppBootstrap(userId: userId)),
           notificationGatewayProvider.overrideWithValue(gateway),
+          hiddenTagIdsProvider.overrideWith(
+            (ref) => Stream.value(const <String>{}),
+          ),
           notesRepositoryProvider.overrideWithValue(StubNotesRepository(notes)),
           authControllerProvider.overrideWith(StubAuthController.new),
         ],

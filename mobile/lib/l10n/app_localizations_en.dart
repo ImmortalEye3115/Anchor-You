@@ -2495,6 +2495,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteMarkdownHint => 'Write in Markdown';
 
   @override
+  String get actionHide => 'Hide';
+
+  @override
+  String get actionUnhide => 'Unhide';
+
+  @override
+  String get hiddenNote => 'Hidden note';
+
+  @override
+  String get hiddenUnlock => 'Unlock';
+
+  @override
+  String get hiddenConfirm => 'Unlock hidden note';
+
+  @override
+  String get hiddenDone => 'Hidden';
+
+  @override
+  String get hiddenUndone => 'No longer hidden';
+
+  @override
+  String get hiddenNeedsScreenLock => 'Set up a screen lock on this phone first';
+
+  @override
   String get noteBackground => 'Background';
 
   @override

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import com.zhfahim.anchor.photos.PhotoConverterPlugin
+import com.zhfahim.anchor.security.ScreenLockPlugin
 import com.zhfahim.anchor.share.ShareFolderPlugin
 import com.zhfahim.anchor.theme.WallpaperColorPlugin
 import com.zhfahim.anchor.widget.NotesWidgetProvider
@@ -33,6 +34,7 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(PhotoConverterPlugin())
         flutterEngine.plugins.add(ShareFolderPlugin(listens = true))
         flutterEngine.plugins.add(WallpaperColorPlugin())
+        flutterEngine.plugins.add(ScreenLockPlugin())
     }
 
     private fun preferFastestRefreshRate() {

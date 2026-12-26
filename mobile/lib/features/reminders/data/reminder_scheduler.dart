@@ -10,9 +10,9 @@ import '../../../core/logging/log_tags.dart';
 import '../../../core/session/active_user_id_provider.dart';
 import '../../../l10n/l10n.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../hidden_notes/hidden_notes.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/domain/note_blocks.dart';
-import '../../notes/presentation/notes_controller.dart';
 import '../domain/reminder_schedule.dart';
 import 'notification_gateway.dart';
 
@@ -70,7 +70,7 @@ class ReminderScheduler extends _$ReminderScheduler {
       return;
     }
 
-    ref.listen(allActiveNotesProvider, (_, notes) {
+    ref.listen(discreetActiveNotesProvider, (_, notes) {
       if (notes case AsyncData(:final value)) _onNotes(value);
     }, fireImmediately: true);
 

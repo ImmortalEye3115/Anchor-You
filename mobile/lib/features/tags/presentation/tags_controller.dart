@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/ids.dart';
+import '../../hidden_notes/hidden_notes.dart';
 import '../../notes/presentation/notes_controller.dart';
 import '../data/repository/tags_repository.dart';
 import '../domain/tag.dart';
@@ -11,7 +12,10 @@ part 'tags_controller.g.dart';
 class TagsController extends _$TagsController {
   @override
   Stream<List<Tag>> build() {
-    return ref.watch(tagsRepositoryProvider).watchTags();
+    return ref
+        .watch(tagsRepositoryProvider)
+        .watchTags()
+        .map((tags) => [...tags.where((tag) => !isHiddenTag(tag))]);
   }
 
   /// Throws [TagNameTakenException] when another tag has the name.

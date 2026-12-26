@@ -18,6 +18,7 @@ import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/bottom_bar_frame.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../l10n/l10n.dart';
+import '../../hidden_notes/hidden_notes.dart';
 import '../../reminders/presentation/reminder_permission_prompt.dart';
 import '../../reminders/presentation/reminder_sheet.dart';
 import '../../settings/presentation/editor_preferences_controller.dart';
@@ -349,10 +350,14 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     if (note == null) {
       return;
     }
+    final isHidden = note.isHiddenBy(
+      ref.read(hiddenTagIdsProvider).value ?? const {},
+    );
     final checklist = _isReadOnly ? null : _editor?.checklistCount;
     final action = await showNoteMoreSheet(
       context,
       isPinned: note.isPinned,
+      isHidden: isHidden,
       isOwner: note.isOwner,
       isArchived: note.isArchived,
       canSeeHistory: !_draft.isViewOnly,
@@ -367,6 +372,10 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
       case NoteAction.pin:
         Haptics.selection();
         await actions.pin([note]);
+      case NoteAction.hide when isHidden:
+        await actions.hide([note], isUnlocked: true);
+      case NoteAction.hide:
+        await _hide(note);
       case NoteAction.share:
         await showShareSheet(context, noteId: note.id);
       case NoteAction.history:
@@ -393,6 +402,19 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
         break;
     }
   }
+
+  /// Hiding closes the note, so what was just hidden isn't left on screen.
+  Future<void> _hide(Note note) => NoteActions(context, ref).hide(
+    [note],
+    beforeChange: () {
+      _draft.flushOnLeave();
+      // Else the page would ask for the lock while it closes.
+      final unlocked = ref.read(unlockedNotesProvider.notifier)
+        ..unlock(note.id);
+      Timer(const Duration(seconds: 1), () => unlocked.lock(note.id));
+    },
+    afterChange: _leave,
+  );
 
   void _offerUndo(UndoableEdit? edit, String Function(int count) message) {
     final noteId = _draft.noteId;

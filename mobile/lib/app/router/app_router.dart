@@ -10,6 +10,7 @@ import '../../features/auth/presentation/delete_account_screen.dart';
 import '../../features/auth/presentation/edit_profile_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/hidden_notes/hidden_note_gate.dart';
 import '../../features/notes/domain/note.dart';
 import '../../features/notes/presentation/note_edit_screen.dart';
 import '../../features/notes/presentation/note_folder.dart';
@@ -97,26 +98,38 @@ GoRouter goRouter(Ref ref) {
           GoRoute(
             path: _notePath,
             pageBuilder: (context, state) {
-              final id = state.pathParameters['id'];
+              final id = state.pathParameters['id']!;
               final note = state.extra as Note?;
               return NoteMorphPage(
                 key: ValueKey('note/$id'),
                 noteId: id,
                 backgroundId: note?.background,
-                child: NoteEditScreen(noteId: id, note: note),
+                child: HiddenNoteGate(
+                  noteId: id,
+                  note: note,
+                  locksWhenLeft: true,
+                  child: NoteEditScreen(noteId: id, note: note),
+                ),
               );
             },
             routes: [
               GoRoute(
                 path: _historyPath,
-                builder: (context, state) =>
-                    NoteHistoryScreen(noteId: state.pathParameters['id']!),
+                builder: (context, state) => HiddenNoteGate(
+                  noteId: state.pathParameters['id']!,
+                  child: NoteHistoryScreen(
+                    noteId: state.pathParameters['id']!,
+                  ),
+                ),
                 routes: [
                   GoRoute(
                     path: _revisionPath,
-                    builder: (context, state) => NoteRevisionScreen(
+                    builder: (context, state) => HiddenNoteGate(
                       noteId: state.pathParameters['id']!,
-                      revisionId: state.pathParameters['revisionId']!,
+                      child: NoteRevisionScreen(
+                        noteId: state.pathParameters['id']!,
+                        revisionId: state.pathParameters['revisionId']!,
+                      ),
                     ),
                   ),
                 ],
@@ -175,10 +188,14 @@ GoRouter goRouter(Ref ref) {
       GoRoute(
         path: _widgetNotePath,
         pageBuilder: (context, state) {
-          final id = state.pathParameters['id'];
+          final id = state.pathParameters['id']!;
           return MaterialPage(
             key: ValueKey('widget-note/$id'),
-            child: NoteEditScreen(noteId: id),
+            child: HiddenNoteGate(
+              noteId: id,
+              locksWhenLeft: true,
+              child: NoteEditScreen(noteId: id),
+            ),
           );
         },
       ),

@@ -3349,6 +3349,38 @@
   "@noteMarkdownHint": {
     "description": "Hint in an empty note while it is edited as Markdown."
   },
+  "actionHide": "Hide",
+  "@actionHide": {
+    "description": "Action that hides notes behind the phone's lock."
+  },
+  "actionUnhide": "Unhide",
+  "@actionUnhide": {
+    "description": "Action that shows hidden notes again."
+  },
+  "hiddenNote": "Hidden note",
+  "@hiddenNote": {
+    "description": "Stands in for the title of a hidden note."
+  },
+  "hiddenUnlock": "Unlock",
+  "@hiddenUnlock": {
+    "description": "Button on the page of a locked hidden note."
+  },
+  "hiddenConfirm": "Unlock hidden note",
+  "@hiddenConfirm": {
+    "description": "Title of the system prompt for a fingerprint, face or PIN."
+  },
+  "hiddenDone": "Hidden",
+  "@hiddenDone": {
+    "description": "Snackbar after hiding one or more notes."
+  },
+  "hiddenUndone": "No longer hidden",
+  "@hiddenUndone": {
+    "description": "Snackbar after unhiding one or more notes."
+  },
+  "hiddenNeedsScreenLock": "Set up a screen lock on this phone first",
+  "@hiddenNeedsScreenLock": {
+    "description": "Error when hidden notes can't be used because the phone has no lock."
+  },
   "noteBackground": "Background",
   "@noteBackground": {
     "description": "The note’s color or pattern."

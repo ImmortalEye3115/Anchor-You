@@ -8,6 +8,7 @@ import '../note_actions.dart';
 Future<NoteAction?> showNoteMoreSheet(
   BuildContext context, {
   required bool isPinned,
+  bool isHidden = false,
   required bool isOwner,
   required bool isArchived,
   required bool canSeeHistory,
@@ -24,6 +25,11 @@ Future<NoteAction?> showNoteMoreSheet(
         value: NoteAction.pin,
         icon: isPinned ? LucideIcons.pinOff : LucideIcons.pin,
         label: isPinned ? l10n.actionUnpin : l10n.actionPin,
+      ),
+      SheetChoice(
+        value: NoteAction.hide,
+        icon: isHidden ? LucideIcons.eye : LucideIcons.eyeOff,
+        label: isHidden ? l10n.actionUnhide : l10n.actionHide,
       ),
       if (isOwner)
         SheetChoice(

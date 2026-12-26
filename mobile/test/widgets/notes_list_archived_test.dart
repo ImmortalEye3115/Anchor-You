@@ -1,3 +1,4 @@
+import 'package:anchor/features/hidden_notes/hidden_notes.dart';
 import 'package:anchor/core/network/connectivity_provider.dart';
 import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/storage/preferences_repository.dart';
@@ -74,6 +75,9 @@ void main() {
           notesProvider.overrideWith((ref) => Stream.value([trip])),
           archivedNotesProvider.overrideWith((ref) => Stream.value([oldTrip])),
           trashedNotesProvider.overrideWith((ref) => Stream.value([])),
+          hiddenTagIdsProvider.overrideWith(
+            (ref) => Stream.value(const <String>{}),
+          ),
           allActiveNotesProvider.overrideWith((ref) => Stream.value([trip])),
           tagsControllerProvider.overrideWith(_Tags.new),
           selectedTagFilterProvider.overrideWith(() => _Tag(tagId)),

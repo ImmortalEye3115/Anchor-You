@@ -7,6 +7,7 @@ import '../../../../core/motion/springs.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/check_circle.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../hidden_notes/hidden_card_cover.dart';
 import '../../../reminders/presentation/reminder_labels.dart';
 import '../../../tags/domain/tag.dart';
 import '../../domain/note.dart';
@@ -22,6 +23,7 @@ class NoteCard extends StatefulWidget {
     super.key,
     required this.note,
     required this.tags,
+    this.isHidden = false,
     this.layout = CardLayout.masonry,
     this.isSelecting = false,
     this.isSelected = false,
@@ -34,6 +36,9 @@ class NoteCard extends StatefulWidget {
   final Note note;
 
   final List<Tag> tags;
+
+  /// Frosts the card and says nothing about what is on it.
+  final bool isHidden;
   final CardLayout layout;
   final bool isSelecting;
   final bool isSelected;
@@ -84,7 +89,7 @@ class _NoteCardState extends State<NoteCard>
         (widget.layout == CardLayout.list && note.updatedAt != null
             ? shortDayLabel(note.updatedAt!.toLocal(), l10n)
             : null);
-    final label = [
+    final label = widget.isHidden ? l10n.hiddenNote : [
       displayTitleOf(note.title, l10n),
       if (snippet.isNotEmpty)
         snippet.length > 120 ? '${snippet.substring(0, 120)}…' : snippet,
@@ -113,8 +118,9 @@ class _NoteCardState extends State<NoteCard>
         child: RepaintBoundary(
           key: CardRegistry.keyFor(note.id),
           child: NoteCardContent(
-            note: note,
-            tags: widget.tags,
+            note: widget.isHidden ? coveredNote(note) : note,
+            tags: widget.isHidden ? const [] : widget.tags,
+            isHidden: widget.isHidden,
             appearance: appearance,
             layout: widget.layout,
             status: widget.status,

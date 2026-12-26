@@ -1,3 +1,4 @@
+import 'package:anchor/features/hidden_notes/hidden_notes.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/presentation/note_folder.dart';
 import 'package:anchor/features/notes/presentation/notes_controller.dart';
@@ -72,7 +73,10 @@ void main() {
         selectedTagFilterProvider.overrideWith(() => _Tag(tagId)),
         openArchivedTagsProvider.overrideWith(() => _OpenTags(openTags)),
         notesProvider.overrideWith((ref) => Stream.value(active ?? notes)),
-        allActiveNotesProvider.overrideWith(
+        hiddenTagIdsProvider.overrideWith(
+            (ref) => Stream.value(const <String>{}),
+          ),
+          allActiveNotesProvider.overrideWith(
           (ref) => Stream.value(active ?? notes),
         ),
         archivedNotesProvider.overrideWith((ref) => Stream.value(archived)),

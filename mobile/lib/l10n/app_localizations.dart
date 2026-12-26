@@ -3802,6 +3802,54 @@ abstract class AppLocalizations {
   /// **'Write in Markdown'**
   String get noteMarkdownHint;
 
+  /// Action that hides notes behind the phone's lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get actionHide;
+
+  /// Action that shows hidden notes again.
+  ///
+  /// In en, this message translates to:
+  /// **'Unhide'**
+  String get actionUnhide;
+
+  /// Stands in for the title of a hidden note.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden note'**
+  String get hiddenNote;
+
+  /// Button on the page of a locked hidden note.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get hiddenUnlock;
+
+  /// Title of the system prompt for a fingerprint, face or PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock hidden note'**
+  String get hiddenConfirm;
+
+  /// Snackbar after hiding one or more notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get hiddenDone;
+
+  /// Snackbar after unhiding one or more notes.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer hidden'**
+  String get hiddenUndone;
+
+  /// Error when hidden notes can't be used because the phone has no lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a screen lock on this phone first'**
+  String get hiddenNeedsScreenLock;
+
   /// The note’s color or pattern.
   ///
   /// In en, this message translates to:

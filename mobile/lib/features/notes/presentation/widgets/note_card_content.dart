@@ -13,6 +13,7 @@ import '../../../../core/widgets/selection_ring.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../core/widgets/trailing_wrap.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../hidden_notes/hidden_card_cover.dart';
 import '../../../tags/domain/tag.dart';
 import '../../data/repository/attachment_file_provider.dart';
 import '../../domain/note.dart';
@@ -30,6 +31,7 @@ class NoteCardContent extends StatelessWidget {
     required this.layout,
     required this.status,
     required this.isSelected,
+    this.isHidden = false,
     this.check,
   });
 
@@ -39,6 +41,7 @@ class NoteCardContent extends StatelessWidget {
   final CardLayout layout;
   final String? status;
   final bool isSelected;
+  final bool isHidden;
 
   final Widget? check;
 
@@ -181,7 +184,7 @@ class NoteCardContent extends StatelessWidget {
             appearance: appearance,
             child: Stack(
               children: [
-                body,
+                isHidden ? HiddenCardCover(child: body) : body,
                 Positioned.fill(
                   child: IgnorePointer(
                     child: AnimatedOpacity(
