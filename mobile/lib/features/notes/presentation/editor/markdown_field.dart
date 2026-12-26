@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/context_extensions.dart';
-import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../l10n/l10n.dart';
 
 /// The note's text as raw Markdown. The note page scrolls it.
@@ -38,7 +37,9 @@ class MarkdownField extends StatelessWidget {
       autocorrect: false,
       smartDashesType: SmartDashesType.disabled,
       smartQuotesType: SmartQuotesType.disabled,
-      scrollPadding: const EdgeInsets.all(AnchorTokens.space80),
+      scrollPadding: const EdgeInsets.all(
+        80, // off-scale: room between the caret and the bars
+      ),
       style: style,
       cursorColor: colors.accentStrong,
       decoration: InputDecoration(
