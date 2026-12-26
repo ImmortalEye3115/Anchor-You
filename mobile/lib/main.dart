@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app/app_bootstrap.dart';
 import 'app/bootstrap.dart';
 import 'app/router/app_router.dart';
 import 'core/motion/springs.dart';
+import 'core/storage/preferences_repository.dart';
 import 'core/theme/app_theme.dart';
 import 'features/home_widget/data/home_widget_service.dart';
+import 'features/material_you/material_you_controller.dart';
 import 'features/reminders/data/reminder_scheduler.dart';
 import 'features/reminders/presentation/reminder_tap_handler.dart';
 import 'features/settings/presentation/editor_preferences_controller.dart';
@@ -19,9 +24,15 @@ import 'l10n/l10n.dart';
 
 void main() async {
   final bootstrap = await initializeApp();
+  final materialYou = await loadMaterialYou(
+    const PreferencesRepository(FlutterSecureStorage()),
+  );
   runApp(
     ProviderScope(
-      overrides: [appBootstrapProvider.overrideWithValue(bootstrap)],
+      overrides: [
+        appBootstrapProvider.overrideWithValue(bootstrap),
+        initialMaterialYouProvider.overrideWithValue(materialYou),
+      ],
       child: const AnchorApp(),
     ),
   );
@@ -53,6 +64,12 @@ class _AnchorAppState extends ConsumerState<AnchorApp>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(ref.read(materialYouControllerProvider.notifier).refresh());
+  }
+
+  @override
   void didChangeAccessibilityFeatures() => setState(() {});
 
   @override
@@ -60,6 +77,9 @@ class _AnchorAppState extends ConsumerState<AnchorApp>
     final router = ref.watch(goRouterProvider);
     final themeMode = ref.watch(themeModeControllerProvider);
     final density = ref.watch(displayDensityControllerProvider);
+    final seed = ref.watch(
+      materialYouControllerProvider.select((state) => state.seed),
+    );
     final (font, textSize) = ref.watch(
       editorPreferencesControllerProvider.select(
         (editor) => (editor.noteFont, editor.noteTextSize),
@@ -76,8 +96,8 @@ class _AnchorAppState extends ConsumerState<AnchorApp>
 
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appName,
-      theme: AppTheme.light(density, font, textSize),
-      darkTheme: AppTheme.dark(density, font, textSize),
+      theme: AppTheme.light(density, font, textSize, seed),
+      darkTheme: AppTheme.dark(density, font, textSize, seed),
       themeMode: themeMode,
       themeAnimationStyle: isSystemMotionReduced
           ? AnimationStyle.noAnimation

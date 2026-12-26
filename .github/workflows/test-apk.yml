@@ -1,0 +1,77 @@
+name: Test APK
+
+on:
+  push:
+    branches: [material-you]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # A throwaway key, kept in the cache so one test build installs over the last.
+      - name: Restore test key
+        uses: actions/cache@v5
+        with:
+          path: mobile/android/app/test-keystore.jks
+          key: test-keystore-v1
+
+      - name: Create test key
+        run: |
+          if [ ! -f android/app/test-keystore.jks ]; then
+            keytool -genkeypair -keystore android/app/test-keystore.jks \
+              -alias test -storepass testtest -keypass testtest \
+              -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Anchor You test"
+          fi
+          cat > android/key.properties <<PROPS
+          storePassword=testtest
+          keyPassword=testtest
+          keyAlias=test
+          storeFile=./test-keystore.jks
+          PROPS
+
+      - name: Build APK
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: anchor-you-test-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14

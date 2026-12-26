@@ -1126,6 +1126,18 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get settingsAppearance;
 
+  /// Switch in Settings that colors the app from the Android wallpaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallpaper colors'**
+  String get settingsMaterialYou;
+
+  /// Under the Wallpaper colors switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match the app to your wallpaper.'**
+  String get settingsMaterialYouHelp;
+
   /// Setting for how tightly the app spaces notes and other items.
   ///
   /// In en, this message translates to:

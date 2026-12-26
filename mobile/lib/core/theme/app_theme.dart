@@ -7,10 +7,11 @@ import 'app_typography.dart';
 import 'display_density.dart';
 import 'note_typography.dart';
 import 'tokens/anchor_tokens.dart';
+import 'wallpaper_colors.dart';
 
 abstract final class AppTheme {
   static final Map<
-    (Brightness, DisplayDensity, NoteFont, NoteTextSize),
+    (Brightness, DisplayDensity, NoteFont, NoteTextSize, Color?),
     ThemeData
   >
   _cache = {};
@@ -19,33 +20,45 @@ abstract final class AppTheme {
     DisplayDensity density = DisplayDensity.standard,
     NoteFont font = NoteFont.sans,
     NoteTextSize textSize = NoteTextSize.standard,
+    Color? seed,
   ]) => _cache.putIfAbsent((
     Brightness.light,
     density,
     font,
     textSize,
-  ), () => _build(Brightness.light, density, font, textSize));
+    seed,
+  ), () => _build(Brightness.light, density, font, textSize, seed));
 
   static ThemeData dark([
     DisplayDensity density = DisplayDensity.standard,
     NoteFont font = NoteFont.sans,
     NoteTextSize textSize = NoteTextSize.standard,
+    Color? seed,
   ]) => _cache.putIfAbsent((
     Brightness.dark,
     density,
     font,
     textSize,
-  ), () => _build(Brightness.dark, density, font, textSize));
+    seed,
+  ), () => _build(Brightness.dark, density, font, textSize, seed));
 
   static ThemeData _build(
     Brightness brightness,
     DisplayDensity density,
     NoteFont font,
     NoteTextSize textSize,
+    Color? seed,
   ) {
     final spacing = AnchorDensity.of(density);
     final isDark = brightness == Brightness.dark;
-    final colors = isDark ? AnchorColors.dark : AnchorColors.light;
+    final colors = seed != null
+        ? wallpaperColors(seed, brightness)
+        : isDark
+        ? AnchorColors.dark
+        : AnchorColors.light;
+    final accentFill = seed != null
+        ? colors.accentStrong
+        : AnchorTokens.colorAccentFill;
     Color mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
 
     final scheme = ColorScheme(
@@ -59,10 +72,12 @@ abstract final class AppTheme {
       secondaryContainer: colors.appSubtle,
       onSecondaryContainer: colors.appText,
       tertiary: colors.accentStrong,
-      onTertiary: AnchorTokens.colorBrandWhite,
+      onTertiary: seed != null
+          ? colors.checkMark
+          : AnchorTokens.colorBrandWhite,
       tertiaryContainer: mix(
         colors.appSurface,
-        AnchorTokens.colorAccentFill,
+        accentFill,
         0.16,
       ),
       onTertiaryContainer: colors.accentInk,
@@ -124,13 +139,13 @@ abstract final class AppTheme {
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: colors.accentStrong,
-        selectionColor: AnchorTokens.colorAccentFill.withValues(alpha: 0.3),
+        selectionColor: accentFill.withValues(alpha: 0.3),
         selectionHandleColor: colors.accentStrong,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
-              ? AnchorTokens.colorControlKnob
+              ? (seed != null ? colors.checkMark : AnchorTokens.colorControlKnob)
               : colors.appMuted,
         ),
         trackColor: WidgetStateProperty.resolveWith(

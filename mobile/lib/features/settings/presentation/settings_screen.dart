@@ -33,6 +33,7 @@ import '../../../l10n/l10n.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/oidc_config_provider.dart';
+import '../../material_you/material_you_controller.dart';
 import '../../notes/presentation/notes_controller.dart';
 import '../../server/data/server_info_provider.dart';
 import '../../sync/data/sync_compatibility.dart';
@@ -159,12 +160,22 @@ class _AppearanceSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final density = ref.watch(displayDensityControllerProvider);
+    final materialYou = ref.watch(materialYouControllerProvider);
     final l10n = context.l10n;
     return Section(
       label: l10n.settingsAppearance,
       child: GroupedList(
         children: [
           const _ThemePicker(),
+          if (materialYou.isAvailable)
+            SwitchRow(
+              label: l10n.settingsMaterialYou,
+              subtitle: l10n.settingsMaterialYouHelp,
+              value: materialYou.isEnabled,
+              onChanged: ref
+                  .read(materialYouControllerProvider.notifier)
+                  .setEnabled,
+            ),
           StackedListTile(
             label: l10n.settingsDensity,
             subtitle: l10n.settingsDensityHelp,

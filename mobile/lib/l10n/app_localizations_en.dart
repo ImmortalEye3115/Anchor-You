@@ -609,6 +609,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearance => 'Appearance';
 
   @override
+  String get settingsMaterialYou => 'Wallpaper colors';
+
+  @override
+  String get settingsMaterialYouHelp => 'Match the app to your wallpaper.';
+
+  @override
   String get settingsDensity => 'Density';
 
   @override

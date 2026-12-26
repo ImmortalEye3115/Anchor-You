@@ -8,6 +8,7 @@ class StorageKeys {
   static const refreshToken = 'refresh_token';
   static const userData = 'user_data';
   static const themeMode = 'theme_mode';
+  static const materialYou = 'material_you';
   static const displayDensity = 'display_density';
   static const sortChecklistItems = 'editor_sort_checklist_items';
   static const foldedChecklistNotes = 'editor_folded_checklist_notes';

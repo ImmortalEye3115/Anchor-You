@@ -836,6 +836,14 @@
   "@settingsAppearance": {
     "description": "Section label in Settings for theme and density."
   },
+  "settingsMaterialYou": "Wallpaper colors",
+  "@settingsMaterialYou": {
+    "description": "Switch in Settings that colors the app from the Android wallpaper."
+  },
+  "settingsMaterialYouHelp": "Match the app to your wallpaper.",
+  "@settingsMaterialYouHelp": {
+    "description": "Under the Wallpaper colors switch."
+  },
   "settingsDensity": "Density",
   "@settingsDensity": {
     "description": "Setting for how tightly the app spaces notes and other items."

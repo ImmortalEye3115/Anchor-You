@@ -101,6 +101,15 @@ class PreferencesRepository {
     await _storage.write(key: StorageKeys.themeMode, value: mode);
   }
 
+  Future<bool> getMaterialYou() async {
+    final value = await _storage.read(key: StorageKeys.materialYou);
+    return value != 'false';
+  }
+
+  Future<void> setMaterialYou(bool value) async {
+    await _storage.write(key: StorageKeys.materialYou, value: value.toString());
+  }
+
   Future<String?> getDisplayDensity() =>
       _storage.read(key: StorageKeys.displayDensity);
 
