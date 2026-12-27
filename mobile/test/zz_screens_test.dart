@@ -22,7 +22,6 @@ import 'package:anchor/features/settings/presentation/editor_preferences_control
 import 'package:anchor/features/settings/presentation/settings_screen.dart';
 import 'package:anchor/features/sync/data/sync_compatibility.dart';
 import 'package:anchor/l10n/app_localizations.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
