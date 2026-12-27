@@ -186,7 +186,10 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.ensureVisible(find.bySemanticsLabel('Green'));
+    await Scrollable.ensureVisible(
+      tester.element(find.bySemanticsLabel('Green')),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Green'));
     await tester.pumpAndSettle();
@@ -207,7 +210,10 @@ void main() {
 
   testWidgets('a custom color can be typed', (tester) async {
     final container = await pumpSettings(tester);
-    await tester.ensureVisible(find.bySemanticsLabel('Custom color'));
+    await Scrollable.ensureVisible(
+      tester.element(find.bySemanticsLabel('Custom color')),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Custom color'));
     await tester.pumpAndSettle();

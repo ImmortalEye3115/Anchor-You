@@ -1554,6 +1554,7 @@ void main() {
         'Blue',
         'Pink',
         'Purple',
+        'Red',
         'Remove highlight',
         'Hide keyboard',
       ]);
