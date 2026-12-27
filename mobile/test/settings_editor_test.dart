@@ -13,7 +13,6 @@ import 'package:anchor/features/auth/domain/oidc_config.dart';
 import 'package:anchor/features/auth/domain/user.dart';
 import 'package:anchor/features/auth/presentation/auth_controller.dart';
 import 'package:anchor/features/auth/presentation/oidc_config_provider.dart';
-import 'package:anchor/features/look/look.dart';
 import 'package:anchor/features/look/look_controller.dart';
 import 'package:anchor/features/server/data/server_info_provider.dart';
 import 'package:anchor/features/settings/presentation/editor_preferences_controller.dart';
