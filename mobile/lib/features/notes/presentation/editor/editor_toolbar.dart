@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/motion/haptics.dart';
@@ -74,10 +76,17 @@ class _EditorToolbarState extends State<EditorToolbar> {
           ),
           child: LayoutBuilder(
             builder: (context, box) {
-              final slot = (box.maxWidth / 8).clamp(
-                AnchorTokens.sizeTargetPhone,
-                AnchorTokens.sizeControlMedium,
-              );
+              final count = model.start.length + model.end.length;
+              // Only the highlight colors are more than eight.
+              final slot = count > 8
+                  ? math.min(
+                      box.maxWidth / count,
+                      AnchorTokens.sizeControlMedium,
+                    )
+                  : (box.maxWidth / 8).clamp(
+                      AnchorTokens.sizeTargetPhone,
+                      AnchorTokens.sizeControlMedium,
+                    );
               Widget tool(EditorTool tool) {
                 final name = tool.highlightName;
                 return EditorToolButton(
