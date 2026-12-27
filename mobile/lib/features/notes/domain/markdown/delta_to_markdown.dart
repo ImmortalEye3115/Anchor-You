@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../note_blocks.dart';
+import '../note_media.dart';
 
 /// Quill ops as Markdown. Mirrors the server's delta-to-markdown.ts, but keeps
 /// code spans, rules, images and bare links as typed, so a note can go to
@@ -23,6 +24,11 @@ String deltaToMarkdown(List<dynamic> ops) {
       continue;
     }
     final line = lines[i++];
+    if (mediaOfLine(line.runs, line.attributes) != null) {
+      counters.clear();
+      out.add('${_indentUnit * line.indent}${line.text}');
+      continue;
+    }
     final prefix = _prefixOf(line, counters);
     final text = _renderInline(line.runs);
     final isRule =

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'note_media.dart';
+
 /// Lists go four levels deep.
 const int maxListIndent = 3;
 
@@ -37,6 +39,7 @@ class NoteBlock {
     this.level = 0,
     this.done = false,
     this.runs = const [],
+    this.media,
   });
 
   final BlockType type;
@@ -46,6 +49,9 @@ class NoteBlock {
 
   final bool done;
   final List<InlineRun> runs;
+
+  /// The picture or audio this line stands for, named in its text.
+  final NoteMedia? media;
 
   String get text => runs.map((r) => r.text).join();
 
@@ -69,11 +75,27 @@ List<dynamic> decodeNoteOps(String? content) {
   ];
 }
 
-/// Pictures and other embeds are skipped.
+/// Embeds are skipped; a file's line has its label for text.
 List<NoteBlock> parseNoteBlocks(String? content) {
   final ops = decodeNoteOps(content);
   final blocks = <NoteBlock>[];
   var runs = <InlineRun>[];
+  var plain = <(String, Map<String, dynamic>)>[];
+  void endLine(Map<String, dynamic> attributes) {
+    final media = mediaOfLine(plain, attributes);
+    blocks.add(
+      media == null
+          ? _block(runs, attributes)
+          : NoteBlock(
+              type: BlockType.paragraph,
+              runs: [InlineRun(media.label)],
+              media: media,
+            ),
+    );
+    runs = [];
+    plain = [];
+  }
+
   for (final op in ops) {
     if (op is! Map) continue;
     final insert = op['insert'];
@@ -83,14 +105,14 @@ List<NoteBlock> parseNoteBlocks(String? content) {
     final parts = insert.split('\n');
     for (var i = 0; i < parts.length; i++) {
       final piece = parts[i];
-      if (piece.isNotEmpty) runs.add(_run(piece, attrs));
-      if (i < parts.length - 1) {
-        blocks.add(_block(runs, attrs));
-        runs = <InlineRun>[];
+      if (piece.isNotEmpty) {
+        runs.add(_run(piece, attrs));
+        plain.add((piece, attrs));
       }
+      if (i < parts.length - 1) endLine(attrs);
     }
   }
-  if (runs.isNotEmpty) blocks.add(_block(runs, const {}));
+  if (runs.isNotEmpty) endLine(const {});
   return blocks;
 }
 
@@ -138,7 +160,9 @@ NoteBlock _block(List<InlineRun> runs, Map<String, dynamic> attributes) {
 }
 
 String plainTextOf(String? content) =>
-    parseNoteBlocks(content).map((b) => b.text).join('\n').trim();
+    parseNoteBlocks(
+      content,
+    ).map((b) => b.media?.name ?? b.text).join('\n').trim();
 
 class CardLine {
   const CardLine.block(this.block) : checkedCount = null, isAllChecked = false;
@@ -233,4 +257,8 @@ int wordCount(String? content) => countWords(plainTextOf(content));
 
 String snippetTextOf(String? content) => parseNoteBlocks(
   content,
-).map((b) => b.text.trim()).where((l) => l.isNotEmpty).join('\n');
+)
+    .where((b) => b.media == null)
+    .map((b) => b.text.trim())
+    .where((l) => l.isNotEmpty)
+    .join('\n');

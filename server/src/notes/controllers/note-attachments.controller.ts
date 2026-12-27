@@ -46,8 +46,9 @@ export class NoteAttachmentsController {
     @CurrentUser('id') userId: string,
     @Param('noteId') noteId: string,
     @UploadedFile() file: Express.Multer.File,
+    @Body('id') id?: string,
   ) {
-    return this.noteAttachmentsService.upload(userId, noteId, file);
+    return this.noteAttachmentsService.upload(userId, noteId, file, id);
   }
 
   @Get()

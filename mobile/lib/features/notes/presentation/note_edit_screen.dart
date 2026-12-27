@@ -35,10 +35,12 @@ import '../domain/note.dart';
 import '../domain/note_attachment.dart';
 import '../domain/note_blocks.dart';
 import '../domain/note_history.dart';
+import '../domain/note_media.dart';
 import 'checked_folds_controller.dart';
 import 'editor/editor_overlay.dart';
 import 'editor/editor_overlay_controller.dart';
 import 'editor/editor_palette.dart';
+import 'editor/inline_media.dart';
 import 'editor/line_kind.dart';
 import 'editor/markdown_draft.dart';
 import 'editor/markdown_field.dart';
@@ -74,6 +76,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
   final _editorFocus = FocusNode();
   final _markdownFocus = FocusNode();
   final _editorKey = GlobalKey<RichTextEditorState>();
+  final _stripKey = GlobalKey<NoteAttachmentsStripState>();
   final _scroll = ScrollController();
   final _corrections = ScrollCorrections();
   late final _scrollOffset = ScrollOffset(_scroll, corrections: _corrections);
@@ -527,9 +530,49 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     await ref.read(notesRepositoryProvider).removeTags([note.id], [tag.id]);
   }
 
-  Future<void> _showAdd() async {
+  bool _isInText(String attachmentId) => mediaIdsIn(
+    _content.content ?? _draft.initialContent,
+  ).contains(attachmentId);
+
+  VoidCallback? _removeFromText(String attachmentId) {
+    final markdown = _markdown;
+    if (markdown == null) {
+      final edit = _editor?.removeMedia(attachmentId);
+      return edit == null ? null : edit.undo;
+    }
+    final before = markdown.controller.text;
+    final after = [
+      for (final line in before.split('\n'))
+        if (NoteMedia.parse(line.trim())?.id != attachmentId) line,
+    ].join('\n');
+    if (after == before) return null;
+    markdown.controller.text = after;
+    _markdownChanged(after);
+    return () {
+      if (_markdown != markdown || markdown.controller.text != after) return;
+      markdown.controller.text = before;
+      _markdownChanged(before);
+    };
+  }
+
+  /// The toolbar's button also puts the file in the text, at the caret.
+  Future<void> _showAdd({bool isIntoText = false}) async {
     if (_isReadOnly) return;
-    final file = await showAddSheet(context);
+    final noteId = _draft.noteId;
+    final existing = isIntoText && noteId != null
+        ? await ref
+              .read(noteAttachmentsRepositoryProvider)
+              .watchAttachments(noteId)
+              .first
+        : const <NoteAttachment>[];
+    if (!mounted) return;
+    final file = await showAddSheet(
+      context,
+      existing: existing,
+      appearance: NoteAppearance.of(context, _draft.background),
+      onExisting: (attachment) =>
+          _editor?.insertMedia(NoteMedia.of(attachment)),
+    );
     if (file == null || !mounted) return;
     final kind = AttachmentKind.of(mimeType: file.mime, filename: file.name);
     final l10n = context.l10n;
@@ -537,8 +580,18 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     try {
       await attachments.checkSize(file.path);
       final id = _draft.noteId ?? await _draft.createNote();
-      await attachments.addAttachment(id, file.path, file.mime, file.name);
+      final attachmentId = await attachments.addAttachment(
+        id,
+        file.path,
+        file.mime,
+        file.name,
+      );
       if (!mounted) return;
+      if (isIntoText) {
+        _editor?.insertMedia(
+          NoteMedia(id: attachmentId, noteId: id, name: file.name),
+        );
+      }
       final online = ref.read(isOnlineProvider);
       AppSnackbar.show(
         context,
@@ -764,12 +817,15 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
         ),
         if (note != null)
           NoteAttachmentsStrip(
+            key: _stripKey,
             noteId: note.id,
             appearance: appearance,
             isOwner: note.isOwner,
             canEdit: note.canEdit && note.isActive,
             currentUserId: ref.watch(activeUserIdProvider),
             onAdd: _showAdd,
+            isInText: _isInText,
+            onRemoveFromText: _removeFromText,
           ),
         ValueListenableBuilder(
           valueListenable: _showsEmptyNoteActions,
@@ -881,6 +937,15 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
                               .read(checkedFoldsProvider.notifier)
                               .setFolded(note.id, isFolded: isFolded),
                     visibleArea: _visibleArea,
+                    mediaBuilder: note == null
+                        ? null
+                        : (context, item) => InlineMedia(
+                            noteId: note.id,
+                            item: item,
+                            appearance: appearance,
+                            onOpen: (picture) =>
+                                _stripKey.currentState?.open(picture),
+                          ),
                     hasSlashHint: _openedAsNew,
                     onChanged: _contentChanged,
                     onSelectionChanged: _editorOverlay.selectionMoved,
@@ -962,7 +1027,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
                 isWriting: writing,
                 isTitleFocused: _titleFocus.hasFocus,
                 titleHistory: _titleHistory,
-                onAddAttachment: _showAdd,
+                onAddAttachment: () => _showAdd(isIntoText: true),
               ),
             ),
             if (_isReadOnly && note != null && !note.isDeleted)

@@ -3190,6 +3190,78 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get attachmentAdd;
 
+  /// Line over a note’s pictures and audio; a tap folds them.
+  ///
+  /// In en, this message translates to:
+  /// **'Media · {count}'**
+  String mediaCount(int count);
+
+  /// Screen reader label of the line over folded pictures and audio.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} pictures and audio'**
+  String mediaShow(int count);
+
+  /// Screen reader label of the line over a note’s pictures and audio.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {count} pictures and audio'**
+  String mediaHide(int count);
+
+  /// In the text, in place of a picture or audio that was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn’t in this note any more'**
+  String mediaGone(String name);
+
+  /// In the text, in place of a picture that didn’t load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load {name}'**
+  String mediaNotLoaded(String name);
+
+  /// Size of a picture in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get mediaSizeSmall;
+
+  /// Size of a picture in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get mediaSizeMedium;
+
+  /// Size of a picture in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Full width'**
+  String get mediaSizeFull;
+
+  /// Button on a picture or audio in the text. The file stays in the note.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of the text'**
+  String get mediaTakeOut;
+
+  /// Title of the question before a file that is also in the text is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String mediaDeleteTitle(String name);
+
+  /// Text of the question before a file that is also in the text is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s used in the text too, and will be taken out there.'**
+  String get mediaDeleteMessage;
+
+  /// Button that deletes a picture or audio which is also in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get mediaDelete;
+
   /// Shown when the person pulls down the list to sync while offline.
   ///
   /// In en, this message translates to:
@@ -3865,7 +3937,7 @@ abstract class AppLocalizations {
   /// Option that picks a photo from the phone’s photo library to add to the note.
   ///
   /// In en, this message translates to:
-  /// **'Choose photo'**
+  /// **'Upload photo'**
   String get addChoosePhoto;
 
   /// Option that starts recording a voice note.

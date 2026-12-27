@@ -2831,6 +2831,90 @@
   "@attachmentAdd": {
     "description": "Short label on a small square tile that adds a picture or audio."
   },
+  "mediaCount": "Media · {count}",
+  "@mediaCount": {
+    "description": "Line over a note’s pictures and audio; a tap folds them.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "mediaShow": "Show {count} pictures and audio",
+  "@mediaShow": {
+    "description": "Screen reader label of the line over folded pictures and audio.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "mediaHide": "Hide {count} pictures and audio",
+  "@mediaHide": {
+    "description": "Screen reader label of the line over a note’s pictures and audio.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "mediaGone": "{name} isn’t in this note any more",
+  "@mediaGone": {
+    "description": "In the text, in place of a picture or audio that was deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.jpg"
+      }
+    }
+  },
+  "mediaNotLoaded": "Couldn’t load {name}",
+  "@mediaNotLoaded": {
+    "description": "In the text, in place of a picture that didn’t load.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.jpg"
+      }
+    }
+  },
+  "mediaSizeSmall": "Small",
+  "@mediaSizeSmall": {
+    "description": "Size of a picture in the text."
+  },
+  "mediaSizeMedium": "Medium",
+  "@mediaSizeMedium": {
+    "description": "Size of a picture in the text."
+  },
+  "mediaSizeFull": "Full width",
+  "@mediaSizeFull": {
+    "description": "Size of a picture in the text."
+  },
+  "mediaTakeOut": "Take out of the text",
+  "@mediaTakeOut": {
+    "description": "Button on a picture or audio in the text. The file stays in the note."
+  },
+  "mediaDeleteTitle": "Delete {name}?",
+  "@mediaDeleteTitle": {
+    "description": "Title of the question before a file that is also in the text is deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.jpg"
+      }
+    }
+  },
+  "mediaDeleteMessage": "It’s used in the text too, and will be taken out there.",
+  "@mediaDeleteMessage": {
+    "description": "Text of the question before a file that is also in the text is deleted."
+  },
+  "mediaDelete": "Delete",
+  "@mediaDelete": {
+    "description": "Button that deletes a picture or audio which is also in the text."
+  },
   "pullOffline": "You’re offline. Your changes are saved on this phone.",
   "@pullOffline": {
     "description": "Shown when the person pulls down the list to sync while offline."
@@ -3411,7 +3495,7 @@
   "@addTakePhoto": {
     "description": "Option that opens the camera to take a photo for the note."
   },
-  "addChoosePhoto": "Choose photo",
+  "addChoosePhoto": "Upload photo",
   "@addChoosePhoto": {
     "description": "Option that picks a photo from the phone’s photo library to add to the note."
   },

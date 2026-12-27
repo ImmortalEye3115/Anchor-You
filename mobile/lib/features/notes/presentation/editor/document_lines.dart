@@ -2,6 +2,7 @@ import 'package:dart_quill_delta/dart_quill_delta.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 
 import '../../domain/note_blocks.dart';
+import '../../domain/note_media.dart';
 
 class ParsedLine {
   final int startOffset;
@@ -14,7 +15,11 @@ class ParsedLine {
     required this.startOffset,
     required this.length,
     required this.newlineAttributes,
+    this.media,
   });
+
+  /// The picture or audio on this line.
+  final NoteMedia? media;
 
   String? get listType => newlineAttributes?[Attribute.list.key] as String?;
   bool get isChecklist => isChecklistValue(listType);
@@ -34,12 +39,14 @@ List<ParsedLine> parseDocumentLines(Document document) {
   final lines = <ParsedLine>[];
   var offset = 0;
   var lineStart = 0;
+  NoteMedia? media;
 
   for (final op in document.toDelta().toList()) {
     final data = op.data;
     if (data is! String) {
       // Embeds occupy one position and never contain a newline.
       offset += 1;
+      media ??= NoteMedia.ofInsert(data);
       continue;
     }
 
@@ -56,8 +63,10 @@ List<ParsedLine> parseDocumentLines(Document document) {
           startOffset: lineStart,
           length: offset - lineStart,
           newlineAttributes: op.attributes,
+          media: media,
         ),
       );
+      media = null;
       lineStart = offset;
       searchFrom = newlineIndex + 1;
     }

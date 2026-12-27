@@ -27,15 +27,28 @@ import '../../../../l10n/l10n.dart';
 import '../../data/photo_files.dart';
 import '../../domain/note_attachment.dart';
 import '../../domain/note_dates.dart';
+import 'attachment_tile.dart';
 import 'audio_playback.dart';
+import 'note_surface.dart';
+import 'picture_tile.dart';
 
 typedef AddedFile = ({String path, String mime, String name});
 
-Future<AddedFile?> showAddSheet(BuildContext context) {
+/// With [existing], the note's files can be put in the text again.
+Future<AddedFile?> showAddSheet(
+  BuildContext context, {
+  List<NoteAttachment> existing = const [],
+  NoteAppearance? appearance,
+  ValueChanged<NoteAttachment>? onExisting,
+}) {
   return showAnchorSheet<AddedFile>(
     context,
     semanticLabel: context.l10n.addToNote,
-    builder: (_) => const _AddSheet(),
+    builder: (_) => _AddSheet(
+      existing: existing,
+      appearance: appearance,
+      onExisting: onExisting,
+    ),
   );
 }
 
@@ -54,7 +67,15 @@ const _waveformBarCount = 36;
 const _recordingLimit = maxAttachmentBytes - 2 * 1024 * 1024;
 
 class _AddSheet extends StatefulWidget {
-  const _AddSheet();
+  const _AddSheet({
+    required this.existing,
+    required this.appearance,
+    required this.onExisting,
+  });
+
+  final List<NoteAttachment> existing;
+  final NoteAppearance? appearance;
+  final ValueChanged<NoteAttachment>? onExisting;
 
   @override
   State<_AddSheet> createState() => _AddSheetState();
@@ -313,6 +334,15 @@ class _AddSheetState extends State<_AddSheet> {
           children: [
             SheetHeader(title: title, subtitle: subtitle),
             if (_stage == _Stage.pick) ...[
+              if (widget.existing.isNotEmpty && widget.appearance != null)
+                _ExistingFiles(
+                  files: widget.existing,
+                  appearance: widget.appearance!,
+                  onPick: (file) {
+                    Navigator.of(context).pop();
+                    widget.onExisting?.call(file);
+                  },
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
@@ -433,6 +463,84 @@ class _AddSheetState extends State<_AddSheet> {
                   ],
                 ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExistingFiles extends StatelessWidget {
+  const _ExistingFiles({
+    required this.files,
+    required this.appearance,
+    required this.onPick,
+  });
+
+  final List<NoteAttachment> files;
+  final NoteAppearance appearance;
+  final ValueChanged<NoteAttachment> onPick;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: context.density.space16),
+    child: SizedBox(
+      height: AttachmentTile.height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: files.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => files[i].isImage
+            ? PictureTile(
+                attachment: files[i],
+                appearance: appearance,
+                onOpen: () => onPick(files[i]),
+                onDelete: null,
+              )
+            : _AudioTile(file: files[i], onTap: () => onPick(files[i])),
+      ),
+    ),
+  );
+}
+
+class _AudioTile extends StatelessWidget {
+  const _AudioTile({required this.file, required this.onTap});
+
+  final NoteAttachment file;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.anchor;
+    final isVoice = file.kind == AttachmentKind.voiceNote;
+    final name = isVoice ? context.l10n.voiceNote : file.originalFilename;
+    return Pressable(
+      style: PressStyle.thumb,
+      onTap: onTap,
+      semanticLabel: name,
+      child: Container(
+        width: AttachmentTile.height,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: GroupedList.fillOf(context),
+          borderRadius: BorderRadius.circular(AnchorTokens.radiusTile),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 8,
+          children: [
+            Icon(
+              isVoice ? LucideIcons.mic : LucideIcons.fileAudio,
+              size: AnchorTokens.sizeIconMedium,
+              color: colors.accentStrong,
+            ),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.footnote.copyWith(color: colors.appText),
+            ),
           ],
         ),
       ),

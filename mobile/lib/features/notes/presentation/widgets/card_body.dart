@@ -30,7 +30,10 @@ class CardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blocks = parseNoteBlocks(content).where((b) => !b.isEmpty).toList();
+    // The card shows the note's pictures on their own.
+    final blocks = parseNoteBlocks(
+      content,
+    ).where((b) => !b.isEmpty && b.media == null).toList();
     if (blocks.isEmpty) return const SizedBox.shrink();
     final lines = foldCheckedItems(blocks);
     final density = context.density;

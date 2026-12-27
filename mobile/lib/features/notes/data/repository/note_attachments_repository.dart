@@ -392,6 +392,7 @@ class NoteAttachmentsRepository {
       }
       try {
         final attachment = await _uploadToServer(
+          row.id,
           row.noteId,
           row.localPath!,
           row.mimeType,
@@ -455,9 +456,11 @@ class NoteAttachmentsRepository {
                 ),
               );
 
-          await (_db.delete(
-            _db.noteAttachments,
-          )..where((tbl) => tbl.id.equals(row.id))).go();
+          if (attachment.id != row.id) {
+            await (_db.delete(
+              _db.noteAttachments,
+            )..where((tbl) => tbl.id.equals(row.id))).go();
+          }
           return isGone;
         });
         if (isDeletedMeanwhile) {
@@ -531,13 +534,16 @@ class NoteAttachmentsRepository {
     }
   }
 
+  /// The server takes over [id], which the note's text may already name.
   Future<NoteAttachment> _uploadToServer(
+    String id,
     String noteId,
     String localFilePath,
     String mimeType,
     String originalFilename,
   ) async {
     final formData = FormData.fromMap({
+      'id': id,
       'file': await MultipartFile.fromFile(
         localFilePath,
         filename: originalFilename,

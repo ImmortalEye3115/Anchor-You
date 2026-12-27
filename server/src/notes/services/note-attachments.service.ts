@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import { isUUID } from 'class-validator';
 import type { Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NoteAccessService } from './note-access.service';
@@ -63,7 +64,13 @@ export class NoteAttachmentsService {
     return path.join(this.attachmentDir(noteId), storedFilename);
   }
 
-  async upload(userId: string, noteId: string, file: Express.Multer.File) {
+  async upload(
+    userId: string,
+    noteId: string,
+    file: Express.Multer.File,
+    /** The app's own id for the file, which the note's text may name. */
+    ownId?: string,
+  ) {
     await this.noteAccessService.ensureNoteAccess(
       userId,
       noteId,
@@ -72,6 +79,15 @@ export class NoteAttachmentsService {
     await this.noteAccessService.ensureNoteIsActive(noteId);
 
     assertValidAttachmentFile(file);
+
+    const id = ownId && isUUID(ownId) ? ownId : undefined;
+    if (id) {
+      // The app sends a file again when it missed the answer.
+      const known = await this.prisma.noteAttachment.findFirst({
+        where: { id, noteId, uploadedByUserId: userId },
+      });
+      if (known) return toAttachmentResponse(known);
+    }
 
     const attachmentType = attachmentTypeForMime(file.mimetype);
 
@@ -93,6 +109,7 @@ export class NoteAttachmentsService {
 
         const created = await tx.noteAttachment.create({
           data: {
+            id,
             noteId,
             uploadedByUserId: userId,
             type: attachmentType,

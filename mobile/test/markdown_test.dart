@@ -22,6 +22,8 @@ void _expectSame(
   reason: 'got ${jsonEncode(actual)}',
 );
 
+const _photo = '![a photo.jpg](/api/notes/n-1/attachments/a-1#small)';
+
 /// The same notes as the server's round-trip fixtures.
 final _cases = <(String, List<Map<String, dynamic>>, String)>[
   (
@@ -123,6 +125,17 @@ final _cases = <(String, List<Map<String, dynamic>>, String)>[
       ),
     ],
     'Run `ls -a *.md` now\n\n---\n\n| a | b |\n|---|---|\n![cat](cat.png)',
+  ),
+  (
+    'files in the text, also indented and right under a list',
+    [
+      _op('item'),
+      _op('\n', {'list': 'bullet'}),
+      _op(_photo),
+      _op('\n', {'indent': 1}),
+      _op('$_photo\nend\n'),
+    ],
+    '- item\n    $_photo\n$_photo\nend',
   ),
   (
     'a bare link',

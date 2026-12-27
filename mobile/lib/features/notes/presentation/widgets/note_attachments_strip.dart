@@ -7,9 +7,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/motion/animated_resize.dart';
 import '../../../../core/motion/haptics.dart';
 import '../../../../core/motion/springs.dart';
+import '../../../../core/storage/preferences_repository.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
+import '../../../../core/widgets/anchor_dialog.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../l10n/l10n.dart';
@@ -32,6 +34,8 @@ class NoteAttachmentsStrip extends ConsumerStatefulWidget {
     required this.isOwner,
     required this.onAdd,
     this.currentUserId,
+    this.isInText,
+    this.onRemoveFromText,
   });
 
   final String noteId;
@@ -40,13 +44,17 @@ class NoteAttachmentsStrip extends ConsumerStatefulWidget {
   final bool isOwner;
   final String? currentUserId;
   final VoidCallback onAdd;
+  final bool Function(String attachmentId)? isInText;
+
+  /// Takes a deleted file out of the text; the answer puts it back.
+  final VoidCallback? Function(String attachmentId)? onRemoveFromText;
 
   @override
   ConsumerState<NoteAttachmentsStrip> createState() =>
-      _NoteAttachmentsStripState();
+      NoteAttachmentsStripState();
 }
 
-class _NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
+class NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
   /// Attachments deleted while their Undo snackbar shows.
   final Set<String> _pendingRemovalIds = {};
 
@@ -74,7 +82,19 @@ class _NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
     );
   }
 
-  void _delete(NoteAttachment attachment) {
+  Future<void> _delete(NoteAttachment attachment) async {
+    if (widget.isInText?.call(attachment.id) ?? false) {
+      final l10n = context.l10n;
+      final isSure = await showAnchorDialog(
+        context,
+        title: l10n.mediaDeleteTitle(attachment.originalFilename),
+        message: l10n.mediaDeleteMessage,
+        confirmLabel: l10n.mediaDelete,
+        isDanger: true,
+      );
+      if (!isSure || !mounted) return;
+    }
+    final putBack = widget.onRemoveFromText?.call(attachment.id);
     Haptics.light();
     final repo = ref.read(noteAttachmentsRepositoryProvider);
     final noteId = widget.noteId;
@@ -85,12 +105,23 @@ class _NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
       actionLabel: context.l10n.commonUndo,
       onAction: () {
         if (mounted) setState(() => _pendingRemovalIds.remove(attachment.id));
+        putBack?.call();
       },
       onClosed: (undone) {
         if (!undone) unawaited(repo.deleteAttachment(noteId, attachment.id));
       },
     );
   }
+
+  /// Opens the viewer from the text.
+  void open(NoteAttachment picture) {
+    final pictures = _pictures;
+    if (pictures.any((other) => other.id == picture.id)) {
+      _open(pictures, pictures.firstWhere((other) => other.id == picture.id));
+    }
+  }
+
+  List<NoteAttachment> _pictures = const [];
 
   void _open(List<NoteAttachment> pictures, NoteAttachment picture) {
     Haptics.light();
@@ -106,6 +137,7 @@ class _NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
 
   @override
   Widget build(BuildContext context) {
+    final isFolded = ref.watch(isMediaFoldedProvider);
     return StreamBuilder<List<NoteAttachment>>(
       stream: _stream,
       builder: (context, snapshot) {
@@ -113,6 +145,7 @@ class _NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
             .where((attachment) => !_isPendingRemoval(attachment))
             .toList();
         final pictures = all.where((attachment) => attachment.isImage).toList();
+        _pictures = pictures;
         final audioFiles = all
             .where((attachment) => attachment.isAudio)
             .toList();
@@ -150,7 +183,15 @@ class _NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: EdgeInsets.only(bottom: context.density.space16),
-                  child: SizedBox(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Heading(
+                        count: all.length,
+                        isFolded: isFolded,
+                        color: widget.appearance.colors.muted,
+                      ),
+                      if (!isFolded) SizedBox(
                     height: AttachmentTile.height + 8,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
@@ -164,9 +205,90 @@ class _NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
                       itemBuilder: (_, i) => tiles[i],
                     ),
                   ),
+                    ],
+                  ),
                 ),
         );
       },
+    );
+  }
+}
+
+/// Whether the pictures and audio over the text are folded, on this phone.
+final isMediaFoldedProvider = NotifierProvider<IsMediaFolded, bool>(
+  IsMediaFolded.new,
+);
+
+class IsMediaFolded extends Notifier<bool> {
+  @override
+  bool build() {
+    unawaited(_load());
+    return false;
+  }
+
+  Future<void> _load() async {
+    try {
+      final isFolded = await ref
+          .read(preferencesRepositoryProvider)
+          .getMediaFolded();
+      if (ref.mounted && isFolded) state = true;
+    } catch (_) {
+      // Stays open.
+    }
+  }
+
+  Future<void> toggle() async {
+    state = !state;
+    await ref.read(preferencesRepositoryProvider).setMediaFolded(state);
+  }
+}
+
+class _Heading extends ConsumerWidget {
+  const _Heading({
+    required this.count,
+    required this.isFolded,
+    required this.color,
+  });
+
+  final int count;
+  final bool isFolded;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return Pressable(
+      style: PressStyle.plain,
+      onTap: () {
+        Haptics.selection();
+        ref.read(isMediaFoldedProvider.notifier).toggle();
+      },
+      semanticLabel: isFolded ? l10n.mediaShow(count) : l10n.mediaHide(count),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Text(
+              l10n.mediaCount(count),
+              style: AppTypography.footnote.tabular.copyWith(
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+            AnimatedRotation(
+              turns: isFolded ? -0.25 : 0,
+              duration: context.motion(AnchorTokens.motionDurationFade),
+              child: Icon(
+                LucideIcons.chevronDown,
+                size: AnchorTokens.sizeIconSmall,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

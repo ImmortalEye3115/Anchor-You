@@ -5,6 +5,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 import '../../domain/note_blocks.dart';
 import 'document_lines.dart';
 import 'line_kind.dart';
+import 'media_lines.dart';
 
 /// Notes store a highlight's name, never a color.
 const String highlightKey = 'highlight';
@@ -72,7 +73,12 @@ extension EditorFormat on QuillController {
     var last = lineIndexAt(lines, selection.end);
     if (first < 0 || last < 0) return;
     if (last > first && selection.end == lines[last].startOffset) last--;
-    final touched = lines.sublist(first, last + 1);
+    // A picture or audio stays what it is.
+    final touched = [
+      for (final line in lines.sublist(first, last + 1))
+        if (line.media == null) line,
+    ];
+    if (touched.isEmpty) return;
     final isAll = touched.every(
       (line) => lineKindOf(line.newlineAttributes) == kind,
     );
@@ -184,8 +190,20 @@ extension EditorFormat on QuillController {
 
   void indentBy(int delta) {
     if (delta == 0) return;
+    final lines = parseDocumentLines(document);
+    final line = lineIndexAt(lines, selection.start);
+    if (line >= 0 && lines[line].media != null) {
+      return compose(
+        buildChangeMediaDelta(
+          lines[line],
+          indent: lines[line].media!.indent + delta,
+        ),
+        selection,
+        ChangeSource.local,
+      );
+    }
     final change = buildListIndentDelta(
-      parseDocumentLines(document),
+      lines,
       selection.start,
       selection.end,
       increase: delta > 0,

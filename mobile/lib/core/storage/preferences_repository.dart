@@ -190,6 +190,15 @@ class PreferencesRepository {
     ]),
   );
 
+  Future<bool> getMediaFolded() async {
+    final value = await _storage.read(key: StorageKeys.mediaFolded);
+    return value == 'true';
+  }
+
+  Future<void> setMediaFolded(bool value) async {
+    await _storage.write(key: StorageKeys.mediaFolded, value: '$value');
+  }
+
   Future<String?> getNotesViewType() =>
       _storage.read(key: StorageKeys.notesViewType);
 

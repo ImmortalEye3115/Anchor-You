@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../note_blocks.dart';
+import '../note_media.dart';
 
 typedef _Attributes = Map<String, dynamic>;
 typedef _Op = Map<String, dynamic>;
@@ -70,6 +71,23 @@ List<Map<String, dynamic>> markdownToDelta(String markdown) {
     }
 
     final width = _widthOf(_leadingSpace.firstMatch(raw)![0]!);
+    final file = NoteMedia.parse(raw.trim());
+    if (file != null) {
+      flushBlanks();
+      levels.clear();
+      final indent = math.min(width ~/ 4, maxListIndent);
+      out.add(
+        _ParsedLine(
+          [
+            {'insert': raw.trim()},
+          ],
+          {if (indent > 0) 'indent': indent},
+        ),
+      );
+      isAfterParagraph = false;
+      continue;
+    }
+
     final item = _listItem.firstMatch(raw);
 
     if (levels.isNotEmpty &&

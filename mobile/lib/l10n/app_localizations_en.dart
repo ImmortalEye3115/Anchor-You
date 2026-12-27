@@ -2107,6 +2107,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attachmentAdd => 'Add';
 
   @override
+  String mediaCount(int count) {
+    return 'Media · $count';
+  }
+
+  @override
+  String mediaShow(int count) {
+    return 'Show $count pictures and audio';
+  }
+
+  @override
+  String mediaHide(int count) {
+    return 'Hide $count pictures and audio';
+  }
+
+  @override
+  String mediaGone(String name) {
+    return '$name isn’t in this note any more';
+  }
+
+  @override
+  String mediaNotLoaded(String name) {
+    return 'Couldn’t load $name';
+  }
+
+  @override
+  String get mediaSizeSmall => 'Small';
+
+  @override
+  String get mediaSizeMedium => 'Medium';
+
+  @override
+  String get mediaSizeFull => 'Full width';
+
+  @override
+  String get mediaTakeOut => 'Take out of the text';
+
+  @override
+  String mediaDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get mediaDeleteMessage =>
+      'It’s used in the text too, and will be taken out there.';
+
+  @override
+  String get mediaDelete => 'Delete';
+
+  @override
   String get pullOffline =>
       'You’re offline. Your changes are saved on this phone.';
 
@@ -2529,7 +2578,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addTakePhoto => 'Take photo';
 
   @override
-  String get addChoosePhoto => 'Choose photo';
+  String get addChoosePhoto => 'Upload photo';
 
   @override
   String get addRecordAudio => 'Record audio';

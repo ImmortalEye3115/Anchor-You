@@ -17,6 +17,7 @@ import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/note_blocks.dart';
+import '../../domain/note_media.dart';
 import 'block_spacing.dart';
 import 'checklist_drag_controller.dart';
 import 'checklist_drag_overlay.dart';
@@ -32,6 +33,7 @@ import 'highlight_underlay.dart';
 import 'line_kind.dart';
 import 'list_markers.dart';
 import 'markdown_shortcuts.dart';
+import 'media_lines.dart';
 import 'plain_insert_rule.dart';
 import 'slash_hint.dart';
 
@@ -58,6 +60,7 @@ class RichTextEditor extends StatefulWidget {
     this.isCheckedFolded = false,
     this.onCheckedFoldChanged,
     this.visibleArea,
+    this.mediaBuilder,
   });
 
   final String? initialContent;
@@ -97,6 +100,9 @@ class RichTextEditor extends StatefulWidget {
   /// In global coordinates; null falls back to the scroll view's edges.
   final Rect? Function()? visibleArea;
 
+  /// Draws a picture or audio in the text; null shows its name.
+  final Widget Function(BuildContext context, MediaInText media)? mediaBuilder;
+
   @override
   State<RichTextEditor> createState() => RichTextEditorState();
 }
@@ -126,6 +132,10 @@ class RichTextEditorState extends State<RichTextEditor>
   ListLines _lists = ListLines.empty;
   late bool _isFolded = widget.isCheckedFolded;
   UndoableEdit? _undoable;
+  bool _hasHadFocus = false;
+
+  /// The picture or audio whose buttons show.
+  final ValueNotifier<Embed?> _pickedMedia = ValueNotifier(null);
 
   /// Quill keeps this much under the caret on its own.
   static const double _caretMargin = AnchorTokens.space8;
@@ -201,6 +211,7 @@ class RichTextEditorState extends State<RichTextEditor>
     final selection = _controller.selection;
     if (selection == _selection) return;
     _selection = selection;
+    if (!_isApplying) _pickedMedia.value = null;
     if (_overlapsFoldedLines(selection)) _unfoldSoon();
     widget.onSelectionChanged?.call(selection);
   }
@@ -360,11 +371,13 @@ class RichTextEditorState extends State<RichTextEditor>
     _slashHint?.dispose();
     _paintTick.dispose();
     _slashQuery.dispose();
+    _pickedMedia.dispose();
     super.dispose();
   }
 
   void _onFocusChanged() {
     final wasEditing = _isEditing;
+    if (widget.focusNode.hasFocus) _hasHadFocus = true;
     if (!widget.canEdit && widget.focusNode.hasFocus) {
       SystemChannels.textInput.invokeMethod('TextInput.hide');
       setState(() => _isEditing = false);
@@ -398,6 +411,7 @@ class RichTextEditorState extends State<RichTextEditor>
   /// Quill sends typing here one character at a time, a paste all at once,
   /// and a word the keyboard corrects as the part that changed.
   bool _noteTyping(int index, int length, Object? data) {
+    if (!_isApplying && _keepsMediaApart(index, length, data)) return false;
     if (data == '' && length == 1 && _isBackspaceAtLineStart(index)) {
       if (!_controller.handleBackspaceAtLineStart(index + 1)) return true;
       _controller.updateSelection(
@@ -414,6 +428,159 @@ class RichTextEditorState extends State<RichTextEditor>
       scheduleMicrotask(() => _afterTyping(caret, isTyped: isTyped));
     }
     return true;
+  }
+
+  /// A picture or audio has its line for itself. True when the edit was made
+  /// in another way, or dropped.
+  bool _keepsMediaApart(int index, int length, Object? data) {
+    if (data is! String || length > 1) return false;
+    final lines = parseDocumentLines(_controller.document);
+    final at = lineIndexAt(lines, index);
+    if (at < 0) return false;
+    final line = lines[at];
+    if (length == 0) {
+      if (line.media == null || data.isEmpty || data == '\n') return false;
+      final isBefore = index == line.startOffset;
+      _apply(
+        () => _controller.replaceText(
+          index,
+          0,
+          isBefore ? '$data\n' : '\n$data',
+          TextSelection.collapsed(
+            offset: index + data.length + (isBefore ? 0 : 1),
+          ),
+        ),
+      );
+      return true;
+    }
+    final isBreak = index == line.startOffset + line.length - 1;
+    if (data.isNotEmpty || !isBreak || at + 1 >= lines.length) return false;
+    final next = lines[at + 1];
+    // Backspace under a file picks it; its own buttons take it out.
+    if (line.media != null) {
+      if (next.length > 1) {
+        _pickMediaAt(line.startOffset);
+        return true;
+      }
+      _apply(
+        () => _controller.compose(
+          Delta()
+            ..retain(next.startOffset - 1)
+            ..delete(1),
+          TextSelection.collapsed(offset: index),
+          ChangeSource.local,
+        ),
+      );
+      return true;
+    }
+    if (next.media == null || line.length == 1) return false;
+    _controller.updateSelection(
+      TextSelection.collapsed(offset: index),
+      ChangeSource.local,
+    );
+    return true;
+  }
+
+  Embed? _embedAt(int offset) {
+    final line = _controller.document.queryChild(offset).node;
+    final leaf = line is Line && line.childCount == 1
+        ? line.children.first
+        : null;
+    return leaf is Embed ? leaf : null;
+  }
+
+  void _pickMediaAt(int offset) {
+    Haptics.selection();
+    _apply(
+      () => _controller.updateSelection(
+        TextSelection.collapsed(offset: offset + 1),
+        ChangeSource.local,
+      ),
+    );
+    _pickedMedia.value = _embedAt(offset);
+  }
+
+  ParsedLine? _lineOf(Embed embed) {
+    final lines = parseDocumentLines(_controller.document);
+    final index = lineIndexAt(lines, embed.documentOffset);
+    return index < 0 || lines[index].media == null ? null : lines[index];
+  }
+
+  void _changeMedia(Embed embed, {MediaSize? size, int? indent}) {
+    final line = _lineOf(embed);
+    if (line == null) return;
+    Haptics.selection();
+    _apply(
+      () => _ownUndoStep(() {
+        _composeWithoutFocus(
+          buildChangeMediaDelta(line, size: size, indent: indent),
+        );
+        return true;
+      }),
+    );
+    _pickedMedia.value = _embedAt(line.startOffset);
+  }
+
+  void _removeMedia(Embed embed) {
+    final line = _lineOf(embed);
+    if (line == null) return;
+    Haptics.light();
+    _pickedMedia.value = null;
+    final change = buildRemoveMediaDelta(
+      parseDocumentLines(_controller.document),
+      (other) => other.startOffset == line.startOffset,
+    );
+    _ownUndoStep(() {
+      _composeWithoutFocus(change!);
+      return true;
+    });
+  }
+
+  /// At the caret, or at the end of a text that hasn't been touched.
+  void insertMedia(NoteMedia media) {
+    final document = _controller.document;
+    final (:change, :caret) = buildInsertMediaDelta(
+      parseDocumentLines(document),
+      _hasHadFocus ? _controller.selection.extentOffset : document.length - 1,
+      media,
+    );
+    _ownUndoStep(() {
+      _composeMove(change, TextSelection.collapsed(offset: caret));
+      return true;
+    });
+  }
+
+  /// Takes every copy of a deleted file out; null when it isn't in the text.
+  UndoableEdit? removeMedia(String attachmentId) => _editOutside(
+    (lines) => buildRemoveMediaDelta(
+      lines,
+      (line) => line.media?.id == attachmentId,
+    ),
+  );
+
+  Widget _buildMedia(BuildContext context, EmbedContext embedContext) {
+    final embed = embedContext.node;
+    final media = NoteMedia.ofEmbed(embed.value.data);
+    final builder = widget.mediaBuilder;
+    if (media == null || builder == null) {
+      return Text(media?.label ?? '', style: embedContext.textStyle);
+    }
+    return ValueListenableBuilder(
+      valueListenable: _pickedMedia,
+      builder: (context, picked, _) => builder(
+        context,
+        MediaInText(
+          media: media,
+          isPicked: widget.canEdit && picked == embed,
+          canEdit: widget.canEdit,
+          onPick: () => _pickMediaAt(embed.documentOffset),
+          onTouched: _consumeNextEditorTap,
+          onChange: ({size, indent}) =>
+              _changeMedia(embed, size: size, indent: indent),
+          onRemove: () => _removeMedia(embed),
+        ),
+      ),
+    );
   }
 
   bool _isBackspaceAtLineStart(int index) {
@@ -457,7 +624,7 @@ class RichTextEditorState extends State<RichTextEditor>
   }
 
   Document _parseDocument(String? content) {
-    final ops = decodeNoteOps(content);
+    final ops = toEditorOps(decodeNoteOps(content));
     if (ops.isEmpty) return Document();
     try {
       return Document.fromJson(ops);
@@ -467,7 +634,7 @@ class RichTextEditorState extends State<RichTextEditor>
   }
 
   String getContent() =>
-      jsonEncode({'ops': _controller.document.toDelta().toJson()});
+      _storedContentOf(_controller.document.toDelta());
 
   bool matchesContent(String? content) =>
       _parseDocument(content).toDelta() == _controller.document.toDelta();
@@ -616,11 +783,11 @@ class RichTextEditorState extends State<RichTextEditor>
     );
   }
 
-  UndoableEdit? uncheckAll() => _editChecked(buildUncheckAllDelta);
+  UndoableEdit? uncheckAll() => _editOutside(buildUncheckAllDelta);
 
-  UndoableEdit? deleteChecked() => _editChecked(buildDeleteCheckedDelta);
+  UndoableEdit? deleteChecked() => _editOutside(buildDeleteCheckedDelta);
 
-  UndoableEdit? _editChecked(Delta? Function(List<ParsedLine> lines) build) {
+  UndoableEdit? _editOutside(Delta? Function(List<ParsedLine> lines) build) {
     final lines = parseDocumentLines(_controller.document);
     final change = build(lines);
     if (change == null) return null;
@@ -997,6 +1164,7 @@ class RichTextEditorState extends State<RichTextEditor>
               showCursor: widget.canEdit,
               enableInteractiveSelection: true,
               customStyles: styles,
+              embedBuilders: [_MediaEmbeds(_buildMedia)],
               customStyleBuilder: (attribute) =>
                   checkedLineStyle(attribute, palette.muted),
               textSpanBuilder: _buildSpan,
@@ -1023,6 +1191,45 @@ class RichTextEditorState extends State<RichTextEditor>
       child: editor,
     );
   }
+}
+
+/// A picture or audio in the text, for [RichTextEditor.mediaBuilder].
+class MediaInText {
+  const MediaInText({
+    required this.media,
+    required this.isPicked,
+    required this.canEdit,
+    required this.onPick,
+    required this.onTouched,
+    required this.onChange,
+    required this.onRemove,
+  });
+
+  final NoteMedia media;
+
+  /// Shows its buttons.
+  final bool isPicked;
+  final bool canEdit;
+  final VoidCallback onPick;
+
+  /// Call on a touch the text itself shouldn't answer.
+  final VoidCallback onTouched;
+  final void Function({MediaSize? size, int? indent}) onChange;
+  final VoidCallback onRemove;
+}
+
+class _MediaEmbeds extends EmbedBuilder {
+  const _MediaEmbeds(this._builder);
+
+  final Widget Function(BuildContext context, EmbedContext embedContext)
+  _builder;
+
+  @override
+  String get key => NoteMedia.embedKey;
+
+  @override
+  Widget build(BuildContext context, EmbedContext embedContext) =>
+      _builder(context, embedContext);
 }
 
 /// An edit made from outside the text, for a snackbar's Undo.
@@ -1068,14 +1275,19 @@ class UndoableEdit {
     final closedAs = _closedAs;
     if (closedAs == null) return null;
     try {
-      final saved = Document.fromJson(decodeNoteOps(content)).toDelta();
+      final saved = Document.fromJson(
+        toEditorOps(decodeNoteOps(content)),
+      ).toDelta();
       if (saved != closedAs) return null;
     } catch (_) {
       return null;
     }
-    return jsonEncode({'ops': closedAs.compose(_inverse).toJson()});
+    return _storedContentOf(closedAs.compose(_inverse));
   }
 }
+
+String _storedContentOf(Delta document) =>
+    jsonEncode({'ops': toStoredOps(document.toJson())});
 
 String _textOf(Delta document) => [
   for (final op in document.toList())
