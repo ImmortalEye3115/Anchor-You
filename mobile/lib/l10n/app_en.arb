@@ -2901,6 +2901,24 @@
   "@mediaTakeOut": {
     "description": "Button on a picture or audio in the text. The file stays in the note."
   },
+  "mediaCut": "Cut",
+  "@mediaCut": {
+    "description": "Button on a picture or audio in the text: takes it out, to paste elsewhere."
+  },
+  "mediaCopied": "Copied",
+  "@mediaCopied": {
+    "description": "Toast after copying a picture or audio in the text."
+  },
+  "mediaCopyFailed": "Couldn’t copy {name} from the other note",
+  "@mediaCopyFailed": {
+    "description": "Toast when a pasted picture or audio of another note couldn’t be added to this one.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.jpg"
+      }
+    }
+  },
   "mediaDeleteTitle": "Delete {name}?",
   "@mediaDeleteTitle": {
     "description": "Title of the question before a file that is also in the text is deleted.",
@@ -3937,6 +3955,18 @@
   "audioFileOffline": "This audio file will play when you’re back online",
   "@audioFileOffline": {
     "description": "Toast when the person plays an audio file that hasn’t downloaded while offline."
+  },
+  "audioSave": "Save to phone",
+  "@audioSave": {
+    "description": "Button that saves an audio file outside the app."
+  },
+  "audioSaved": "Saved",
+  "@audioSaved": {
+    "description": "Toast after saving an audio file."
+  },
+  "audioSaveFailed": "Couldn’t save the audio file",
+  "@audioSaveFailed": {
+    "description": "Toast when saving an audio file failed."
   },
   "noteTitleHint": "Title",
   "@noteTitleHint": {

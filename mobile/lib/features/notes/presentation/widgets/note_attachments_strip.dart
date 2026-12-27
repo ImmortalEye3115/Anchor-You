@@ -118,22 +118,22 @@ class NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
   }
 
   /// Opens the viewer from the text.
-  void open(NoteAttachment picture) {
-    final pictures = _pictures;
-    if (pictures.any((other) => other.id == picture.id)) {
-      _open(pictures, pictures.firstWhere((other) => other.id == picture.id));
+  void open(NoteAttachment attachment) {
+    for (final file in _files) {
+      if (file.id == attachment.id) return _open(file);
     }
   }
 
-  List<NoteAttachment> _pictures = const [];
+  /// Pictures, then audio: one gallery in the order of the strip.
+  List<NoteAttachment> _files = const [];
 
-  void _open(List<NoteAttachment> pictures, NoteAttachment picture) {
+  void _open(NoteAttachment attachment) {
     Haptics.light();
     showPictureViewer(
       context,
       noteId: widget.noteId,
-      pictures: pictures,
-      initial: pictures.indexOf(picture),
+      files: _files,
+      initial: _files.indexOf(attachment),
       canDelete: _canDelete,
       onDelete: _delete,
     );
@@ -149,10 +149,10 @@ class NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
             .where((attachment) => !_isPendingRemoval(attachment))
             .toList();
         final pictures = all.where((attachment) => attachment.isImage).toList();
-        _pictures = pictures;
         final audioFiles = all
             .where((attachment) => attachment.isAudio)
             .toList();
+        _files = [...pictures, ...audioFiles];
         final first = !_loaded && snapshot.hasData;
         if (snapshot.hasData) _loaded = true;
         final shown = all.map((attachment) => attachment.id).join(',');
@@ -166,7 +166,7 @@ class NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
               key: ValueKey(picture.id),
               attachment: picture,
               appearance: widget.appearance,
-              onOpen: () => _open(pictures, picture),
+              onOpen: () => _open(picture),
               onDelete: _canDelete(picture) ? () => _delete(picture) : null,
             ),
           for (final audio in audioFiles)
@@ -174,6 +174,7 @@ class NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
               key: ValueKey(audio.id),
               attachment: audio,
               appearance: widget.appearance,
+              onOpen: () => _open(audio),
               onDelete: _canDelete(audio) ? () => _delete(audio) : null,
             ),
           if (widget.canEdit && all.isNotEmpty)

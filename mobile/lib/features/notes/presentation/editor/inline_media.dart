@@ -69,7 +69,7 @@ class InlineMedia extends ConsumerWidget {
       body = _Picture(attachment: attachment, appearance: appearance);
     }
     final isPicture = attachment?.isImage ?? false;
-    final picture = attachment;
+    final file = attachment;
     return Padding(
       padding: EdgeInsets.only(
         left: media.indent * AnchorTokens.sizeListIndent,
@@ -101,7 +101,7 @@ class InlineMedia extends ConsumerWidget {
                     onTap: () {
                       // The first tap shows the buttons, the next opens it.
                       if (item.canEdit && !item.isPicked) return item.onPick();
-                      if (isPicture) onOpen(picture!);
+                      if (file != null) onOpen(file);
                     },
                     child: Container(
                       foregroundDecoration: item.isPicked
@@ -124,8 +124,20 @@ class InlineMedia extends ConsumerWidget {
             if (item.isPicked)
               Positioned(
                 left: 8,
+                right: 0,
                 top: 8,
-                child: _Buttons(item: item, hasSizes: isPicture),
+                // Smaller where they don't fit, as on a deep indent.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: _Buttons(
+                    item: item,
+                    hasSizes: isPicture,
+                    onOpen: file != null && file.isAudio
+                        ? () => onOpen(file)
+                        : null,
+                  ),
+                ),
               ),
           ],
         ),
@@ -239,10 +251,17 @@ class _Gone extends StatelessWidget {
 }
 
 class _Buttons extends StatelessWidget {
-  const _Buttons({required this.item, required this.hasSizes});
+  const _Buttons({
+    required this.item,
+    required this.hasSizes,
+    required this.onOpen,
+  });
 
   final MediaInText item;
   final bool hasSizes;
+
+  /// Null for a picture, which a second tap opens.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -287,6 +306,8 @@ class _Buttons extends StatelessWidget {
                 ),
               ),
           for (final (icon, label, onPressed) in [
+            if (onOpen != null)
+              (LucideIcons.maximize2, l10n.pictureOpen(media.name), onOpen),
             (
               LucideIcons.indentDecrease,
               l10n.toolOutdent,
@@ -301,6 +322,8 @@ class _Buttons extends StatelessWidget {
                   ? null
                   : () => item.onChange(indent: media.indent + 1),
             ),
+            (LucideIcons.scissors, l10n.mediaCut, item.onCut),
+            (LucideIcons.copy, l10n.commonCopy, item.onCopy),
             (LucideIcons.x, l10n.mediaTakeOut, item.onRemove),
           ])
             BarButton(

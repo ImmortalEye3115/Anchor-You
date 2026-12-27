@@ -42,7 +42,11 @@ void main() {
 
   setUp(() => repo = MockAttachmentsRepository());
 
-  Future<void> openViewer(WidgetTester tester, {bool isOnline = true}) async {
+  Future<void> openViewer(
+    WidgetTester tester, {
+    bool isOnline = true,
+    List<NoteAttachment> files = const [picture],
+  }) async {
     final online = NotifierProvider<Online, bool>(() => Online(isOnline));
     await tester.pumpWidget(
       ProviderScope(
@@ -59,7 +63,7 @@ void main() {
                 onPressed: () => showPictureViewer(
                   context,
                   noteId: 'n1',
-                  pictures: const [picture],
+                  files: files,
                   initial: 0,
                   canDelete: (_) => false,
                   onDelete: (_) {},

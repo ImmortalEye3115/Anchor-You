@@ -28,6 +28,7 @@ import '../../settings/presentation/editor_preferences_controller.dart';
 import '../../tags/domain/tag.dart';
 import '../../tags/presentation/tags_controller.dart';
 import '../../tags/presentation/widgets/tag_sheets.dart';
+import '../data/repository/attachment_file_provider.dart';
 import '../data/repository/note_attachments_repository.dart';
 import '../data/repository/note_shares_repository.dart';
 import '../data/repository/notes_repository.dart';
@@ -616,6 +617,44 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     }
   }
 
+  /// A file from another note is added to this one first.
+  Future<NoteMedia?> _pasteMedia(NoteMedia media) async {
+    final repository = ref.read(noteAttachmentsRepositoryProvider);
+    final l10n = context.l10n;
+    try {
+      final noteId = _draft.noteId ?? await _draft.createNote();
+      if (media.noteId == noteId) return media;
+      final id = repository.currentIdOf(media.id);
+      final others = await repository.watchAttachments(media.noteId).first;
+      final source = others.firstWhere((other) => other.id == id);
+      final file = await ref.read(
+        attachmentFileProvider(attachmentFileKeyOf(source)).future,
+      );
+      if (file == null) throw StateError('No copy of the file here');
+      final copyId = await repository.addAttachment(
+        noteId,
+        file,
+        source.mimeType,
+        source.originalFilename,
+      );
+      return NoteMedia(
+        id: copyId,
+        noteId: noteId,
+        name: source.originalFilename,
+        size: media.size,
+      );
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          l10n.mediaCopyFailed(media.name),
+          kind: SnackbarKind.error,
+        );
+      }
+      return null;
+    }
+  }
+
   RichTextEditorState? get _editor => _editorKey.currentState;
 
   void _focusEditorEnd() {
@@ -948,6 +987,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
                             onOpen: (picture) =>
                                 _stripKey.currentState?.open(picture),
                           ),
+                    onPasteMedia: _pasteMedia,
                     hasSlashHint: _openedAsNew,
                     onChanged: _contentChanged,
                     onSelectionChanged: _editorOverlay.selectionMoved,

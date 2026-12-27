@@ -15,6 +15,7 @@ import '../../../../core/motion/haptics.dart';
 import '../../../../core/motion/springs.dart';
 import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/note_blocks.dart';
 import '../../domain/note_media.dart';
@@ -61,6 +62,7 @@ class RichTextEditor extends StatefulWidget {
     this.onCheckedFoldChanged,
     this.visibleArea,
     this.mediaBuilder,
+    this.onPasteMedia,
   });
 
   final String? initialContent;
@@ -102,6 +104,10 @@ class RichTextEditor extends StatefulWidget {
 
   /// Draws a picture or audio in the text; null shows its name.
   final Widget Function(BuildContext context, MediaInText media)? mediaBuilder;
+
+  /// Gets a pasted picture or audio and answers what to put in: the same one,
+  /// or this note's own copy of another note's. Null leaves it out.
+  final Future<NoteMedia?> Function(NoteMedia media)? onPasteMedia;
 
   @override
   State<RichTextEditor> createState() => RichTextEditorState();
@@ -396,7 +402,8 @@ class RichTextEditorState extends State<RichTextEditor>
       // ignore: experimental_member_use
       clipboardConfig: QuillClipboardConfig(
         // ignore: experimental_member_use
-        onClipboardPaste: () => _controller.pasteAddressAsLink(),
+        onClipboardPaste: () async =>
+            await _pasteMedia() || await _controller.pasteAddressAsLink(),
       ),
     );
     return QuillController(
@@ -411,6 +418,13 @@ class RichTextEditorState extends State<RichTextEditor>
   /// Quill sends typing here one character at a time, a paste all at once,
   /// and a word the keyboard corrects as the part that changed.
   bool _noteTyping(int index, int length, Object? data) {
+    // From the keyboard's own clipboard.
+    if (!_isApplying && data is String && data.startsWith('![')) {
+      if (NoteMedia.parseAll(data) case final files?) {
+        scheduleMicrotask(() => _insertPasted(files));
+        return false;
+      }
+    }
     if (!_isApplying && _keepsMediaApart(index, length, data)) return false;
     if (data == '' && length == 1 && _isBackspaceAtLineStart(index)) {
       if (!_controller.handleBackspaceAtLineStart(index + 1)) return true;
@@ -536,6 +550,34 @@ class RichTextEditorState extends State<RichTextEditor>
     });
   }
 
+  /// As its line of text, which any clipboard keeps.
+  Future<void> _copyMedia(Embed embed, {bool isCut = false}) async {
+    final media = _lineOf(embed)?.media;
+    if (media == null) return;
+    await Clipboard.setData(ClipboardData(text: media.line));
+    if (!mounted) return;
+    if (isCut) return _removeMedia(embed);
+    Haptics.selection();
+    AppSnackbar.show(context, context.l10n.mediaCopied);
+  }
+
+  Future<bool> _pasteMedia() async {
+    final clip = await Clipboard.getData(Clipboard.kTextPlain);
+    final files = NoteMedia.parseAll(clip?.text ?? '');
+    if (files == null || !mounted || !widget.canEdit) return false;
+    await _insertPasted(files);
+    return true;
+  }
+
+  Future<void> _insertPasted(List<NoteMedia> files) async {
+    for (final media in files) {
+      final onPaste = widget.onPasteMedia;
+      final ready = onPaste == null ? media : await onPaste(media);
+      if (!mounted) return;
+      if (ready != null) insertMedia(ready);
+    }
+  }
+
   /// At the caret, or at the end of a text that hasn't been touched.
   void insertMedia(NoteMedia media) {
     final document = _controller.document;
@@ -578,6 +620,8 @@ class RichTextEditorState extends State<RichTextEditor>
           onChange: ({size, indent}) =>
               _changeMedia(embed, size: size, indent: indent),
           onRemove: () => _removeMedia(embed),
+          onCopy: () => _copyMedia(embed),
+          onCut: () => _copyMedia(embed, isCut: true),
         ),
       ),
     );
@@ -1203,6 +1247,8 @@ class MediaInText {
     required this.onTouched,
     required this.onChange,
     required this.onRemove,
+    required this.onCopy,
+    required this.onCut,
   });
 
   final NoteMedia media;
@@ -1216,6 +1262,8 @@ class MediaInText {
   final VoidCallback onTouched;
   final void Function({MediaSize? size, int? indent}) onChange;
   final VoidCallback onRemove;
+  final VoidCallback onCopy;
+  final VoidCallback onCut;
 }
 
 class _MediaEmbeds extends EmbedBuilder {

@@ -49,6 +49,18 @@ class NoteMedia {
     );
   }
 
+  /// The files in copied text; null when there is anything else in it.
+  static List<NoteMedia>? parseAll(String text) {
+    final files = <NoteMedia>[];
+    for (final line in text.split(RegExp(r'\r?\n'))) {
+      if (line.trim().isEmpty) continue;
+      final media = parse(line.trim());
+      if (media == null) return null;
+      files.add(media);
+    }
+    return files.isEmpty ? null : files;
+  }
+
   final String id;
   final String noteId;
   final String name;

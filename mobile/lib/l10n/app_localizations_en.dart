@@ -2147,6 +2147,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaTakeOut => 'Take out of the text';
 
   @override
+  String get mediaCut => 'Cut';
+
+  @override
+  String get mediaCopied => 'Copied';
+
+  @override
+  String mediaCopyFailed(String name) {
+    return 'Couldn’t copy $name from the other note';
+  }
+
+  @override
   String mediaDeleteTitle(String name) {
     return 'Delete $name?';
   }
@@ -2928,6 +2939,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get audioFileOffline =>
       'This audio file will play when you’re back online';
+
+  @override
+  String get audioSave => 'Save to phone';
+
+  @override
+  String get audioSaved => 'Saved';
+
+  @override
+  String get audioSaveFailed => 'Couldn’t save the audio file';
 
   @override
   String get noteTitleHint => 'Title';

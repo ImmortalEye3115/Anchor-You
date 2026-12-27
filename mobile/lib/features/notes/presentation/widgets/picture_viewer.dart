@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
@@ -24,11 +25,12 @@ import '../../../../l10n/l10n.dart';
 import '../../data/repository/attachment_file_provider.dart';
 import '../../data/repository/picture_aspect_ratios.dart';
 import '../../domain/note_attachment.dart';
+import 'audio_stage.dart';
 
 Future<void> showPictureViewer(
   BuildContext context, {
   required String noteId,
-  required List<NoteAttachment> pictures,
+  required List<NoteAttachment> files,
   required int initial,
   required bool Function(NoteAttachment) canDelete,
   required ValueChanged<NoteAttachment> onDelete,
@@ -43,7 +45,7 @@ Future<void> showPictureViewer(
       ),
       pageBuilder: (_, _, _) => _Viewer(
         noteId: noteId,
-        pictures: pictures,
+        files: files,
         initial: initial,
         canDelete: canDelete,
         onDelete: onDelete,
@@ -56,14 +58,14 @@ Future<void> showPictureViewer(
 class _Viewer extends ConsumerStatefulWidget {
   const _Viewer({
     required this.noteId,
-    required this.pictures,
+    required this.files,
     required this.initial,
     required this.canDelete,
     required this.onDelete,
   });
 
   final String noteId;
-  final List<NoteAttachment> pictures;
+  final List<NoteAttachment> files;
   final int initial;
   final bool Function(NoteAttachment) canDelete;
   final ValueChanged<NoteAttachment> onDelete;
@@ -80,7 +82,7 @@ class _ViewerState extends ConsumerState<_Viewer>
   late int _index = widget.initial;
   final Map<String, String?> _files = {};
 
-  /// Pictures whose download failed, as opposed to waiting for a connection.
+  /// Files whose download failed, as opposed to waiting for a connection.
   final Set<String> _failedIds = {};
   final Map<String, TransformationController> _zoom = {};
   bool _isImmersive = false;
@@ -92,14 +94,14 @@ class _ViewerState extends ConsumerState<_Viewer>
   );
   Offset _drag = Offset.zero;
 
-  NoteAttachment get _current => widget.pictures[_index];
+  NoteAttachment get _current => widget.files[_index];
 
   @override
   void initState() {
     super.initState();
     _fetch(_index);
     if (_index > 0) _fetch(_index - 1);
-    if (_index < widget.pictures.length - 1) _fetch(_index + 1);
+    if (_index < widget.files.length - 1) _fetch(_index + 1);
   }
 
   @override
@@ -113,14 +115,14 @@ class _ViewerState extends ConsumerState<_Viewer>
   }
 
   Future<void> _fetch(int i) async {
-    final picture = widget.pictures[i];
+    final picture = widget.files[i];
     if (_files.containsKey(picture.id)) return;
     _files[picture.id] = null;
     try {
       final file = await ref.read(
         attachmentFileProvider(attachmentFileKeyOf(picture)).future,
       );
-      if (file != null) {
+      if (file != null && picture.isImage) {
         await ref.read(pictureAspectRatiosProvider).measure(picture.id, file);
       }
       if (!mounted) return;
@@ -143,13 +145,13 @@ class _ViewerState extends ConsumerState<_Viewer>
   void _retry(NoteAttachment picture) {
     ref.invalidate(attachmentFileProvider(attachmentFileKeyOf(picture)));
     setState(() => _failedIds.remove(picture.id));
-    _fetch(widget.pictures.indexOf(picture));
+    _fetch(widget.files.indexOf(picture));
   }
 
   void _fetchMissing() {
     for (var i = _index - 1; i <= _index + 1; i++) {
-      if (i < 0 || i >= widget.pictures.length) continue;
-      final picture = widget.pictures[i];
+      if (i < 0 || i >= widget.files.length) continue;
+      final picture = widget.files[i];
       if (_files.containsKey(picture.id)) continue;
       _failedIds.remove(picture.id);
       ref.invalidate(attachmentFileProvider(attachmentFileKeyOf(picture)));
@@ -226,6 +228,7 @@ class _ViewerState extends ConsumerState<_Viewer>
   Future<void> _save() async {
     final file = _files[_current.id];
     if (file == null) return;
+    if (_current.isAudio) return _saveAudio(file, _current.originalFilename);
     try {
       if (!await Gal.hasAccess() && !await Gal.requestAccess()) {
         if (mounted) {
@@ -256,6 +259,28 @@ class _ViewerState extends ConsumerState<_Viewer>
     }
   }
 
+  /// Where to is chosen on the phone's own save screen.
+  Future<void> _saveAudio(String file, String name) async {
+    final l10n = context.l10n;
+    try {
+      final saved = await FilePicker.saveFile(
+        fileName: name,
+        bytes: await File(file).readAsBytes(),
+      );
+      if (saved != null && mounted) {
+        AppSnackbar.show(context, l10n.audioSaved, kind: SnackbarKind.success);
+      }
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          l10n.audioSaveFailed,
+          kind: SnackbarKind.error,
+        );
+      }
+    }
+  }
+
   void _delete() {
     final picture = _current;
     _close();
@@ -268,13 +293,13 @@ class _ViewerState extends ConsumerState<_Viewer>
       if (isOnline && wasOnline != true) _fetchMissing();
     });
     final isOnline = ref.watch(isOnlineProvider);
-    final hasPicture = _files[_current.id] != null;
+    final hasPicture = _current.isImage && _files[_current.id] != null;
     final shapes = ref.watch(pictureAspectRatiosProvider);
     final media = MediaQuery.of(context);
     final route = ModalRoute.of(context)!;
     final pulled = (_pull.value / 400).clamp(0.0, 1.0);
     final shrink = 1 - 0.25 * pulled;
-    final count = widget.pictures.length;
+    final count = widget.files.length;
     const ink = AnchorTokens.colorMediaText;
     final barsShown = !_isImmersive && pulled == 0;
     return Material(
@@ -295,7 +320,10 @@ class _ViewerState extends ConsumerState<_Viewer>
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _isImmersive = !_isImmersive),
+                // A recording's screen has nothing to clear the bars for.
+                onTap: _current.isAudio
+                    ? null
+                    : () => setState(() => _isImmersive = !_isImmersive),
                 onDoubleTapDown: hasPicture ? _doubleTap : null,
                 onDoubleTap: hasPicture ? () {} : null,
                 onVerticalDragUpdate: _zoomed ? null : _dragUpdate,
@@ -308,13 +336,16 @@ class _ViewerState extends ConsumerState<_Viewer>
                   itemCount: count,
                   onPageChanged: (i) {
                     Haptics.selection();
-                    setState(() => _index = i);
+                    setState(() {
+                      _index = i;
+                      if (_current.isAudio) _isImmersive = false;
+                    });
                     _fetch(i);
                     if (i > 0) _fetch(i - 1);
                     if (i < count - 1) _fetch(i + 1);
                   },
                   itemBuilder: (context, i) {
-                    final attachment = widget.pictures[i];
+                    final attachment = widget.files[i];
                     final file = _files[attachment.id];
                     final shape = shapes.of(attachment.id) ?? 1;
                     final picture = file == null
@@ -327,6 +358,7 @@ class _ViewerState extends ConsumerState<_Viewer>
                                 : isOnline && _failedIds.contains(attachment.id)
                                 ? _LoadFailed(
                                     name: attachment.originalFilename,
+                                    isAudio: attachment.isAudio,
                                     onRetry: () => _retry(attachment),
                                   )
                                 : Column(
@@ -340,13 +372,20 @@ class _ViewerState extends ConsumerState<_Viewer>
                                         color: AnchorTokens.colorMediaFaint,
                                       ),
                                       Text(
-                                        context.l10n.pictureOffline,
+                                        attachment.isAudio
+                                            ? context.l10n.audioFileOffline
+                                            : context.l10n.pictureOffline,
                                         style: AppTypography.secondary.copyWith(
                                           color: AnchorTokens.colorMediaMuted,
                                         ),
                                       ),
                                     ],
                                   ),
+                          )
+                        : attachment.isAudio
+                        ? AudioStage(
+                            name: attachment.originalFilename,
+                            file: file,
                           )
                         : InteractiveViewer(
                             transformationController: _zoomOf(attachment.id),
@@ -368,10 +407,15 @@ class _ViewerState extends ConsumerState<_Viewer>
                               ),
                             ),
                           );
-                    if (i != _index) return picture;
+                    // Around every page, so that a recording keeps its player
+                    // as its page arrives.
+                    final isCurrent = i == _index;
                     return Transform.translate(
-                      offset: _drag,
-                      child: Transform.scale(scale: shrink, child: picture),
+                      offset: isCurrent ? _drag : Offset.zero,
+                      child: Transform.scale(
+                        scale: isCurrent ? shrink : 1,
+                        child: picture,
+                      ),
                     );
                   },
                 ),
@@ -453,7 +497,9 @@ class _ViewerState extends ConsumerState<_Viewer>
                       ),
                       BarButton(
                         icon: LucideIcons.download,
-                        label: context.l10n.pictureSaveToPhotos,
+                        label: _current.isAudio
+                            ? context.l10n.audioSave
+                            : context.l10n.pictureSaveToPhotos,
                         color: ink,
                         onPressed: _save,
                       ),
@@ -477,9 +523,14 @@ class _ViewerState extends ConsumerState<_Viewer>
 }
 
 class _LoadFailed extends StatelessWidget {
-  const _LoadFailed({required this.name, required this.onRetry});
+  const _LoadFailed({
+    required this.name,
+    required this.isAudio,
+    required this.onRetry,
+  });
 
   final String name;
+  final bool isAudio;
   final VoidCallback onRetry;
 
   @override
@@ -494,7 +545,9 @@ class _LoadFailed extends StatelessWidget {
           color: AnchorTokens.colorMediaFaint,
         ),
         Text(
-          context.l10n.pictureLoadFailed,
+          isAudio
+              ? context.l10n.voiceLoadFailed
+              : context.l10n.pictureLoadFailed,
           style: AppTypography.secondary.copyWith(
             color: AnchorTokens.colorMediaMuted,
           ),

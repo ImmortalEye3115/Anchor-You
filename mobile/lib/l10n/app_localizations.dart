@@ -3250,6 +3250,24 @@ abstract class AppLocalizations {
   /// **'Take out of the text'**
   String get mediaTakeOut;
 
+  /// Button on a picture or audio in the text: takes it out, to paste elsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get mediaCut;
+
+  /// Toast after copying a picture or audio in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get mediaCopied;
+
+  /// Toast when a pasted picture or audio of another note couldn’t be added to this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t copy {name} from the other note'**
+  String mediaCopyFailed(String name);
+
   /// Title of the question before a file that is also in the text is deleted.
   ///
   /// In en, this message translates to:
@@ -4515,6 +4533,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This audio file will play when you’re back online'**
   String get audioFileOffline;
+
+  /// Button that saves an audio file outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to phone'**
+  String get audioSave;
+
+  /// Toast after saving an audio file.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get audioSaved;
+
+  /// Toast when saving an audio file failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the audio file'**
+  String get audioSaveFailed;
 
   /// Placeholder of the note title.
   ///

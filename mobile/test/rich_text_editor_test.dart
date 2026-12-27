@@ -354,6 +354,40 @@ void main() {
     expect(find.text('3.'), findsOneWidget);
   });
 
+  testWidgets('a pasted picture goes on its own line', (tester) async {
+    const line = '![a.jpg](/api/notes/n-1/attachments/a-1#small)';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? <String, Object?>{'text': line}
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final (state, _) = await pumpEditor(
+      tester,
+      content: '{"ops":[{"insert":"one\\ntwo\\n"}]}',
+    );
+    state.focusEnd();
+    await tester.pump();
+    state.controller.updateSelection(
+      const TextSelection.collapsed(offset: 2),
+      ChangeSource.local,
+    );
+
+    expect(await state.controller.clipboardPaste(), isTrue);
+    await tester.pump();
+
+    final content = state.getContent();
+    expect(content, contains(line));
+    expect(content.indexOf('one'), lessThan(content.indexOf(line)));
+    expect(content.indexOf(line), lessThan(content.indexOf('two')));
+  });
+
   testWidgets('a change repaints the highlights in its own frame', (
     tester,
   ) async {

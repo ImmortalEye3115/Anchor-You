@@ -86,11 +86,12 @@ class NoteBar extends StatelessWidget {
           ),
         if (!isReadOnly && onMarkdown != null)
           BarButton(
-            icon: AnchorIcons.markdown,
+            icon: isMarkdown
+                ? AnchorIcons.markdownFilled
+                : AnchorIcons.markdown,
             label: isMarkdown
                 ? context.l10n.noteMarkdownClose
                 : context.l10n.noteMarkdownOpen,
-            color: isMarkdown ? context.anchor.accentStrong : null,
             onPressed: onMarkdown,
           ),
         if (!isReadOnly)

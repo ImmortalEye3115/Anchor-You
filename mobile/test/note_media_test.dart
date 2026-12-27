@@ -267,4 +267,12 @@ void main() {
       expect(editor.removeMedia('other'), isNull);
     });
   });
+
+  test('copied text is files only when every line is one', () {
+    const line = '![a.jpg](/api/notes/n-1/attachments/a-1#small)';
+    expect(NoteMedia.parseAll('$line\n\n$line\n'), hasLength(2));
+    expect(NoteMedia.parseAll(line)!.single.size, MediaSize.small);
+    expect(NoteMedia.parseAll('$line\nmore'), isNull);
+    expect(NoteMedia.parseAll(''), isNull);
+  });
 }

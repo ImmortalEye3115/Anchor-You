@@ -28,11 +28,15 @@ class AudioCard extends ConsumerStatefulWidget {
     required this.attachment,
     required this.appearance,
     required this.onDelete,
+    this.onOpen,
   });
 
   final NoteAttachment attachment;
   final NoteAppearance appearance;
   final VoidCallback? onDelete;
+
+  /// Opens it over the whole screen, on a tap beside Play and the bar.
+  final VoidCallback? onOpen;
 
   @override
   ConsumerState<AudioCard> createState() => _AudioCardState();
@@ -125,7 +129,7 @@ class _AudioCardState extends ConsumerState<AudioCard> {
         return;
       }
       await _prepare(file);
-      unawaited(_player.play());
+      unawaited(_player.playAlone(file));
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     } finally {
@@ -180,75 +184,79 @@ class _AudioCardState extends ConsumerState<AudioCard> {
       appearance: appearance,
       deleteLabel: l10n.commonDeleteItem(name),
       onDelete: widget.onDelete,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: appearance.colors.surface,
-          borderRadius: BorderRadius.circular(AnchorTokens.radiusTile),
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AnchorTokens.radiusTile),
-          border: Border.all(
-            color: appearance.colors.border.withValues(alpha: 0.6),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onOpen,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: appearance.colors.surface,
+            borderRadius: BorderRadius.circular(AnchorTokens.radiusTile),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              spacing: AnchorTokens.space10, // off-scale: a voice note's tile
-              children: [
-                PlayButton(
-                  isPlaying: _playing,
-                  isLoading: _loading,
-                  name: name,
-                  iconColor: appearance.colors.bg,
-                  onPressed: _toggle,
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(
-                          right: widget.onDelete == null ? 0 : 18,
-                        ), // off-scale: room for the delete button
-                        child: Text(
-                          name,
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AnchorTokens.radiusTile),
+            border: Border.all(
+              color: appearance.colors.border.withValues(alpha: 0.6),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                spacing: AnchorTokens.space10, // off-scale: a voice note's tile
+                children: [
+                  PlayButton(
+                    isPlaying: _playing,
+                    isLoading: _loading,
+                    name: name,
+                    iconColor: appearance.colors.bg,
+                    onPressed: _toggle,
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(
+                            right: widget.onDelete == null ? 0 : 18,
+                          ), // off-scale: room for the delete button
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: nameStyle,
+                          ),
+                        ),
+                        Text(
+                          line,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: nameStyle,
+                          style: lineStyle,
                         ),
-                      ),
-                      Text(
-                        line,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: lineStyle,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (attachment.isUploadFailed)
-              _RetryUpload(
-                name: name,
-                onRetry: () => ref
-                    .read(noteAttachmentsRepositoryProvider)
-                    .retryUpload(attachment.id),
-              )
-            else
-              _SeekBar(
-                progress: progress,
-                appearance: appearance,
-                label: l10n.voicePosition(name),
-                onSeek: _length == Duration.zero
-                    ? null
-                    : (f) => _player.seek(_length * f),
+                ],
               ),
-          ],
+              if (attachment.isUploadFailed)
+                _RetryUpload(
+                  name: name,
+                  onRetry: () => ref
+                      .read(noteAttachmentsRepositoryProvider)
+                      .retryUpload(attachment.id),
+                )
+              else
+                _SeekBar(
+                  progress: progress,
+                  appearance: appearance,
+                  label: l10n.voicePosition(name),
+                  onSeek: _length == Duration.zero
+                      ? null
+                      : (f) => _player.seek(_length * f),
+                ),
+            ],
+          ),
         ),
       ),
     );
