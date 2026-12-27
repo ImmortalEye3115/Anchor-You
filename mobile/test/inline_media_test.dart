@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:anchor/core/network/connectivity_provider.dart';
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/notes/data/repository/note_attachments_repository.dart';
 import 'package:anchor/features/notes/domain/note_attachment.dart';
@@ -106,6 +107,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          isOnlineProvider.overrideWithValue(true),
           noteAttachmentsRepositoryProvider.overrideWithValue(repository),
         ],
         child: RepaintBoundary(
@@ -186,11 +188,11 @@ void main() {
       ),
     );
     Future<void> settle() async {
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < 30; i++) {
         await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 60)),
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
-        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(milliseconds: 50));
       }
     }
 
