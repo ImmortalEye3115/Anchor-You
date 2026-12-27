@@ -22,6 +22,15 @@ extension ThemeContextX on BuildContext {
           ? AnchorColors.dark
           : AnchorColors.light);
 
+  /// Fills areas and bars, where [AnchorColors.accentStrong] is for lines and
+  /// text: Anchor's own orange, or the chosen theme's accent.
+  Color get accentFill {
+    final accent = anchor.accentStrong;
+    return accent == AnchorColors.light.accentStrong
+        ? AnchorTokens.colorAccentFill
+        : accent;
+  }
+
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
 
   /// Android with the gesture bar hidden reports a zero bottom inset.

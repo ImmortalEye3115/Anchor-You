@@ -11,6 +11,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../l10n/l10n.dart';
+import '../../domain/note_blocks.dart';
+import 'document_lines.dart';
 
 /// Equal to [Attribute.checked]: the document and its delta never see it.
 class FoldedCheckedAttribute extends ListAttribute {
@@ -28,12 +30,15 @@ bool isFoldedLine(Line line) =>
     line.style.attributes[Attribute.list.key] is FoldedCheckedAttribute;
 
 class ListLine {
-  const ListLine({this.endsList = false, this.checkedBelow = 0});
+  const ListLine({this.endsList = false, this.checkedBelow = 0, this.number});
 
   final bool endsList;
 
   /// Set on the first of a checklist's trailing checked items, to their count.
   final int checkedBelow;
+
+  /// "3.", for a numbered line. Quill's own starts again after bullets.
+  final String? number;
 }
 
 class ListLines {
@@ -57,6 +62,14 @@ class ListLines {
         }
       }
     }
+    final numbers = orderedNumbers([
+      for (final line in all)
+        (
+          isList: _kindOf(line) != null,
+          isOrdered: _kindOf(line) == _ListKind.numbered,
+          level: line.style.attributes.indentLevel,
+        ),
+    ]);
     final lines = HashMap<Line, ListLine>.identity();
     final folded = <TextRange>[];
     var i = 0;
@@ -80,6 +93,7 @@ class ListLines {
         lines[all[k]] = ListLine(
           endsList: k == end,
           checkedBelow: k == head ? end - head + 1 : 0,
+          number: numbers[k],
         );
         if (kind == _ListKind.checklist) {
           _tag(all[k], isFolded: isFolded && k >= head);

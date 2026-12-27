@@ -339,6 +339,21 @@ void main() {
     expect(find.text('3.'), findsNothing);
   });
 
+  testWidgets('list numbers go on after bullets under an item', (tester) async {
+    await pumpEditor(
+      tester,
+      content:
+          '{"ops":[{"insert":"a"},{"insert":"\\n","attributes":{"list":"ordered"}},'
+          '{"insert":"b"},{"insert":"\\n","attributes":{"list":"ordered"}},'
+          '{"insert":"x"},{"insert":"\\n","attributes":{"list":"bullet","indent":1}},'
+          '{"insert":"c"},{"insert":"\\n","attributes":{"list":"ordered"}}]}',
+    );
+
+    expect(find.text('1.'), findsOneWidget);
+    expect(find.text('2.'), findsOneWidget);
+    expect(find.text('3.'), findsOneWidget);
+  });
+
   testWidgets('a change repaints the highlights in its own frame', (
     tester,
   ) async {

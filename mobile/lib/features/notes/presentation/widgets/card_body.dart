@@ -173,7 +173,7 @@ class _CardLine extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               left: BorderSide(
-                color: AnchorTokens.colorAccentFill.withValues(alpha: 0.75),
+                color: context.accentFill.withValues(alpha: 0.75),
                 width: 2,
               ),
             ),

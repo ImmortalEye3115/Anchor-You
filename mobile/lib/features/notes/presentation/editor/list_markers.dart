@@ -185,7 +185,7 @@ Widget? buildListMarker(
   final Widget Function() marker;
   final Object key;
   if (config.attribute == Attribute.ol) {
-    final number = '${config.getIndexNumberByIndent ?? config.index ?? 1}.';
+    final number = role?.number ?? '${config.index ?? 1}.';
     final style = typography.listNumber.copyWith(color: muted);
     key = (number, left, lineHeight, style);
     marker = () => Padding(

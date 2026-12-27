@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_typography.dart';
 import '../theme/context_extensions.dart';
-import '../theme/tokens/anchor_tokens.dart';
 
 enum EmptyStateKind { notes, search, archive, trash, history, loadFailed }
 
@@ -26,6 +25,7 @@ class EmptyStateIllustration extends StatelessWidget {
           surface: colors.appSurface,
           border: colors.appBorder,
           muted: colors.appMuted,
+          accent: context.accentFill,
         ),
       ),
     );
@@ -40,6 +40,7 @@ class _IllustrationPainter extends CustomPainter {
     required this.surface,
     required this.border,
     required this.muted,
+    required this.accent,
   });
 
   final EmptyStateKind kind;
@@ -48,6 +49,7 @@ class _IllustrationPainter extends CustomPainter {
   final Color surface;
   final Color border;
   final Color muted;
+  final Color accent;
 
   void _note(
     Canvas canvas,
@@ -113,7 +115,7 @@ class _IllustrationPainter extends CustomPainter {
       ..lineTo(100, 39)
       ..lineTo(44, 39)
       ..close();
-    canvas.drawPath(band, Paint()..color = AnchorTokens.colorAccentFill);
+    canvas.drawPath(band, Paint()..color = accent);
 
     final pen = Paint()
       ..color = muted
@@ -198,7 +200,10 @@ class _IllustrationPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_IllustrationPainter old) =>
-      old.kind != kind || old.surface != surface || old.yellow.bg != yellow.bg;
+      old.kind != kind ||
+      old.surface != surface ||
+      old.yellow.bg != yellow.bg ||
+      old.accent != accent;
 }
 
 class AppEmptyState extends StatelessWidget {

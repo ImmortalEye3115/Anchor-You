@@ -373,7 +373,10 @@ class _Line extends StatelessWidget {
           top: 2,
           bottom: 2,
         ), // off-scale: as above
-        decoration: quoteBlockDecoration(appearance.colors.surface),
+        decoration: quoteBlockDecoration(
+          appearance.colors.surface,
+          bar: context.accentFill,
+        ),
         child: text,
       );
     } else if (block.type == BlockType.code) {

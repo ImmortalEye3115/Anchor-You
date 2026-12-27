@@ -206,16 +206,29 @@ List<CardLine> foldCheckedItems(List<NoteBlock> blocks) {
   return out;
 }
 
-List<String?> orderedMarkers(List<NoteBlock?> blocks) {
+List<String?> orderedMarkers(List<NoteBlock?> blocks) => orderedNumbers([
+  for (final block in blocks)
+    (
+      isList: block?.isList ?? false,
+      isOrdered: block?.type == BlockType.ordered,
+      level: block?.level ?? 0,
+    ),
+]);
+
+/// The number of each ordered line, null for the others. Other list lines in
+/// between, such as bullets under an item, don't start the count again.
+List<String?> orderedNumbers(
+  List<({bool isList, bool isOrdered, int level})> lines,
+) {
   final counts = List.filled(maxListIndent + 1, 0);
   final out = <String?>[];
-  for (final block in blocks) {
-    if (block == null || block.type != BlockType.ordered) {
-      if (block == null || !block.isList) counts.fillRange(0, counts.length, 0);
+  for (final line in lines) {
+    if (!line.isOrdered) {
+      if (!line.isList) counts.fillRange(0, counts.length, 0);
       out.add(null);
       continue;
     }
-    final level = block.level.clamp(0, maxListIndent);
+    final level = line.level.clamp(0, maxListIndent);
     counts[level]++;
     for (var k = level + 1; k < counts.length; k++) {
       counts[k] = 0;

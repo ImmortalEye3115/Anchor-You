@@ -94,7 +94,7 @@ DefaultStyles noteEditorStyles(
       none,
       spacing.quote,
       zero,
-      quoteBlockDecoration(surface),
+      quoteBlockDecoration(surface, bar: context.accentFill),
     ),
     code: DefaultTextBlockStyle(
       AppTypography.code.copyWith(
@@ -109,11 +109,14 @@ DefaultStyles noteEditorStyles(
   );
 }
 
-BoxDecoration quoteBlockDecoration(Color surface) => BoxDecoration(
+BoxDecoration quoteBlockDecoration(
+  Color surface, {
+  required Color bar,
+}) => BoxDecoration(
   color: surface.withValues(alpha: 0.7),
   border: Border(
     left: BorderSide(
-      color: AnchorTokens.colorAccentFill.withValues(alpha: 0.75),
+      color: bar.withValues(alpha: 0.75),
       width: quoteBarWidth,
     ),
   ),
