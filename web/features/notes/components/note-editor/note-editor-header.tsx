@@ -9,7 +9,6 @@ import {
   Check,
   CircleAlert,
   CloudOff,
-  Code,
   Ellipsis,
   History,
   ListRestart,
@@ -24,6 +23,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import * as React from "react";
+import { MarkdownIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -155,7 +155,7 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                 className="aria-pressed:text-accent-strong"
                 onClick={props.onToggleMarkdown}
               >
-                <Code />
+                <MarkdownIcon />
               </IconButton>
             </Tip>
           )}

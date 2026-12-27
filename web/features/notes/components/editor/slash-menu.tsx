@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Braces,
+  Code,
   Heading1,
   Heading2,
   Heading3,
@@ -99,7 +99,7 @@ const ITEMS: {
   {
     kind: "code",
     label: "Code block",
-    icon: <Braces />,
+    icon: <Code />,
     keywords: "pre snippet",
     format: { "code-block": "plain" },
   },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/theme/anchor_icons.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
@@ -85,7 +86,7 @@ class NoteBar extends StatelessWidget {
           ),
         if (!isReadOnly && onMarkdown != null)
           BarButton(
-            icon: LucideIcons.code,
+            icon: AnchorIcons.markdown,
             label: isMarkdown
                 ? context.l10n.noteMarkdownClose
                 : context.l10n.noteMarkdownOpen,

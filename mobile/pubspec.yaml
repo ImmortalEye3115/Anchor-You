@@ -142,6 +142,9 @@ flutter:
       fonts:
         - asset: assets/fonts/PlayfairDisplay-Bold.ttf
           weight: 700
+    - family: Anchor Icons
+      fonts:
+        - asset: assets/fonts/AnchorIcons.ttf
     # An italic of 500 or 600 falls back to the nearest italic file.
     - family: Literata
       fonts:

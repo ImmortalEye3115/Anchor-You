@@ -2,7 +2,7 @@
 
 import {
   Bold,
-  Braces,
+  Code,
   Heading1,
   Heading2,
   Heading3,
@@ -341,7 +341,7 @@ export function QuillToolbar({
       )}
       {toolButton(
         "Code block",
-        <Braces />,
+        <Code />,
         () => quill && toggleBlock(quill, "code-block"),
         { active: !!format["code-block"], toggle: true },
       )}
