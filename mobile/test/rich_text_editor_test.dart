@@ -379,6 +379,7 @@ void main() {
       ChangeSource.local,
     );
 
+    // ignore: experimental_member_use
     expect(await state.controller.clipboardPaste(), isTrue);
     await tester.pump();
 

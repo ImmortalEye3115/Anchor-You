@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:anchor/features/notes/data/waveform.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
