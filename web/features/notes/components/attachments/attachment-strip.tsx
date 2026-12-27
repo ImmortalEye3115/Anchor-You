@@ -10,6 +10,7 @@ import { toast } from "@/components/ui/toast";
 import { usePreferencesStore } from "@/features/preferences";
 import { eachLimited } from "@/lib/each";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
+import { prefersReducedMotion } from "@/lib/motion";
 import { useFlip } from "@/lib/use-flip";
 import {
   deleteAttachment,
@@ -33,6 +34,7 @@ import {
   VoiceCard,
 } from "./attachment-tiles";
 import { Viewer } from "./attachment-viewer";
+import { MediaRail } from "./media-rail";
 
 const usePendingDeletes = create<{
   ids: ReadonlySet<string>;
@@ -201,6 +203,7 @@ export function AttachmentStrip({
   const pointer = React.useRef({ x: 0, y: 0 });
   const justDragged = React.useRef(false);
   const refocus = React.useRef<string | null>(null);
+  const [stripBox, setStripBox] = React.useState<HTMLElement | null>(null);
   const focusAfterDelete = React.useRef<string[] | null>(null);
   const focusAfterViewer = React.useRef<string[]>([]);
   const isMounted = React.useRef(false);
@@ -471,7 +474,8 @@ export function AttachmentStrip({
     const nearby = focusAfterViewer.current;
     focusAfterViewer.current = [];
     if (open) {
-      open.focus();
+      // It may have been opened from further down the note.
+      open.focus({ preventScroll: true });
       return true;
     }
     return focusFirstOf(nearby);
@@ -580,6 +584,8 @@ export function AttachmentStrip({
     attachment: NoteAttachment,
     kind: Kind,
     index: number,
+    /** Off the rail, a file only goes into the text. */
+    isFromRail = false,
   ) => {
     if (!canEdit || !noteId || e.button !== 0) return;
     if ((e.target as HTMLElement).closest(".t-x, .a-bar, .t-fail, .a-fail"))
@@ -633,14 +639,14 @@ export function AttachmentStrip({
       }
       placeGhost(ghost.current);
       const isOverText = !!textDrop?.over(ev.clientX, ev.clientY);
-      const at = isOverText ? index : slot(kind, ev.clientX);
+      const at = isOverText || isFromRail ? index : slot(kind, ev.clientX);
       const current = dragRef.current;
       if (current && current.index !== at) {
         dragRef.current = { ...current, index: at };
         setDrag(dragRef.current);
       }
       const box = strip.current?.getBoundingClientRect();
-      if (box && strip.current && !isOverText) {
+      if (box && strip.current && !isOverText && !isFromRail) {
         if (ev.clientX < box.left + 40) strip.current.scrollLeft -= 10;
         else if (ev.clientX > box.right - 40) strip.current.scrollLeft += 10;
       }
@@ -669,7 +675,8 @@ export function AttachmentStrip({
       setDrag(null);
       const { x, y } = pointer.current;
       if (commit && textDrop?.over(x, y)) textDrop.drop(attachment, x, y);
-      else if (commit && finished) move(finished.id, finished.index);
+      else if (commit && finished && !isFromRail)
+        move(finished.id, finished.index);
       textDrop?.leave();
     };
     const onUp = () => end(true);
@@ -726,7 +733,7 @@ export function AttachmentStrip({
         </div>
       )}
       {hasFiles && (
-        <div className="st-wrap">
+        <div ref={setStripBox} className="st-wrap">
           <button
             type="button"
             className="st-head"
@@ -814,6 +821,25 @@ export function AttachmentStrip({
             )}
           </div>
         </div>
+      )}
+      {stripBox && noteId && canEdit && textDrop && !isFolded && (
+        <MediaRail
+          noteId={noteId}
+          strip={stripBox}
+          files={[...pictures, ...voice]}
+          movingId={drag?.id}
+          onPointerDown={(e, file) => startDrag(e, file, file.type, 0, true)}
+          onOpen={(file) => {
+            if (justDragged.current) return;
+            if (file.type === "image") setViewing(file.id);
+            // Audio plays in the strip.
+            else
+              tileOf(file.id)?.scrollIntoView({
+                block: "center",
+                behavior: prefersReducedMotion() ? "auto" : "smooth",
+              });
+          }}
+        />
       )}
       <div className="sr-only" aria-live="polite">
         {announcement}

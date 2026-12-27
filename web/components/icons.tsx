@@ -1,10 +1,13 @@
 import type * as React from "react";
 
-/** "Markdown" of Google's Material Symbols (Apache License 2.0). */
+/**
+ * "Markdown" of Google's Material Symbols (Apache License 2.0), without the
+ * space around it, to stand as tall as the Lucide icons.
+ */
 export function MarkdownIcon(props: React.ComponentProps<"svg">) {
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="2 2 20 20"
       width={24}
       height={24}
       fill="currentColor"

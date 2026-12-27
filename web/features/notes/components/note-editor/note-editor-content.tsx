@@ -291,7 +291,7 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
         onEnsureNoteId={props.onEnsureNoteIdForAttachmentUpload}
         dropping={!!dropping}
         onHasFiles={setHasFiles}
-        textDrop={textDrop}
+        textDrop={props.isMarkdown ? undefined : textDrop}
         usedInText={usedInText}
         onRemoveFromText={removeFromText}
       />
