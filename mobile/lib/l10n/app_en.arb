@@ -2831,6 +2831,10 @@
   "@attachmentAdd": {
     "description": "Short label on a small square tile that adds a picture or audio."
   },
+  "mediaAdd": "Add media",
+  "@mediaAdd": {
+    "description": "Button that adds a picture or audio to a note that has none yet."
+  },
   "mediaCount": "Media · {count}",
   "@mediaCount": {
     "description": "Line over a note’s pictures and audio; a tap folds them.",

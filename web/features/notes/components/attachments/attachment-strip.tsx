@@ -205,7 +205,7 @@ export function AttachmentStrip({
   const focusAfterViewer = React.useRef<string[]>([]);
   const isMounted = React.useRef(false);
 
-  const { data: attachments = [] } = useQuery({
+  const { data: attachments = [], isPending } = useQuery({
     queryKey: ["attachments", noteId],
     queryFn: () => getNoteAttachments(noteId as string),
     enabled: !!noteId,
@@ -214,6 +214,9 @@ export function AttachmentStrip({
   const pictures = shown.filter((a) => a.type === "image");
   const voice = shown.filter((a) => a.type === "audio");
   const hasFiles = shown.length + uploads.length > 0;
+  // A note opened with an id may still turn out to have files.
+  const [isStartedEmpty] = React.useState(!noteId);
+  const isKnownEmpty = !hasFiles && (isStartedEmpty || !noteId || !isPending);
   React.useEffect(() => onHasFiles?.(hasFiles), [hasFiles, onHasFiles]);
   const canDelete = (a: NoteAttachment) =>
     canEdit &&
@@ -441,12 +444,10 @@ export function AttachmentStrip({
       const tile = tileOf(id);
       if (tile && focusInside(tile)) return true;
     }
-    // With no files left the strip is gone, and its Add tile with it.
+    // With no files left, a plain button takes the strip's place.
     const add =
       strip.current?.querySelector<HTMLElement>(".att-add") ??
-      document.querySelector<HTMLElement>(
-        'button[aria-label="Add a picture or audio here"]',
-      );
+      document.querySelector<HTMLElement>(".att-first");
     add?.focus();
     return !!add && document.activeElement === add;
   };
@@ -691,7 +692,10 @@ export function AttachmentStrip({
 
   const imageUploads = uploads.filter((u) => u.kind === "image");
   const audioUploads = uploads.filter((u) => u.kind === "audio");
-  const visible = shown.length + uploads.length > 0;
+  const pickForStrip = () => {
+    onPicked.current = undefined;
+    input.current?.click();
+  };
 
   return (
     <>
@@ -709,7 +713,19 @@ export function AttachmentStrip({
           void add(files).then((added) => onAdded?.(added));
         }}
       />
-      {visible && (
+      {canEdit && isKnownEmpty && (
+        <div className="st-wrap">
+          <button
+            type="button"
+            className="st-head att-first"
+            onClick={pickForStrip}
+          >
+            <Plus aria-hidden />
+            Add media
+          </button>
+        </div>
+      )}
+      {hasFiles && (
         <div className="st-wrap">
           <button
             type="button"
@@ -790,10 +806,7 @@ export function AttachmentStrip({
                 className="att-add"
                 data-flip="add"
                 data-drop={dropping || undefined}
-                onClick={() => {
-                  onPicked.current = undefined;
-                  input.current?.click();
-                }}
+                onClick={pickForStrip}
               >
                 <Plus aria-hidden />
                 Add

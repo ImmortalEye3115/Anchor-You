@@ -2107,6 +2107,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attachmentAdd => 'Add';
 
   @override
+  String get mediaAdd => 'Add media';
+
+  @override
   String mediaCount(int count) {
     return 'Media · $count';
   }

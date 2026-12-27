@@ -814,6 +814,8 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
             onReminder: _showReminder,
           ),
         ),
+        if (note == null && isNew && !_isReadOnly)
+          AddMediaButton(appearance: appearance, onTap: _showAdd),
         if (note != null)
           NoteAttachmentsStrip(
             key: _stripKey,
@@ -821,6 +823,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
             appearance: appearance,
             isOwner: note.isOwner,
             canEdit: note.canEdit && note.isActive,
+            isStartedEmpty: _openedAsNew,
             currentUserId: ref.watch(activeUserIdProvider),
             onAdd: _showAdd,
             isInText: _isInText,

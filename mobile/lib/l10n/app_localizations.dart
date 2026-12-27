@@ -3190,6 +3190,12 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get attachmentAdd;
 
+  /// Button that adds a picture or audio to a note that has none yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add media'**
+  String get mediaAdd;
+
   /// Line over a note’s pictures and audio; a tap folds them.
   ///
   /// In en, this message translates to:

@@ -237,4 +237,48 @@ void main() {
     await settle();
     expect(find.byType(InlineMedia, skipOffstage: false), findsNWidgets(4));
   });
+
+  testWidgets('a note without files has a button that adds the first', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    when(
+      () => repository.watchAttachments('n-1'),
+    ).thenAnswer((_) => Stream.value(const []));
+    var taps = 0;
+    Future<void> pump({required bool canEdit}) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            noteAttachmentsRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: NoteAttachmentsStrip(
+                  noteId: 'n-1',
+                  appearance: NoteAppearance.of(context, null),
+                  canEdit: canEdit,
+                  isOwner: true,
+                  onAdd: () => taps++,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pump(canEdit: true);
+    await tester.tap(find.text('Add media'));
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+
+    await pump(canEdit: false);
+    expect(find.text('Add media'), findsNothing);
+  });
 }

@@ -657,6 +657,14 @@
 .st-head[aria-expanded="false"] svg {
   transform: rotate(-90deg);
 }
+/* In its place while there are no files; matches Add tag above it. */
+.st-head.att-first {
+  gap: --spacing(1.5);
+  margin: 0;
+  padding-inline: --spacing(2.5);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-normal);
+}
 .strip[hidden] {
   display: none;
 }

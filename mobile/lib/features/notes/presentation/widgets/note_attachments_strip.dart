@@ -33,6 +33,7 @@ class NoteAttachmentsStrip extends ConsumerStatefulWidget {
     required this.canEdit,
     required this.isOwner,
     required this.onAdd,
+    this.isStartedEmpty = false,
     this.currentUserId,
     this.isInText,
     this.onRemoveFromText,
@@ -44,6 +45,9 @@ class NoteAttachmentsStrip extends ConsumerStatefulWidget {
   final bool isOwner;
   final String? currentUserId;
   final VoidCallback onAdd;
+
+  /// The note was new, so it has no files until some are added.
+  final bool isStartedEmpty;
   final bool Function(String attachmentId)? isInText;
 
   /// Takes a deleted file out of the text; the answer puts it back.
@@ -180,7 +184,12 @@ class NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
           curve: Spring.smooth.curve,
           alignment: Alignment.topCenter,
           child: all.isEmpty
-              ? const SizedBox(width: double.infinity)
+              ? widget.canEdit && (snapshot.hasData || widget.isStartedEmpty)
+                    ? AddMediaButton(
+                        appearance: widget.appearance,
+                        onTap: widget.onAdd,
+                      )
+                    : const SizedBox(width: double.infinity)
               : Padding(
                   padding: EdgeInsets.only(bottom: context.density.space16),
                   child: Column(
@@ -191,20 +200,22 @@ class NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
                         isFolded: isFolded,
                         color: widget.appearance.colors.muted,
                       ),
-                      if (!isFolded) SizedBox(
-                    height: AttachmentTile.height + 8,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: tiles.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) => tiles[i],
-                    ),
-                  ),
+                      if (!isFolded)
+                        SizedBox(
+                          height: AttachmentTile.height + 8,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: tiles.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, i) => tiles[i],
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -287,6 +298,55 @@ class _Heading extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Takes the strip's place while the note has no pictures or audio.
+class AddMediaButton extends StatelessWidget {
+  const AddMediaButton({
+    super.key,
+    required this.appearance,
+    required this.onTap,
+  });
+
+  final NoteAppearance appearance;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = appearance.colors.muted;
+    return Padding(
+      padding: EdgeInsets.only(bottom: context.density.space16),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Pressable(
+          style: PressStyle.plain,
+          onTap: onTap,
+          semanticLabel: context.l10n.attachmentAddLabel,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                Icon(
+                  LucideIcons.plus,
+                  size: AnchorTokens.sizeIconSmall,
+                  color: color,
+                ),
+                Text(
+                  context.l10n.mediaAdd,
+                  style: AppTypography.footnote.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
