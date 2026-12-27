@@ -22,6 +22,7 @@ import '../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../core/widgets/anchor_dialog.dart';
 import '../../../core/widgets/anchor_logo.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/check_circle.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/person_avatar.dart';
@@ -33,6 +34,9 @@ import '../../../l10n/l10n.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/oidc_config_provider.dart';
+import '../../locked_notes/lock_options_sheet.dart';
+import '../../locked_notes/lock_preferences.dart';
+import '../../locked_notes/locked_notes.dart';
 import '../../material_you/material_you_controller.dart';
 import '../../notes/presentation/notes_controller.dart';
 import '../../server/data/server_info_provider.dart';
@@ -76,6 +80,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const _AppearanceSection(),
               gap,
               const _EditorSection(),
+              gap,
+              const _LockedNotesSection(),
               gap,
               _AccountSection(user: user),
               gap,
@@ -294,6 +300,69 @@ class _EditorSection extends ConsumerWidget {
             subtitle: l10n.settingsMoveCheckedHelp,
             value: editor.sortChecklistItems,
             onChanged: controller.setSortChecklistItems,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LockedNotesSection extends ConsumerStatefulWidget {
+  const _LockedNotesSection();
+
+  @override
+  ConsumerState<_LockedNotesSection> createState() =>
+      _LockedNotesSectionState();
+}
+
+class _LockedNotesSectionState extends ConsumerState<_LockedNotesSection> {
+  @override
+  void initState() {
+    super.initState();
+    // Another device may have changed them.
+    ref.read(lockDefaultsProvider.notifier).refresh();
+  }
+
+  Future<void> _change(LockOptions options) async {
+    final isSaved = await ref
+        .read(lockDefaultsProvider.notifier)
+        .change(options);
+    if (isSaved || !mounted) return;
+    AppSnackbar.show(
+      context,
+      context.l10n.lockDefaultsNotSaved,
+      kind: SnackbarKind.error,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final defaults = ref.watch(lockDefaultsProvider).value;
+    final l10n = context.l10n;
+    return Section(
+      label: l10n.settingsLockedNotes,
+      child: GroupedList(
+        children: [
+          ...lockOptionRows(
+            l10n,
+            defaults ?? const LockOptions(),
+            defaults == null ? null : _change,
+          ),
+          StackedListTile(
+            label: l10n.settingsLockAfter,
+            subtitle: l10n.settingsLockAfterHelp,
+            child: SegmentedControl<Duration>(
+              semanticLabel: l10n.settingsLockAfter,
+              value: ref.watch(lockAfterProvider),
+              segments: [
+                for (final time in lockAfterChoices)
+                  Segment(
+                    value: time,
+                    label: l10n.settingsLockAfterMinutes(time.inMinutes),
+                  ),
+              ],
+              onChanged: ref.read(lockAfterProvider.notifier).set,
+            ),
           ),
         ],
       ),

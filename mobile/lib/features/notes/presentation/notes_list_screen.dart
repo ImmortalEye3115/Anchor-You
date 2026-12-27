@@ -15,8 +15,10 @@ import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/bar_title.dart';
 import '../../../core/widgets/selection_bar.dart';
 import '../../../l10n/l10n.dart';
-import '../../hidden_notes/hidden_notes.dart';
-import '../../hidden_notes/unlock_note.dart';
+import '../../locked_notes/locked_notes.dart';
+import '../../locked_notes/relock_button.dart';
+import '../../locked_notes/unlock_note.dart';
+import '../../locked_notes/unlocked_notes.dart';
 import '../../reminders/data/reminder_permissions.dart';
 import '../../reminders/presentation/reminder_permission_prompt.dart';
 import '../../sync/data/sync_manager.dart';
@@ -157,7 +159,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
     List<Note> selectedNotes,
     VisibleNotes shown,
   ) {
-    if (action == NoteAction.pin || action == NoteAction.hide) return const [];
+    if (action == NoteAction.pin || action == NoteAction.lock) return const [];
     if (action != NoteAction.archive) {
       return [for (final note in selectedNotes) note.id];
     }
@@ -175,8 +177,8 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
 
   Future<void> _open(Note note) async {
     if (_searching) FocusScope.of(context).unfocus();
-    final hiddenTagIds = ref.read(hiddenTagIdsProvider).value ?? const {};
-    if (note.isHiddenBy(hiddenTagIds) &&
+    final lockTags = ref.read(lockTagsProvider).value ?? const LockTags();
+    if (note.isLockedBy(lockTags) &&
         !ref.read(unlockedNotesProvider).contains(note.id)) {
       if (!await unlockNote(context, ref, note.id) || !mounted) return;
     }
@@ -204,8 +206,8 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
         (visible.isEmpty && firstDownload == FirstDownload.running);
     final allTags = ref.watch(tagsControllerProvider).value ?? const <Tag>[];
     final tagsById = {for (final t in allTags) t.id: t};
-    final hiddenTagIds =
-        ref.watch(hiddenTagIdsProvider).value ?? const <String>{};
+    final lockTags = ref.watch(lockTagsProvider).value ?? const LockTags();
+    final unlockedIds = ref.watch(unlockedNotesProvider);
     final tagId = folder == NoteFolder.notes
         ? ref.watch(selectedTagFilterProvider)
         : null;
@@ -237,6 +239,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
           onPressed: () => _selection.toggleAll(visible),
         )
       else ...[
+        if (unlockedIds.isNotEmpty) const RelockButton(),
         if (folder == NoteFolder.trash)
           BarButton(
             icon: LucideIcons.ellipsis,
@@ -261,7 +264,15 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
       child: NoteCard(
         note: note,
         tags: tagsByName(note.tagIds, tagsById),
-        isHidden: note.isHiddenBy(hiddenTagIds),
+        lock: !note.isLockedBy(lockTags)
+            ? CardLock.none
+            : unlockedIds.contains(note.id)
+            ? CardLock.open
+            : note.lockOptionsBy(lockTags).showsTitle
+            ? CardLock.titled
+            : CardLock.closed,
+        onRelock: () =>
+            ref.read(unlockedNotesProvider.notifier).relock(note.id),
         layout: layout,
         isSelecting: isSelecting,
         isSelected: selectedIds.contains(note.id),
@@ -378,9 +389,9 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
               if (action.iconAndLabelFor(
                     selectedNotes,
                     context.l10n,
-                    areHidden:
+                    areLocked:
                         selectedNotes.isNotEmpty &&
-                        selectedNotes.every((n) => n.isHiddenBy(hiddenTagIds)),
+                        selectedNotes.every((n) => n.isLockedBy(lockTags)),
                   )
                   case final appearance)
                 SelectionAction(

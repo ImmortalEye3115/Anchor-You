@@ -7,7 +7,7 @@ import '../../../../core/motion/springs.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/check_circle.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../hidden_notes/hidden_card_cover.dart';
+import '../../../locked_notes/locked_card_cover.dart';
 import '../../../reminders/presentation/reminder_labels.dart';
 import '../../../tags/domain/tag.dart';
 import '../../domain/note.dart';
@@ -18,12 +18,28 @@ import 'card_registry.dart';
 import 'note_card_content.dart';
 import 'note_surface.dart';
 
+enum CardLock {
+  none,
+
+  /// Unlocked for now; a padlock in the corner says so.
+  open,
+
+  /// Frosted, and says nothing about what is on it.
+  closed,
+
+  /// Frosted, but for the title.
+  titled;
+
+  bool get isFrosted => this == closed || this == titled;
+}
+
 class NoteCard extends StatefulWidget {
   const NoteCard({
     super.key,
     required this.note,
     required this.tags,
-    this.isHidden = false,
+    this.lock = CardLock.none,
+    this.onRelock,
     this.layout = CardLayout.masonry,
     this.isSelecting = false,
     this.isSelected = false,
@@ -37,8 +53,8 @@ class NoteCard extends StatefulWidget {
 
   final List<Tag> tags;
 
-  /// Frosts the card and says nothing about what is on it.
-  final bool isHidden;
+  final CardLock lock;
+  final VoidCallback? onRelock;
   final CardLayout layout;
   final bool isSelecting;
   final bool isSelected;
@@ -89,7 +105,13 @@ class _NoteCardState extends State<NoteCard>
         (widget.layout == CardLayout.list && note.updatedAt != null
             ? shortDayLabel(note.updatedAt!.toLocal(), l10n)
             : null);
-    final label = widget.isHidden ? l10n.hiddenNote : [
+    final lock = widget.lock;
+    final label = lock.isFrosted
+        ? [
+            l10n.lockedNote,
+            if (lock == CardLock.titled && note.hasTitle) note.title,
+          ].join('. ')
+        : [
       displayTitleOf(note.title, l10n),
       if (snippet.isNotEmpty)
         snippet.length > 120 ? '${snippet.substring(0, 120)}…' : snippet,
@@ -118,9 +140,12 @@ class _NoteCardState extends State<NoteCard>
         child: RepaintBoundary(
           key: CardRegistry.keyFor(note.id),
           child: NoteCardContent(
-            note: widget.isHidden ? coveredNote(note) : note,
-            tags: widget.isHidden ? const [] : widget.tags,
-            isHidden: widget.isHidden,
+            note: lock.isFrosted
+                ? coveredNote(note, showsTitle: lock == CardLock.titled)
+                : note,
+            tags: lock.isFrosted ? const [] : widget.tags,
+            lock: lock,
+            onRelock: widget.onRelock,
             appearance: appearance,
             layout: widget.layout,
             status: widget.status,

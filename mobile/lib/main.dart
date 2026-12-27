@@ -12,6 +12,7 @@ import 'core/motion/springs.dart';
 import 'core/storage/preferences_repository.dart';
 import 'core/theme/app_theme.dart';
 import 'features/home_widget/data/home_widget_service.dart';
+import 'features/locked_notes/lock_watcher.dart';
 import 'features/material_you/material_you_controller.dart';
 import 'features/reminders/data/reminder_scheduler.dart';
 import 'features/reminders/presentation/reminder_tap_handler.dart';
@@ -103,7 +104,7 @@ class _AnchorAppState extends ConsumerState<AnchorApp>
           ? AnimationStyle.noAnimation
           : null,
       routerConfig: router,
-      builder: (context, child) => BackdropGroup(child: child!),
+      builder: (context, child) => BackdropGroup(child: LockWatcher(child: child!)),
       localizationsDelegates: const [
         ...AppLocalizations.localizationsDelegates,
         FlutterQuillLocalizations.delegate,

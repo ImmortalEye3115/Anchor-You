@@ -6,7 +6,7 @@ import '../../../app/app_bootstrap.dart';
 import '../../../core/motion/haptics.dart';
 import '../../../core/storage/preferences_repository.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../hidden_notes/hidden_notes.dart';
+import '../../locked_notes/locked_notes.dart';
 import '../../reminders/data/reminder_permissions.dart';
 import '../../tags/presentation/tags_controller.dart';
 import '../domain/note.dart';
@@ -81,21 +81,23 @@ VisibleNotes visibleNotes(Ref ref) {
   final query = ref.watch(searchQueryProvider);
   final options =
       ref.watch(notesViewOptionsProvider).value ?? const NotesViewOptions();
-  // Without the hidden tags, a hidden note would show for a moment.
-  final hiddenTagIds = ref.watch(hiddenTagIdsProvider).value;
-  if (hiddenTagIds == null) {
+  // Without the lock's tags, a locked note would show for a moment.
+  final lockTags = ref.watch(lockTagsProvider).value;
+  if (lockTags == null) {
     return const VisibleNotes(notes: [], groups: [], isLoaded: false);
   }
   final notes = source.value ?? const <Note>[];
 
   final words = query.trim().toLowerCase();
   final searchText = ref.watch(noteSearchTextProvider);
-  bool matches(Note note) =>
-      words.isEmpty ||
-      // A search that finds a hidden note would tell what is in it.
-      !note.isHiddenBy(hiddenTagIds) &&
-          (note.title.toLowerCase().contains(words) ||
-              searchText.of(note).contains(words));
+  bool matches(Note note) {
+    if (words.isEmpty) return true;
+    final isInTitle = note.title.toLowerCase().contains(words);
+    // Finding a locked note by its text would tell what is in it.
+    return note.isLockedBy(lockTags)
+        ? isInTitle && note.lockOptionsBy(lockTags).isSearchable
+        : isInTitle || searchText.of(note).contains(words);
+  }
   final comparator = noteComparator(options);
   final visible = [
     for (final note in notes)

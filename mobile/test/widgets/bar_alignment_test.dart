@@ -16,7 +16,7 @@ import 'package:anchor/core/widgets/page_bar.dart';
 import 'package:anchor/core/widgets/person_avatar.dart';
 import 'package:anchor/features/auth/domain/user.dart';
 import 'package:anchor/features/auth/presentation/auth_controller.dart';
-import 'package:anchor/features/hidden_notes/hidden_notes.dart';
+import 'package:anchor/features/locked_notes/locked_notes.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/presentation/note_folder.dart';
 import 'package:anchor/features/notes/presentation/notes_controller.dart';
@@ -350,8 +350,8 @@ class _Probe {
           }),
           archivedNotesProvider.overrideWith((ref) => Stream.value([])),
           trashedNotesProvider.overrideWith((ref) => Stream.value([])),
-          hiddenTagIdsProvider.overrideWith(
-            (ref) => Stream.value(const <String>{}),
+          lockTagsProvider.overrideWith(
+            (ref) => Stream.value(const LockTags()),
           ),
           allActiveNotesProvider.overrideWith((ref) => Stream.value(notes)),
           tagsControllerProvider.overrideWith(() => _Tags(tags)),

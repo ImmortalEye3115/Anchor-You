@@ -2495,28 +2495,113 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteMarkdownHint => 'Write in Markdown';
 
   @override
-  String get actionHide => 'Hide';
+  String get actionLock => 'Lock';
 
   @override
-  String get actionUnhide => 'Unhide';
+  String get actionRemoveLock => 'Remove lock';
 
   @override
-  String get hiddenNote => 'Hidden note';
+  String get lockedNote => 'Locked note';
 
   @override
-  String get hiddenUnlock => 'Unlock';
+  String get lockUnlock => 'Unlock';
 
   @override
-  String get hiddenConfirm => 'Unlock hidden note';
+  String get lockConfirm => 'Unlock note';
 
   @override
-  String get hiddenDone => 'Hidden';
+  String lockDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes locked',
+      one: 'Note locked',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get hiddenUndone => 'No longer hidden';
+  String lockRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Lock removed from $count notes',
+      one: 'Lock removed',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get hiddenNeedsScreenLock => 'Set up a screen lock on this phone first';
+  String get lockNeedsScreenLock => 'Set up a screen lock on this phone first';
+
+  @override
+  String get lockOptions => 'Lock options';
+
+  @override
+  String get lockShowTitle => 'Show title';
+
+  @override
+  String get lockShowTitleHelp => 'The rest of the note stays frosted.';
+
+  @override
+  String get lockHideFromSearch => 'Hide from search';
+
+  @override
+  String get lockHideFromSearchHelp =>
+      'When off, search finds the title, never the text.';
+
+  @override
+  String get lockThisNote => 'Lock note';
+
+  @override
+  String get lockSoon => 'Locking your notes in 30 seconds';
+
+  @override
+  String get lockStayUnlocked => 'Stay unlocked';
+
+  @override
+  String get relockNote => 'Relock this note';
+
+  @override
+  String relockAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Relock $count unlocked notes',
+      one: 'Relock 1 unlocked note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String relockedAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes relocked',
+      one: '1 note relocked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsLockedNotes => 'Locked notes';
+
+  @override
+  String get settingsLockAfter => 'Lock after';
+
+  @override
+  String get settingsLockAfterHelp =>
+      'Without anyone using Anchor on this phone.';
+
+  @override
+  String settingsLockAfterMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get lockDefaultsNotSaved =>
+      'Couldn’t save that. Check your connection.';
 
   @override
   String get noteBackground => 'Background';

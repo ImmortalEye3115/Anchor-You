@@ -3802,53 +3802,149 @@ abstract class AppLocalizations {
   /// **'Write in Markdown'**
   String get noteMarkdownHint;
 
-  /// Action that hides notes behind the phone's lock.
+  /// Action that locks notes behind the phone's lock.
   ///
   /// In en, this message translates to:
-  /// **'Hide'**
-  String get actionHide;
+  /// **'Lock'**
+  String get actionLock;
 
-  /// Action that shows hidden notes again.
+  /// Action that takes the lock off notes for good. Also the title of the system prompt for it.
   ///
   /// In en, this message translates to:
-  /// **'Unhide'**
-  String get actionUnhide;
+  /// **'Remove lock'**
+  String get actionRemoveLock;
 
-  /// Stands in for the title of a hidden note.
+  /// Stands in for the title of a locked note.
   ///
   /// In en, this message translates to:
-  /// **'Hidden note'**
-  String get hiddenNote;
+  /// **'Locked note'**
+  String get lockedNote;
 
-  /// Button on the page of a locked hidden note.
+  /// Button on the page of a locked note; opens it for a while.
   ///
   /// In en, this message translates to:
   /// **'Unlock'**
-  String get hiddenUnlock;
+  String get lockUnlock;
 
   /// Title of the system prompt for a fingerprint, face or PIN.
   ///
   /// In en, this message translates to:
-  /// **'Unlock hidden note'**
-  String get hiddenConfirm;
+  /// **'Unlock note'**
+  String get lockConfirm;
 
-  /// Snackbar after hiding one or more notes.
+  /// Snackbar after locking notes.
   ///
   /// In en, this message translates to:
-  /// **'Hidden'**
-  String get hiddenDone;
+  /// **'{count, plural, =1{Note locked} other{{count} notes locked}}'**
+  String lockDone(int count);
 
-  /// Snackbar after unhiding one or more notes.
+  /// Snackbar after taking the lock off notes.
   ///
   /// In en, this message translates to:
-  /// **'No longer hidden'**
-  String get hiddenUndone;
+  /// **'{count, plural, =1{Lock removed} other{Lock removed from {count} notes}}'**
+  String lockRemoved(int count);
 
-  /// Error when hidden notes can't be used because the phone has no lock.
+  /// Error when notes can't be locked because the phone has no lock.
   ///
   /// In en, this message translates to:
   /// **'Set up a screen lock on this phone first'**
-  String get hiddenNeedsScreenLock;
+  String get lockNeedsScreenLock;
+
+  /// Title of the sheet with the choices for a note's lock, and the label of the chevron that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock options'**
+  String get lockOptions;
+
+  /// Switch that keeps a locked note's title readable.
+  ///
+  /// In en, this message translates to:
+  /// **'Show title'**
+  String get lockShowTitle;
+
+  /// Under the Show title switch.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of the note stays frosted.'**
+  String get lockShowTitleHelp;
+
+  /// Switch that keeps a search from finding a locked note.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from search'**
+  String get lockHideFromSearch;
+
+  /// Under the Hide from search switch.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, search finds the title, never the text.'**
+  String get lockHideFromSearchHelp;
+
+  /// Button that locks the note with the choices above it.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock note'**
+  String get lockThisNote;
+
+  /// Notice shortly before unlocked notes lock by themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'Locking your notes in 30 seconds'**
+  String get lockSoon;
+
+  /// Button on that notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay unlocked'**
+  String get lockStayUnlocked;
+
+  /// Screen reader label of the open padlock on an unlocked note.
+  ///
+  /// In en, this message translates to:
+  /// **'Relock this note'**
+  String get relockNote;
+
+  /// Label of the button that locks every unlocked note again.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Relock 1 unlocked note} other{Relock {count} unlocked notes}}'**
+  String relockAll(int count);
+
+  /// Snackbar after locking every unlocked note again.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note relocked} other{{count} notes relocked}}'**
+  String relockedAll(int count);
+
+  /// Heading of the settings for locked notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked notes'**
+  String get settingsLockedNotes;
+
+  /// Setting for how long unlocked notes stay open.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock after'**
+  String get settingsLockAfter;
+
+  /// Under the Lock after setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Without anyone using Anchor on this phone.'**
+  String get settingsLockAfterHelp;
+
+  /// A choice of the Lock after setting, in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String settingsLockAfterMinutes(int count);
+
+  /// Error when a setting of the account can't reach the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save that. Check your connection.'**
+  String get lockDefaultsNotSaved;
 
   /// The note’s color or pattern.
   ///

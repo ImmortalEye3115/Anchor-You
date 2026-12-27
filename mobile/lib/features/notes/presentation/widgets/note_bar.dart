@@ -26,6 +26,7 @@ class NoteBar extends StatelessWidget {
     required this.onBackground,
     required this.onReminder,
     required this.onMore,
+    this.onRelock,
     this.isMarkdown = false,
     this.onMarkdown,
   });
@@ -44,6 +45,9 @@ class NoteBar extends StatelessWidget {
   /// Null while the note is new and has nothing to act on yet.
   final VoidCallback? onMore;
 
+  /// Null for a note that isn't locked.
+  final VoidCallback? onRelock;
+
   final bool isMarkdown;
 
   /// Null hides the switch between Markdown and formatted text.
@@ -58,7 +62,7 @@ class NoteBar extends StatelessWidget {
         if (isUnsynced)
           _UnsyncedBadge(
             appearance: appearance,
-            // Four buttons leave no room for the words on a phone.
+            // This many buttons leave no room for the words on a phone.
             isIconOnly:
                 onMarkdown != null && MediaQuery.sizeOf(context).width < 420,
           ),
@@ -72,6 +76,13 @@ class NoteBar extends StatelessWidget {
           onPressed: onHistory,
         )
       else ...[
+        if (onRelock != null)
+          BarButton(
+            icon: LucideIcons.lockOpen,
+            label: context.l10n.relockNote,
+            color: context.anchor.accentStrong,
+            onPressed: onRelock,
+          ),
         if (!isReadOnly && onMarkdown != null)
           BarButton(
             icon: LucideIcons.code,

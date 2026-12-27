@@ -14,13 +14,14 @@ import '../../core/widgets/page_bar.dart';
 import '../../l10n/l10n.dart';
 import '../notes/domain/note.dart';
 import '../notes/presentation/notes_controller.dart';
-import 'hidden_notes.dart';
+import 'locked_notes.dart';
 import 'unlock_note.dart';
+import 'unlocked_notes.dart';
 
 /// Stands in front of a page of the note [noteId], however it was opened: a
 /// card, a reminder or a link.
-class HiddenNoteGate extends ConsumerStatefulWidget {
-  const HiddenNoteGate({
+class LockedNoteGate extends ConsumerStatefulWidget {
+  const LockedNoteGate({
     super.key,
     required this.noteId,
     this.note,
@@ -33,16 +34,15 @@ class HiddenNoteGate extends ConsumerStatefulWidget {
   /// The note as the list had it, so the page doesn't wait for it.
   final Note? note;
 
-  /// The note itself, not a page above it like its history. The time until
-  /// the note locks starts when this page closes.
+  /// The note itself, not a page above it like its history.
   final bool isMainPage;
   final Widget child;
 
   @override
-  ConsumerState<HiddenNoteGate> createState() => _HiddenNoteGateState();
+  ConsumerState<LockedNoteGate> createState() => _LockedNoteGateState();
 }
 
-class _HiddenNoteGateState extends ConsumerState<HiddenNoteGate> {
+class _LockedNoteGateState extends ConsumerState<LockedNoteGate> {
   late final UnlockedNotes _unlocked = ref.read(unlockedNotesProvider.notifier);
   bool _wasOpened = false;
   bool _wasAsked = false;
@@ -69,7 +69,13 @@ class _HiddenNoteGateState extends ConsumerState<HiddenNoteGate> {
     if (_wasAsked) return;
     _wasAsked = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unlockNote(context, ref, widget.noteId);
+      if (!mounted) return;
+      if (!_wasOpened) {
+        unlockNote(context, ref, widget.noteId);
+      } else if (widget.isMainPage) {
+        // Locked while it was open: the page saves as it closes.
+        GoRouter.maybeOf(context)?.go(AppRoutes.home);
+      }
     });
   }
 
@@ -86,18 +92,22 @@ class _HiddenNoteGateState extends ConsumerState<HiddenNoteGate> {
 
   @override
   Widget build(BuildContext context) {
-    final hidden = ref.watch(hiddenTagIdsProvider).value;
+    final tags = ref.watch(lockTagsProvider).value;
     final stored = ref.watch(noteProvider(widget.noteId));
     final note = stored.value ?? widget.note;
     // A note that is gone has nothing to guard; its page says so.
-    final isKnown = hidden != null && (note != null || stored.hasValue);
-    final isHidden = isKnown && note != null && note.isHiddenBy(hidden);
+    final isKnown = tags != null && (note != null || stored.hasValue);
+    final isLocked = isKnown && note != null && note.isLockedBy(tags);
     final isOpen =
         isKnown &&
-        (!isHidden ||
-            ref.watch(unlockedNotesProvider).contains(widget.noteId));
-    _setReading(isHidden && isOpen);
-    if (isOpen) _wasOpened = true;
+        (!isLocked ||
+            ref.watch(unlockedNotesProvider).contains(widget.noteId) ||
+            ref.watch(closingNotesProvider).contains(widget.noteId));
+    _setReading(isLocked && isOpen);
+    if (isOpen) {
+      _wasOpened = true;
+      _wasAsked = false;
+    }
     if (isKnown && !isOpen) _askOnce();
     return Stack(
       fit: StackFit.expand,
@@ -156,13 +166,13 @@ class _LockedPage extends StatelessWidget {
                       color: colors.accentStrong,
                     ),
                     Text(
-                      context.l10n.hiddenNote,
+                      context.l10n.lockedNote,
                       style: AppTypography.sheetTitle.copyWith(
                         color: colors.appText,
                       ),
                     ),
                     AppButton(
-                      label: context.l10n.hiddenUnlock,
+                      label: context.l10n.lockUnlock,
                       isExpanded: false,
                       onPressed: onUnlock,
                     ),

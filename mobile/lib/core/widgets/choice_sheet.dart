@@ -12,6 +12,8 @@ class SheetChoice<T> {
     this.subtitle,
     this.detail,
     this.showChevron = false,
+    this.chevronValue,
+    this.chevronLabel,
     this.isDanger = false,
     this.enabled = true,
   });
@@ -24,6 +26,10 @@ class SheetChoice<T> {
   final String? detail;
 
   final bool showChevron;
+
+  /// The answer when the chevron is tapped instead of the row.
+  final T? chevronValue;
+  final String? chevronLabel;
   final bool isDanger;
   final bool enabled;
 }
@@ -73,6 +79,12 @@ Future<T?> showChoiceSheet<T>(
                           subtitle: choice.subtitle,
                           value: choice.detail,
                           showChevron: choice.showChevron,
+                          chevronLabel: choice.chevronLabel,
+                          onChevronTap: choice.chevronValue == null
+                              ? null
+                              : () => Navigator.of(
+                                  sheet,
+                                ).pop(choice.chevronValue),
                           isDanger: choice.isDanger,
                           enabled: choice.enabled,
                           onTap: () => Navigator.of(sheet).pop(choice.value),

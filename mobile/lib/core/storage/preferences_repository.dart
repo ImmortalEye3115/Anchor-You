@@ -110,6 +110,40 @@ class PreferencesRepository {
     await _storage.write(key: StorageKeys.materialYou, value: value.toString());
   }
 
+  Future<int?> getLockAfterMinutes() async {
+    final value = await _storage.read(key: StorageKeys.lockAfterMinutes);
+    return value == null ? null : int.tryParse(value);
+  }
+
+  Future<void> setLockAfterMinutes(int minutes) async {
+    await _storage.write(key: StorageKeys.lockAfterMinutes, value: '$minutes');
+  }
+
+  /// Null until the account's choice was read once.
+  Future<({bool showsTitle, bool isSearchable})?> getLockDefaults() async {
+    final showsTitle = await _storage.read(key: StorageKeys.lockShowsTitle);
+    if (showsTitle == null) return null;
+    final isSearchable = await _storage.read(key: StorageKeys.lockIsSearchable);
+    return (
+      showsTitle: showsTitle == 'true',
+      isSearchable: isSearchable == 'true',
+    );
+  }
+
+  Future<void> setLockDefaults({
+    required bool showsTitle,
+    required bool isSearchable,
+  }) async {
+    await _storage.write(
+      key: StorageKeys.lockShowsTitle,
+      value: '$showsTitle',
+    );
+    await _storage.write(
+      key: StorageKeys.lockIsSearchable,
+      value: '$isSearchable',
+    );
+  }
+
   Future<String?> getDisplayDensity() =>
       _storage.read(key: StorageKeys.displayDensity);
 

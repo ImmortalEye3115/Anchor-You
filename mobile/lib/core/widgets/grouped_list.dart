@@ -122,6 +122,8 @@ class GroupedListTile extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.showChevron = false,
+    this.onChevronTap,
+    this.chevronLabel,
     this.checked,
     this.isDanger = false,
     this.enabled = true,
@@ -148,6 +150,10 @@ class GroupedListTile extends StatelessWidget {
   final VoidCallback? onTap;
   final bool showChevron;
 
+  /// Makes the chevron a button of its own.
+  final VoidCallback? onChevronTap;
+  final String? chevronLabel;
+
   /// Non-null makes this a choice.
   final bool? checked;
   final bool isDanger;
@@ -155,6 +161,9 @@ class GroupedListTile extends StatelessWidget {
   final String? semanticLabel;
 
   static const double inset = AnchorTokens.space16;
+
+  /// Wider than the chevron, so it is hard to miss.
+  static const double _chevronWidth = 64; // off-scale: a touch area
 
   static const double textStart =
       inset + AnchorTokens.sizeIconMedium + AnchorTokens.space12;
@@ -227,13 +236,32 @@ class GroupedListTile extends StatelessWidget {
     if (onTap == null) {
       return Semantics(label: semanticLabel, child: row);
     }
-    return Pressable(
+    final tile = Pressable(
       style: PressStyle.row,
       onTap: enabled ? _tap : null,
       tintRadius: BorderRadius.zero,
       semanticLabel: semanticLabel,
       selected: checked,
       child: row,
+    );
+    if (onChevronTap == null) return tile;
+    return Stack(
+      children: [
+        tile,
+        PositionedDirectional(
+          top: 0,
+          bottom: 0,
+          end: 0,
+          width: _chevronWidth,
+          child: Pressable(
+            style: PressStyle.row,
+            onTap: enabled ? onChevronTap : null,
+            tintRadius: BorderRadius.zero,
+            semanticLabel: chevronLabel,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ],
     );
   }
 

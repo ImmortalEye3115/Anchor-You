@@ -13,12 +13,13 @@ import '../../../../core/widgets/selection_ring.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../core/widgets/trailing_wrap.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../hidden_notes/hidden_card_cover.dart';
+import '../../../locked_notes/locked_card_cover.dart';
 import '../../../tags/domain/tag.dart';
 import '../../data/repository/attachment_file_provider.dart';
 import '../../domain/note.dart';
 import '../note_labels.dart';
 import 'card_body.dart';
+import 'note_card.dart';
 import 'note_chips.dart';
 import 'note_surface.dart';
 
@@ -31,7 +32,8 @@ class NoteCardContent extends StatelessWidget {
     required this.layout,
     required this.status,
     required this.isSelected,
-    this.isHidden = false,
+    this.lock = CardLock.none,
+    this.onRelock,
     this.check,
   });
 
@@ -41,7 +43,8 @@ class NoteCardContent extends StatelessWidget {
   final CardLayout layout;
   final String? status;
   final bool isSelected;
-  final bool isHidden;
+  final CardLock lock;
+  final VoidCallback? onRelock;
 
   final Widget? check;
 
@@ -52,10 +55,20 @@ class NoteCardContent extends StatelessWidget {
     final previews = note.imagePreviewData;
     final radius = BorderRadius.circular(AnchorTokens.radiusCard);
     final density = context.density;
-    // The first line keeps clear of the selection check over it.
-    final checkInset = check != null && (list || previews.isEmpty)
+    // The first line keeps clear of the check or the padlock over it.
+    final isOpenLock = lock == CardLock.open && check == null;
+    final checkInset = (check != null || isOpenLock) && (list || previews.isEmpty)
         ? AnchorTokens.space24
         : 0.0;
+
+    final title = Text(
+      note.title,
+      maxLines: list ? 1 : 2,
+      overflow: TextOverflow.ellipsis,
+      style: context.noteTypography.cardTitle
+          .withSize(AnchorTokens.typeUi.fontSize!)
+          .copyWith(color: colors.appText, height: 1.3),
+    );
 
     final content = Padding(
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: density.space12),
@@ -67,13 +80,10 @@ class NoteCardContent extends StatelessWidget {
           if (note.hasTitle)
             Padding(
               padding: EdgeInsets.only(right: checkInset),
-              child: Text(
-                note.title,
-                maxLines: list ? 1 : 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.noteTypography.cardTitle
-                    .withSize(AnchorTokens.typeUi.fontSize!)
-                    .copyWith(color: colors.appText, height: 1.3),
+              // Only keeps the space for a title that is over the frost.
+              child: Opacity(
+                opacity: lock == CardLock.titled ? 0 : 1,
+                child: title,
               ),
             ),
           CardBody(
@@ -184,7 +194,22 @@ class NoteCardContent extends StatelessWidget {
             appearance: appearance,
             child: Stack(
               children: [
-                isHidden ? HiddenCardCover(child: body) : body,
+                lock.isFrosted
+                    ? LockedCardCover(
+                        title: lock == CardLock.titled
+                            ? Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  12,
+                                  density.space12,
+                                  12 + checkInset,
+                                  0,
+                                ),
+                                child: title,
+                              )
+                            : null,
+                        child: body,
+                      )
+                    : body,
                 Positioned.fill(
                   child: IgnorePointer(
                     child: AnimatedOpacity(
@@ -199,6 +224,12 @@ class NoteCardContent extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (isOpenLock)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: UnlockedBadge(onRelock: onRelock),
+                  ),
                 if (check != null)
                   Positioned(
                     top: 9, // off-scale: card check

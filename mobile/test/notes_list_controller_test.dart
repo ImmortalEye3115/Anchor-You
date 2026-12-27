@@ -1,4 +1,4 @@
-import 'package:anchor/features/hidden_notes/hidden_notes.dart';
+import 'package:anchor/features/locked_notes/locked_notes.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/presentation/note_folder.dart';
 import 'package:anchor/features/notes/presentation/notes_controller.dart';
@@ -73,10 +73,12 @@ void main() {
         selectedTagFilterProvider.overrideWith(() => _Tag(tagId)),
         openArchivedTagsProvider.overrideWith(() => _OpenTags(openTags)),
         notesProvider.overrideWith((ref) => Stream.value(active ?? notes)),
-        hiddenTagIdsProvider.overrideWith(
-            (ref) => Stream.value(const <String>{}),
+        lockTagsProvider.overrideWith(
+          (ref) => Stream.value(
+            const LockTags(lock: {'h'}, searchable: {'f'}),
           ),
-          allActiveNotesProvider.overrideWith(
+        ),
+        allActiveNotesProvider.overrideWith(
           (ref) => Stream.value(active ?? notes),
         ),
         archivedNotesProvider.overrideWith((ref) => Stream.value(archived)),
@@ -134,6 +136,24 @@ void main() {
     container.read(searchQueryProvider.notifier).set('ideas');
     shown = container.read(visibleNotesProvider);
     expect(shown.notes.map((n) => n.id), ['n3']);
+  });
+
+  test('a search finds a locked note only by its title, when it may', () async {
+    final container = containerWith(
+      active: [
+        notes[0].copyWith(tagIds: const ['h']),
+        notes[1].copyWith(tagIds: const ['h', 'f']),
+      ],
+    );
+    Future<Iterable<String>> find(String words) async {
+      container.read(searchQueryProvider.notifier).set(words);
+      return (await visibleIn(container)).notes.map((n) => n.id);
+    }
+
+    expect(await find('groceries'), isEmpty);
+    expect(await find('milk'), isEmpty);
+    expect(await find('lisbon'), isEmpty);
+    expect(await find('trip'), ['n2']);
   });
 
   test('Archive shows its notes in one group', () async {

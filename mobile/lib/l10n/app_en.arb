@@ -3349,37 +3349,126 @@
   "@noteMarkdownHint": {
     "description": "Hint in an empty note while it is edited as Markdown."
   },
-  "actionHide": "Hide",
-  "@actionHide": {
-    "description": "Action that hides notes behind the phone's lock."
+  "actionLock": "Lock",
+  "@actionLock": {
+    "description": "Action that locks notes behind the phone's lock."
   },
-  "actionUnhide": "Unhide",
-  "@actionUnhide": {
-    "description": "Action that shows hidden notes again."
+  "actionRemoveLock": "Remove lock",
+  "@actionRemoveLock": {
+    "description": "Action that takes the lock off notes for good. Also the title of the system prompt for it."
   },
-  "hiddenNote": "Hidden note",
-  "@hiddenNote": {
-    "description": "Stands in for the title of a hidden note."
+  "lockedNote": "Locked note",
+  "@lockedNote": {
+    "description": "Stands in for the title of a locked note."
   },
-  "hiddenUnlock": "Unlock",
-  "@hiddenUnlock": {
-    "description": "Button on the page of a locked hidden note."
+  "lockUnlock": "Unlock",
+  "@lockUnlock": {
+    "description": "Button on the page of a locked note; opens it for a while."
   },
-  "hiddenConfirm": "Unlock hidden note",
-  "@hiddenConfirm": {
+  "lockConfirm": "Unlock note",
+  "@lockConfirm": {
     "description": "Title of the system prompt for a fingerprint, face or PIN."
   },
-  "hiddenDone": "Hidden",
-  "@hiddenDone": {
-    "description": "Snackbar after hiding one or more notes."
+  "lockDone": "{count, plural, =1{Note locked} other{{count} notes locked}}",
+  "@lockDone": {
+    "description": "Snackbar after locking notes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "hiddenUndone": "No longer hidden",
-  "@hiddenUndone": {
-    "description": "Snackbar after unhiding one or more notes."
+  "lockRemoved": "{count, plural, =1{Lock removed} other{Lock removed from {count} notes}}",
+  "@lockRemoved": {
+    "description": "Snackbar after taking the lock off notes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "hiddenNeedsScreenLock": "Set up a screen lock on this phone first",
-  "@hiddenNeedsScreenLock": {
-    "description": "Error when hidden notes can't be used because the phone has no lock."
+  "lockNeedsScreenLock": "Set up a screen lock on this phone first",
+  "@lockNeedsScreenLock": {
+    "description": "Error when notes can't be locked because the phone has no lock."
+  },
+  "lockOptions": "Lock options",
+  "@lockOptions": {
+    "description": "Title of the sheet with the choices for a note's lock, and the label of the chevron that opens it."
+  },
+  "lockShowTitle": "Show title",
+  "@lockShowTitle": {
+    "description": "Switch that keeps a locked note's title readable."
+  },
+  "lockShowTitleHelp": "The rest of the note stays frosted.",
+  "@lockShowTitleHelp": {
+    "description": "Under the Show title switch."
+  },
+  "lockHideFromSearch": "Hide from search",
+  "@lockHideFromSearch": {
+    "description": "Switch that keeps a search from finding a locked note."
+  },
+  "lockHideFromSearchHelp": "When off, search finds the title, never the text.",
+  "@lockHideFromSearchHelp": {
+    "description": "Under the Hide from search switch."
+  },
+  "lockThisNote": "Lock note",
+  "@lockThisNote": {
+    "description": "Button that locks the note with the choices above it."
+  },
+  "lockSoon": "Locking your notes in 30 seconds",
+  "@lockSoon": {
+    "description": "Notice shortly before unlocked notes lock by themselves."
+  },
+  "lockStayUnlocked": "Stay unlocked",
+  "@lockStayUnlocked": {
+    "description": "Button on that notice."
+  },
+  "relockNote": "Relock this note",
+  "@relockNote": {
+    "description": "Screen reader label of the open padlock on an unlocked note."
+  },
+  "relockAll": "{count, plural, =1{Relock 1 unlocked note} other{Relock {count} unlocked notes}}",
+  "@relockAll": {
+    "description": "Label of the button that locks every unlocked note again.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relockedAll": "{count, plural, =1{1 note relocked} other{{count} notes relocked}}",
+  "@relockedAll": {
+    "description": "Snackbar after locking every unlocked note again.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLockedNotes": "Locked notes",
+  "@settingsLockedNotes": {
+    "description": "Heading of the settings for locked notes."
+  },
+  "settingsLockAfter": "Lock after",
+  "@settingsLockAfter": {
+    "description": "Setting for how long unlocked notes stay open."
+  },
+  "settingsLockAfterHelp": "Without anyone using Anchor on this phone.",
+  "@settingsLockAfterHelp": {
+    "description": "Under the Lock after setting."
+  },
+  "settingsLockAfterMinutes": "{count} min",
+  "@settingsLockAfterMinutes": {
+    "description": "A choice of the Lock after setting, in minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockDefaultsNotSaved": "Couldn’t save that. Check your connection.",
+  "@lockDefaultsNotSaved": {
+    "description": "Error when a setting of the account can't reach the server."
   },
   "noteBackground": "Background",
   "@noteBackground": {

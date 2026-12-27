@@ -1,0 +1,422 @@
+import 'package:anchor/core/session/active_user_id_provider.dart';
+import 'package:anchor/core/storage/preferences_repository.dart';
+import 'package:anchor/core/theme/app_theme.dart';
+import 'package:anchor/features/locked_notes/lock_preferences.dart';
+import 'package:anchor/features/locked_notes/lock_watcher.dart';
+import 'package:anchor/features/locked_notes/locked_card_cover.dart';
+import 'package:anchor/features/locked_notes/locked_note_gate.dart';
+import 'package:anchor/features/locked_notes/locked_notes.dart';
+import 'package:anchor/features/locked_notes/screen_lock.dart';
+import 'package:anchor/features/locked_notes/unlocked_notes.dart';
+import 'package:anchor/features/notes/data/repository/notes_repository.dart';
+import 'package:anchor/features/notes/domain/note.dart';
+import 'package:anchor/features/notes/presentation/notes_controller.dart';
+import 'package:anchor/features/notes/presentation/widgets/note_card.dart';
+import 'package:anchor/features/tags/data/repository/tags_repository.dart';
+import 'package:anchor/features/tags/domain/tag.dart';
+import 'package:anchor/features/tags/presentation/tags_controller.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockNotes extends Mock implements NotesRepository {}
+
+class _MockTags extends Mock implements TagsRepository {}
+
+class _MockPreferences extends Mock implements PreferencesRepository {}
+
+class _Defaults extends LockDefaults {
+  @override
+  Future<LockOptions> build() async => const LockOptions();
+}
+
+class _NoUser extends ActiveUserId {
+  @override
+  String? build() => null;
+}
+
+class _FakeLock implements ScreenLock {
+  _FakeLock({this.answer = true});
+
+  bool answer;
+  int asked = 0;
+  final List<bool> private = [];
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<bool> confirm(String title) async {
+    asked++;
+    return answer;
+  }
+
+  @override
+  Future<void> setPrivate(bool isPrivate) async => private.add(isPrivate);
+}
+
+const _lockTag = Tag(id: 'h', name: lockTagName);
+const _lockTags = LockTags(lock: {'h'}, showTitle: {'s'}, searchable: {'f'});
+const _secret = Note(
+  id: 'n1',
+  title: 'Birthday surprise',
+  content: 'A trip to Lisbon',
+  tagIds: ['h'],
+);
+const _titled = Note(
+  id: 'n3',
+  title: 'Birthday surprise',
+  content: 'A trip to Lisbon',
+  tagIds: ['h', 's'],
+);
+
+void main() {
+  setUpAll(() => registerFallbackValue(_lockTag));
+
+  group('the lock tags', () {
+    test('are never listed with the other tags', () async {
+      final tags = _MockTags();
+      when(tags.watchTags).thenAnswer(
+        (_) => Stream.value(const [
+          _lockTag,
+          Tag(id: 's', name: showTitleTagName),
+          Tag(id: 't', name: 'trips'),
+        ]),
+      );
+      final container = ProviderContainer(
+        overrides: [tagsRepositoryProvider.overrideWithValue(tags)],
+      );
+      addTearDown(container.dispose);
+      container
+        ..listen(tagsControllerProvider, (_, _) {})
+        ..listen(lockTagsProvider, (_, _) {});
+      final shown = await container.read(tagsControllerProvider.future);
+      expect(shown.map((tag) => tag.name), ['trips']);
+      expect(
+        await container.read(lockTagsProvider.future),
+        const LockTags(lock: {'h'}, showTitle: {'s'}),
+      );
+    });
+
+    test('are made once, and follow the choices', () async {
+      final tags = _MockTags();
+      final notes = _MockNotes();
+      final stored = <Tag>[];
+      final onNotes = <String, Set<String>>{'n1': {}, 'n2': {}};
+      when(tags.getTags).thenAnswer((_) async => [...stored]);
+      when(() => tags.createTag(any())).thenAnswer((call) async {
+        final tag = call.positionalArguments.single as Tag;
+        stored.add(tag);
+        return tag;
+      });
+      when(() => notes.addTags(any(), any())).thenAnswer((call) async {
+        for (final id in call.positionalArguments[0] as List<String>) {
+          onNotes[id]!.addAll(call.positionalArguments[1] as List<String>);
+        }
+      });
+      when(() => notes.removeTags(any(), any())).thenAnswer((call) async {
+        for (final id in call.positionalArguments[0] as List<String>) {
+          onNotes[id]!.removeAll(call.positionalArguments[1] as List<String>);
+        }
+      });
+      final container = ProviderContainer(
+        overrides: [
+          tagsRepositoryProvider.overrideWithValue(tags),
+          notesRepositoryProvider.overrideWithValue(notes),
+        ],
+      );
+      addTearDown(container.dispose);
+      final locked = container.read(lockedNotesProvider);
+      Set<String> namesOn(String noteId) => {
+        for (final tag in stored)
+          if (onNotes[noteId]!.contains(tag.id)) tag.name,
+      };
+
+      await locked.lock(['n1'], const LockOptions(showsTitle: true));
+      await locked.lock(['n2'], const LockOptions());
+      expect(namesOn('n1'), {lockTagName, showTitleTagName});
+      expect(namesOn('n2'), {lockTagName});
+
+      await locked.lock(['n1'], const LockOptions(isSearchable: true));
+      expect(namesOn('n1'), {lockTagName, searchableTagName});
+      expect(stored, hasLength(3));
+
+      await locked.removeLock(['n1']);
+      expect(namesOn('n1'), isEmpty);
+      expect(namesOn('n2'), {lockTagName});
+    });
+  });
+
+  test('widgets leave locked notes out, notifications keep only the reminder '
+      'and a title that may show', () async {
+    final container = ProviderContainer(
+      overrides: [
+        lockTagsProvider.overrideWith((ref) => Stream.value(_lockTags)),
+        allActiveNotesProvider.overrideWith(
+          (ref) => Stream.value(const [
+            _secret,
+            Note(id: 'n2', title: 'Open'),
+            _titled,
+          ]),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+      ..listen(openActiveNotesProvider, (_, _) {})
+      ..listen(discreetActiveNotesProvider, (_, _) {});
+    await container.read(lockTagsProvider.future);
+    await container.read(allActiveNotesProvider.future);
+    await Future<void>.delayed(Duration.zero);
+    final open = container.read(openActiveNotesProvider).value!;
+    expect(open.map((note) => note.id), ['n2']);
+    final discreet = container.read(discreetActiveNotesProvider).value!;
+    expect(discreet.map((note) => note.title), [
+      'Locked note',
+      'Open',
+      'Birthday surprise',
+    ]);
+    expect(discreet.first.content, isNull);
+    expect(discreet.last.content, isNull);
+  });
+
+  group('a card', () {
+    Future<void> pumpCard(
+      WidgetTester tester,
+      NoteCard card, {
+      bool isInFlight = false,
+    }) => tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 160,
+                child: isInFlight ? CardInFlight(child: card) : card,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('draws none of a locked note', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpCard(
+        tester,
+        const NoteCard(note: _secret, tags: [], lock: CardLock.closed),
+      );
+      expect(find.textContaining('Birthday'), findsNothing);
+      expect(find.textContaining('Lisbon'), findsNothing);
+      expect(find.byIcon(LucideIcons.lock), findsOneWidget);
+      expect(find.bySemanticsLabel('Locked note'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('shows only the title when that is chosen', (tester) async {
+      await pumpCard(
+        tester,
+        const NoteCard(note: _titled, tags: [], lock: CardLock.titled),
+      );
+      expect(find.text('Birthday surprise'), findsWidgets);
+      expect(find.textContaining('Lisbon'), findsNothing);
+      expect(find.byIcon(LucideIcons.lock), findsOneWidget);
+    });
+
+    testWidgets('shows an unlocked note, and its padlock locks it', (
+      tester,
+    ) async {
+      var opened = 0;
+      var relocked = 0;
+      await pumpCard(
+        tester,
+        NoteCard(
+          note: _secret,
+          tags: const [],
+          lock: CardLock.open,
+          onTap: () => opened++,
+          onRelock: () => relocked++,
+        ),
+      );
+      expect(find.textContaining('Lisbon'), findsOneWidget);
+      await tester.tap(find.byIcon(LucideIcons.lockOpen));
+      await tester.pumpAndSettle();
+      expect((opened, relocked), (0, 1));
+      await tester.tap(find.text('Birthday surprise'));
+      await tester.pumpAndSettle();
+      expect((opened, relocked), (1, 1));
+    });
+
+    testWidgets('has no padlock to stretch on its way to the page', (
+      tester,
+    ) async {
+      for (final lock in [CardLock.closed, CardLock.open]) {
+        await pumpCard(
+          tester,
+          NoteCard(note: _secret, tags: const [], lock: lock),
+          isInFlight: true,
+        );
+        expect(find.byIcon(LucideIcons.lock), findsNothing);
+        expect(find.byIcon(LucideIcons.lockOpen), findsNothing);
+      }
+    });
+  });
+
+  group('opening a locked note', () {
+    late ProviderContainer container;
+    late DateTime now;
+
+    /// Lets [time] pass on the clock and for timers alike.
+    Future<void> wait(WidgetTester tester, Duration time) async {
+      now = now.add(time);
+      await tester.pump(time);
+      await tester.pump();
+    }
+
+    Future<void> pumpGate(
+      WidgetTester tester,
+      _FakeLock lock, {
+      Note note = _secret,
+    }) async {
+      final preferences = _MockPreferences();
+      when(preferences.getLockAfterMinutes).thenAnswer((_) async => null);
+      now = DateTime(2026, 12, 26, 12);
+      container = ProviderContainer(
+        overrides: [
+          activeUserIdProvider.overrideWith(_NoUser.new),
+          preferencesRepositoryProvider.overrideWithValue(preferences),
+          lockDefaultsProvider.overrideWith(_Defaults.new),
+          screenLockProvider.overrideWithValue(lock),
+          lockTagsProvider.overrideWith((ref) => Stream.value(_lockTags)),
+          noteProvider('n1').overrideWith((ref) => Stream.value(note)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(unlockedNotesProvider.notifier).clock = () => now;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            builder: (context, child) => LockWatcher(child: child!),
+            home: const LockedNoteGate(
+              noteId: 'n1',
+              isMainPage: true,
+              child: Text('the words', textDirection: TextDirection.ltr),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('takes the phone\'s lock', (tester) async {
+      final lock = _FakeLock();
+      await pumpGate(tester, lock);
+      expect(lock.asked, 1);
+      expect(lock.private, [true]);
+      expect(find.text('the words'), findsOneWidget);
+      container.read(unlockedNotesProvider.notifier).relock('n1');
+    });
+
+    testWidgets('shows nothing when that fails, and can be tried again', (
+      tester,
+    ) async {
+      final lock = _FakeLock(answer: false);
+      await pumpGate(tester, lock);
+      expect(find.text('the words', skipOffstage: false), findsNothing);
+      expect(find.text('Locked note'), findsOneWidget);
+
+      lock.answer = true;
+      await tester.tap(find.text('Unlock'));
+      await tester.pumpAndSettle();
+      expect(lock.asked, 2);
+      expect(find.text('the words'), findsOneWidget);
+      container.read(unlockedNotesProvider.notifier).relock('n1');
+    });
+
+    testWidgets('locks after ten minutes without use, and warns before', (
+      tester,
+    ) async {
+      final lock = _FakeLock();
+      await pumpGate(tester, lock);
+      const minutes = Duration(minutes: 9);
+      await wait(tester, minutes);
+      expect(find.text('Stay unlocked'), findsNothing);
+
+      // Any touch starts the ten minutes again.
+      await tester.tap(find.text('the words'));
+      await wait(tester, minutes);
+      expect(find.text('the words'), findsOneWidget);
+
+      await wait(tester, const Duration(seconds: 31));
+      await tester.tap(find.text('Stay unlocked'));
+      await tester.pump();
+      expect(find.text('Stay unlocked'), findsNothing);
+
+      await wait(tester, minutes);
+      await wait(tester, const Duration(seconds: 31));
+      expect(find.text('Stay unlocked'), findsOneWidget);
+      await wait(tester, const Duration(seconds: 30));
+      expect(find.text('Stay unlocked'), findsNothing);
+      expect(find.text('the words'), findsNothing);
+      expect(find.text('Locked note'), findsOneWidget);
+      expect(container.read(unlockedNotesProvider), isEmpty);
+      expect(lock.asked, 1);
+    });
+
+    testWidgets('locks at once when all are locked again', (tester) async {
+      final lock = _FakeLock();
+      await pumpGate(tester, lock);
+      container.read(unlockedNotesProvider.notifier).relockAll();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('the words'), findsNothing);
+      expect(lock.private, [true, false]);
+    });
+
+    testWidgets('locks while it is open once the app was away for ten '
+        'minutes', (tester) async {
+      final lock = _FakeLock();
+      await pumpGate(tester, lock);
+
+      Future<void> goAwayFor(Duration away) async {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        now = now.add(away);
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pump();
+        await tester.pump();
+      }
+
+      await goAwayFor(const Duration(minutes: 9));
+      expect(find.text('the words'), findsOneWidget);
+      await goAwayFor(const Duration(minutes: 10));
+      expect(find.text('the words'), findsNothing);
+      expect(find.text('Locked note'), findsOneWidget);
+      expect(lock.asked, 1);
+    });
+
+    testWidgets('any other note just opens', (tester) async {
+      final lock = _FakeLock();
+      await pumpGate(tester, lock, note: const Note(id: 'n1', title: 'Open'));
+      expect(lock.asked, 0);
+      expect(find.text('the words'), findsOneWidget);
+    });
+  });
+}

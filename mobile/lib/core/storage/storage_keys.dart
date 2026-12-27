@@ -9,6 +9,9 @@ class StorageKeys {
   static const userData = 'user_data';
   static const themeMode = 'theme_mode';
   static const materialYou = 'material_you';
+  static const lockAfterMinutes = 'locks_lock_after_minutes';
+  static const lockShowsTitle = 'locks_show_title';
+  static const lockIsSearchable = 'locks_searchable';
   static const displayDensity = 'display_density';
   static const sortChecklistItems = 'editor_sort_checklist_items';
   static const foldedChecklistNotes = 'editor_folded_checklist_notes';

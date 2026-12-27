@@ -10,7 +10,7 @@ import '../../../core/logging/log_tags.dart';
 import '../../../core/session/active_user_id_provider.dart';
 import '../../../l10n/l10n.dart';
 import '../../auth/presentation/auth_controller.dart';
-import '../../hidden_notes/hidden_notes.dart';
+import '../../locked_notes/locked_notes.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/domain/note_blocks.dart';
 import '../domain/reminder_schedule.dart';

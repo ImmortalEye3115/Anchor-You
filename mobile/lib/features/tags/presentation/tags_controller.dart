@@ -1,7 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/ids.dart';
-import '../../hidden_notes/hidden_notes.dart';
+import '../../locked_notes/locked_notes.dart';
 import '../../notes/presentation/notes_controller.dart';
 import '../data/repository/tags_repository.dart';
 import '../domain/tag.dart';
@@ -15,7 +15,7 @@ class TagsController extends _$TagsController {
     return ref
         .watch(tagsRepositoryProvider)
         .watchTags()
-        .map((tags) => [...tags.where((tag) => !isHiddenTag(tag))]);
+        .map((tags) => [...tags.where((tag) => !isLockTag(tag))]);
   }
 
   /// Throws [TagNameTakenException] when another tag has the name.

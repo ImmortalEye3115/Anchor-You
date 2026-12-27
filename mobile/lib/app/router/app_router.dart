@@ -10,7 +10,7 @@ import '../../features/auth/presentation/delete_account_screen.dart';
 import '../../features/auth/presentation/edit_profile_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
-import '../../features/hidden_notes/hidden_note_gate.dart';
+import '../../features/locked_notes/locked_note_gate.dart';
 import '../../features/notes/domain/note.dart';
 import '../../features/notes/presentation/note_edit_screen.dart';
 import '../../features/notes/presentation/note_folder.dart';
@@ -104,7 +104,7 @@ GoRouter goRouter(Ref ref) {
                 key: ValueKey('note/$id'),
                 noteId: id,
                 backgroundId: note?.background,
-                child: HiddenNoteGate(
+                child: LockedNoteGate(
                   noteId: id,
                   note: note,
                   isMainPage: true,
@@ -115,7 +115,7 @@ GoRouter goRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: _historyPath,
-                builder: (context, state) => HiddenNoteGate(
+                builder: (context, state) => LockedNoteGate(
                   noteId: state.pathParameters['id']!,
                   child: NoteHistoryScreen(
                     noteId: state.pathParameters['id']!,
@@ -124,7 +124,7 @@ GoRouter goRouter(Ref ref) {
                 routes: [
                   GoRoute(
                     path: _revisionPath,
-                    builder: (context, state) => HiddenNoteGate(
+                    builder: (context, state) => LockedNoteGate(
                       noteId: state.pathParameters['id']!,
                       child: NoteRevisionScreen(
                         noteId: state.pathParameters['id']!,
@@ -191,7 +191,7 @@ GoRouter goRouter(Ref ref) {
           final id = state.pathParameters['id']!;
           return MaterialPage(
             key: ValueKey('widget-note/$id'),
-            child: HiddenNoteGate(
+            child: LockedNoteGate(
               noteId: id,
               isMainPage: true,
               child: NoteEditScreen(noteId: id),

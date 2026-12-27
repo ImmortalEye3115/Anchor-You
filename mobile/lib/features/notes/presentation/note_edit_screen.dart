@@ -18,7 +18,10 @@ import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/bottom_bar_frame.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../l10n/l10n.dart';
-import '../../hidden_notes/hidden_notes.dart';
+import '../../locked_notes/lock_options_sheet.dart';
+import '../../locked_notes/lock_preferences.dart';
+import '../../locked_notes/locked_notes.dart';
+import '../../locked_notes/unlocked_notes.dart';
 import '../../reminders/presentation/reminder_permission_prompt.dart';
 import '../../reminders/presentation/reminder_sheet.dart';
 import '../../settings/presentation/editor_preferences_controller.dart';
@@ -133,6 +136,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     _titleFocus.addListener(_focusChanged);
     _editorFocus.addListener(_focusChanged);
     _markdownFocus.addListener(_focusChanged);
+    _draft.title.addListener(_used);
     if (_openedAsNew) _draft.title.addListener(_updateEmptyNoteActions);
   }
 
@@ -156,6 +160,14 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
 
   void _updateEmptyNoteActions() => _showsEmptyNoteActions.value =
       _openedAsNew && _isBodyBlank && _draft.title.text.trim().isEmpty;
+
+  /// Typing on the phone's keyboard is no touch that the app sees.
+  void _used() => ref.read(unlockedNotesProvider.notifier).used();
+
+  void _contentChanged() {
+    _used();
+    _draft.contentChanged();
+  }
 
   void _bodyBlankChanged(bool isBlank) {
     _isBodyBlank = isBlank;
@@ -240,7 +252,9 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     WidgetsBinding.instance.removeObserver(this);
     _routeAnimation?.removeStatusListener(_routeChanged);
     _draft.removeListener(_draftChanged);
-    _draft.title.removeListener(_updateEmptyNoteActions);
+    _draft.title
+      ..removeListener(_used)
+      ..removeListener(_updateEmptyNoteActions);
     _draft.dispose();
     _showsEmptyNoteActions.dispose();
     _editorOverlay.removeListener(_editorOverlayChanged);
@@ -293,7 +307,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
 
   void _markdownChanged(String text) {
     _bodyBlankChanged(text.trim().isEmpty);
-    _draft.contentChanged();
+    _contentChanged();
   }
 
   void _showBackground() {
@@ -350,14 +364,13 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     if (note == null) {
       return;
     }
-    final isHidden = note.isHiddenBy(
-      ref.read(hiddenTagIdsProvider).value ?? const {},
-    );
+    final lockTags = ref.read(lockTagsProvider).value ?? const LockTags();
+    final isLocked = note.isLockedBy(lockTags);
     final checklist = _isReadOnly ? null : _editor?.checklistCount;
     final action = await showNoteMoreSheet(
       context,
       isPinned: note.isPinned,
-      isHidden: isHidden,
+      isLocked: isLocked,
       isOwner: note.isOwner,
       isArchived: note.isArchived,
       canSeeHistory: !_draft.isViewOnly,
@@ -372,10 +385,22 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
       case NoteAction.pin:
         Haptics.selection();
         await actions.pin([note]);
-      case NoteAction.hide when isHidden:
-        await actions.hide([note], isUnlocked: true);
-      case NoteAction.hide:
-        await _hide(note);
+      case NoteAction.lock when isLocked:
+        await actions.removeLock([note], isUnlocked: true);
+      case NoteAction.lock:
+        await _lock(note);
+      case NoteAction.lockOptions when isLocked:
+        await showLockOptionsSheet(
+          context,
+          options: note.lockOptionsBy(lockTags),
+          onChanged: (options) =>
+              ref.read(lockedNotesProvider).lock([note.id], options),
+        );
+      case NoteAction.lockOptions:
+        final defaults = await ref.read(lockDefaultsProvider.future);
+        if (!mounted) return;
+        final options = await showLockOptionsSheet(context, options: defaults);
+        if (options != null && mounted) await _lock(note, options);
       case NoteAction.share:
         await showShareSheet(context, noteId: note.id);
       case NoteAction.history:
@@ -403,18 +428,26 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     }
   }
 
-  /// Hiding closes the note, so what was just hidden isn't left on screen.
-  Future<void> _hide(Note note) => NoteActions(context, ref).hide(
-    [note],
-    beforeChange: () {
-      _draft.flushOnLeave();
-      // Else the page would ask for the lock while it closes.
-      final unlocked = ref.read(unlockedNotesProvider.notifier)
-        ..unlock(note.id);
-      Timer(const Duration(seconds: 1), () => unlocked.lock(note.id));
-    },
-    afterChange: _leave,
-  );
+  /// Locking closes the note, so what was just locked isn't left on screen.
+  Future<void> _lock(Note note, [LockOptions? options]) =>
+      NoteActions(context, ref).lock(
+        [note],
+        options: options,
+        beforeChange: () => _closeLocked(note.id),
+        afterChange: _leave,
+      );
+
+  void _relock(String noteId) {
+    _closeLocked(noteId);
+    ref.read(unlockedNotesProvider.notifier).relock(noteId);
+    _leave();
+  }
+
+  void _closeLocked(String noteId) {
+    _draft.flushOnLeave();
+    // Else the page would ask for the lock while it closes.
+    ref.read(closingNotesProvider.notifier).add(noteId);
+  }
 
   void _offerUndo(UndoableEdit? edit, String Function(int count) message) {
     final noteId = _draft.noteId;
@@ -645,6 +678,13 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
       onBackground: _showBackground,
       onReminder: _showReminder,
       onMore: isNew ? null : _showMore,
+      onRelock:
+          note != null &&
+              note.isLockedBy(
+                ref.watch(lockTagsProvider).value ?? const LockTags(),
+              )
+          ? () => _relock(note.id)
+          : null,
       isMarkdown: _markdown != null,
       onMarkdown: _draft.isLoaded ? _toggleMarkdown : null,
     );
@@ -842,7 +882,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
                               .setFolded(note.id, isFolded: isFolded),
                     visibleArea: _visibleArea,
                     hasSlashHint: _openedAsNew,
-                    onChanged: _draft.contentChanged,
+                    onChanged: _contentChanged,
                     onSelectionChanged: _editorOverlay.selectionMoved,
                     onBlankChanged: _bodyBlankChanged,
                     onBackspaceAtStart: _isReadOnly ? null : _joinTitle,

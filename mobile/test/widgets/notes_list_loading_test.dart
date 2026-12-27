@@ -3,7 +3,7 @@ import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/auth/domain/user.dart';
 import 'package:anchor/features/auth/presentation/auth_controller.dart';
-import 'package:anchor/features/hidden_notes/hidden_notes.dart';
+import 'package:anchor/features/locked_notes/locked_notes.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/presentation/notes_controller.dart';
 import 'package:anchor/features/notes/presentation/notes_list_screen.dart';
@@ -37,8 +37,8 @@ void main() {
           notesProvider.overrideWith((ref) => Stream.value(const <Note>[])),
           archivedNotesProvider.overrideWith((ref) => Stream.value([])),
           trashedNotesProvider.overrideWith((ref) => Stream.value([])),
-          hiddenTagIdsProvider.overrideWith(
-            (ref) => Stream.value(const <String>{}),
+          lockTagsProvider.overrideWith(
+            (ref) => Stream.value(const LockTags()),
           ),
           allActiveNotesProvider.overrideWith((ref) => Stream.value([])),
           tagsControllerProvider.overrideWith(_Tags.new),

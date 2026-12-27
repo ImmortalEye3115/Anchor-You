@@ -4,7 +4,7 @@ import 'package:anchor/app/app_bootstrap.dart';
 import 'package:anchor/core/session/active_user_id_provider.dart';
 import 'package:anchor/features/auth/domain/user.dart';
 import 'package:anchor/features/auth/presentation/auth_controller.dart';
-import 'package:anchor/features/hidden_notes/hidden_notes.dart';
+import 'package:anchor/features/locked_notes/locked_notes.dart';
 import 'package:anchor/features/notes/data/repository/notes_repository.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/reminders/data/notification_gateway.dart';
@@ -541,8 +541,8 @@ void main() {
         overrides: [
           appBootstrapProvider.overrideWithValue(AppBootstrap(userId: userId)),
           notificationGatewayProvider.overrideWithValue(gateway),
-          hiddenTagIdsProvider.overrideWith(
-            (ref) => Stream.value(const <String>{}),
+          lockTagsProvider.overrideWith(
+            (ref) => Stream.value(const LockTags()),
           ),
           notesRepositoryProvider.overrideWithValue(StubNotesRepository(notes)),
           authControllerProvider.overrideWith(StubAuthController.new),

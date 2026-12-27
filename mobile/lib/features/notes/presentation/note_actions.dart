@@ -8,9 +8,11 @@ import '../../../core/widgets/anchor_dialog.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/choice_sheet.dart';
 import '../../../l10n/l10n.dart';
-import '../../hidden_notes/hidden_notes.dart';
-import '../../hidden_notes/screen_lock.dart';
-import '../../hidden_notes/unlock_note.dart';
+import '../../locked_notes/lock_preferences.dart';
+import '../../locked_notes/locked_notes.dart';
+import '../../locked_notes/screen_lock.dart';
+import '../../locked_notes/unlock_note.dart';
+import '../../locked_notes/unlocked_notes.dart';
 import '../../tags/presentation/widgets/tag_sheets.dart';
 import '../data/repository/notes_repository.dart';
 import '../domain/note.dart';
@@ -20,7 +22,8 @@ import 'notes_controller.dart';
 enum NoteAction {
   tag,
   pin,
-  hide,
+  lock,
+  lockOptions,
   share,
   history,
   uncheckAll,
@@ -37,7 +40,7 @@ enum NoteAction {
   ({IconData icon, String label}) iconAndLabelFor(
     List<Note> notes,
     AppLocalizations l10n, {
-    bool areHidden = false,
+    bool areLocked = false,
   }) => switch (this) {
     NoteAction.tag => (icon: LucideIcons.tag, label: l10n.actionTag),
     NoteAction.pin when notes.isNotEmpty && notes.every((n) => n.isPinned) => (
@@ -45,11 +48,12 @@ enum NoteAction {
       label: l10n.actionUnpin,
     ),
     NoteAction.pin => (icon: LucideIcons.pin, label: l10n.actionPin),
-    NoteAction.hide when areHidden => (
-      icon: LucideIcons.eye,
-      label: l10n.actionUnhide,
+    NoteAction.lock when areLocked => (
+      icon: LucideIcons.lockOpen,
+      label: l10n.actionRemoveLock,
     ),
-    NoteAction.hide => (icon: LucideIcons.eyeOff, label: l10n.actionHide),
+    NoteAction.lock => (icon: LucideIcons.lock, label: l10n.actionLock),
+    NoteAction.lockOptions => (icon: LucideIcons.lock, label: l10n.lockOptions),
     NoteAction.share => (icon: LucideIcons.userPlus, label: l10n.actionShare),
     NoteAction.history => (
       icon: LucideIcons.history,
@@ -96,7 +100,7 @@ class NoteActions {
 
   NotesRepository get _repo => ref.read(notesRepositoryProvider);
 
-  /// Share, history and the checklist actions do nothing here; an open note
+  /// Lock options, share, history and the checklist actions do nothing here; an open note
   /// handles them itself.
   Future<void> run(
     NoteAction action,
@@ -109,8 +113,10 @@ class NoteActions {
       case NoteAction.pin:
         await beforeChange?.call();
         await pin(notes);
-      case NoteAction.hide:
-        await hide(notes, beforeChange: beforeChange);
+      case NoteAction.lock when areLocked(notes):
+        await removeLock(notes, beforeChange: beforeChange);
+      case NoteAction.lock:
+        await lock(notes, beforeChange: beforeChange);
       case NoteAction.archive:
         await archive(notes, beforeChange: beforeChange);
       case NoteAction.unarchive:
@@ -123,7 +129,8 @@ class NoteActions {
         await restore(notes);
       case NoteAction.deleteForever:
         await deleteForever(notes, beforeChange: beforeChange);
-      case NoteAction.share ||
+      case NoteAction.lockOptions ||
+          NoteAction.share ||
           NoteAction.history ||
           NoteAction.uncheckAll ||
           NoteAction.deleteChecked:
@@ -159,45 +166,89 @@ class NoteActions {
     );
   }
 
-  /// Shows the notes again when every one is hidden already, which takes the
-  /// phone's lock unless they are [isUnlocked].
-  Future<void> hide(
+  LockTags get _lockTags =>
+      ref.read(lockTagsProvider).value ?? const LockTags();
+
+  bool areLocked(List<Note> notes) {
+    final tags = _lockTags;
+    return notes.isNotEmpty && notes.every((n) => n.isLockedBy(tags));
+  }
+
+  /// Locks the notes that aren't yet, with the person's usual choices unless
+  /// there are [options].
+  Future<void> lock(
     List<Note> notes, {
-    bool isUnlocked = false,
+    LockOptions? options,
     FutureOr<void> Function()? beforeChange,
     VoidCallback? afterChange,
   }) async {
     if (notes.isEmpty) return;
     final l10n = context.l10n;
-    final hiddenTagIds = ref.read(hiddenTagIdsProvider).value ?? const {};
-    final isHiding = !notes.every((n) => n.isHiddenBy(hiddenTagIds));
-    if (isHiding) {
-      final canUnlock = await ref.read(screenLockProvider).isAvailable();
-      if (!context.mounted) return;
-      if (!canUnlock) {
-        return AppSnackbar.show(
-          context,
-          l10n.hiddenNeedsScreenLock,
-          kind: SnackbarKind.error,
-        );
-      }
-    } else if (!isUnlocked) {
-      if (!await confirmScreenLock(context, ref) || !context.mounted) return;
+    final tags = _lockTags;
+    final canUnlock = await ref.read(screenLockProvider).isAvailable();
+    if (!context.mounted) return;
+    if (!canUnlock) {
+      return AppSnackbar.show(
+        context,
+        l10n.lockNeedsScreenLock,
+        kind: SnackbarKind.error,
+      );
     }
-    final hidden = ref.read(hiddenNotesProvider);
+    final chosen = options ?? await ref.read(lockDefaultsProvider.future);
+    if (!context.mounted) return;
+    final locked = ref.read(lockedNotesProvider);
     final ids = [
       for (final n in notes)
-        if (!isHiding || !n.isHiddenBy(hiddenTagIds)) n.id,
+        if (!n.isLockedBy(tags)) n.id,
     ];
     await beforeChange?.call();
-    await hidden.setHidden(ids, isHiding);
+    await locked.lock(ids, chosen);
     if (!context.mounted) return;
     afterChange?.call();
     AppSnackbar.show(
       context,
-      isHiding ? l10n.hiddenDone : l10n.hiddenUndone,
+      l10n.lockDone(ids.length),
       actionLabel: l10n.commonUndo,
-      onAction: () => hidden.setHidden(ids, !isHiding),
+      onAction: () => locked.removeLock(ids),
+    );
+  }
+
+  /// Takes the phone's lock unless the notes are [isUnlocked] already.
+  Future<void> removeLock(
+    List<Note> notes, {
+    bool isUnlocked = false,
+    FutureOr<void> Function()? beforeChange,
+  }) async {
+    if (notes.isEmpty) return;
+    final l10n = context.l10n;
+    final tags = _lockTags;
+    if (!isUnlocked) {
+      final isConfirmed = await confirmScreenLock(
+        context,
+        ref,
+        title: l10n.actionRemoveLock,
+      );
+      if (!isConfirmed || !context.mounted) return;
+    }
+    final locked = ref.read(lockedNotesProvider);
+    final unlocked = ref.read(unlockedNotesProvider.notifier);
+    final before = <LockOptions, List<String>>{};
+    for (final note in notes) {
+      before.putIfAbsent(note.lockOptionsBy(tags), () => []).add(note.id);
+    }
+    await beforeChange?.call();
+    await locked.removeLock(_idsOf(notes));
+    _idsOf(notes).forEach(unlocked.relock);
+    if (!context.mounted) return;
+    AppSnackbar.show(
+      context,
+      l10n.lockRemoved(notes.length),
+      actionLabel: l10n.commonUndo,
+      onAction: () async {
+        for (final MapEntry(key: options, value: ids) in before.entries) {
+          await locked.lock(ids, options);
+        }
+      },
     );
   }
 

@@ -3,18 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/app_snackbar.dart';
 import '../../l10n/l10n.dart';
-import 'hidden_notes.dart';
 import 'screen_lock.dart';
+import 'unlocked_notes.dart';
 
 /// Asks for the phone's lock, and says so when there is none to ask for.
-Future<bool> confirmScreenLock(BuildContext context, WidgetRef ref) async {
+Future<bool> confirmScreenLock(
+  BuildContext context,
+  WidgetRef ref, {
+  String? title,
+}) async {
   final lock = ref.read(screenLockProvider);
   final l10n = context.l10n;
-  if (await lock.isAvailable()) return lock.confirm(l10n.hiddenConfirm);
+  if (await lock.isAvailable()) return lock.confirm(title ?? l10n.lockConfirm);
   if (context.mounted) {
     AppSnackbar.show(
       context,
-      l10n.hiddenNeedsScreenLock,
+      l10n.lockNeedsScreenLock,
       kind: SnackbarKind.error,
     );
   }
