@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_typography.dart';
 import '../theme/context_extensions.dart';
+import '../theme/tokens/anchor_tokens.dart';
 
 enum EmptyStateKind { notes, search, archive, trash, history, loadFailed }
 
