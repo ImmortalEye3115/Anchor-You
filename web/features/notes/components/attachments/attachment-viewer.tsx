@@ -11,12 +11,14 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { toastHostRef } from "@/components/ui/toast";
+import { downloadUrl } from "@/lib/download";
 import { useAttachmentBlob } from "../../hooks/use-attachment-blob";
 import type { NoteAttachment } from "../../types";
+import { AudioStage, type AudioStageHandle, SKIP_SECONDS } from "./audio-stage";
 
 export function Viewer({
   noteId,
-  pictures,
+  files,
   id,
   onShow,
   canDelete,
@@ -24,65 +26,79 @@ export function Viewer({
   onReturnFocus,
 }: {
   noteId: string;
-  pictures: NoteAttachment[];
+  files: NoteAttachment[];
   id: string | null;
   onShow: (id: string | null) => void;
   canDelete: (a: NoteAttachment) => boolean;
   onDelete: (a: NoteAttachment) => void;
   /** True when it put focus back in the strip. */
-  onReturnFocus: (pictureId: string) => boolean;
+  onReturnFocus: (fileId: string) => boolean;
 }) {
-  // The last picture stays while the viewer fades out.
+  // The last file stays while the viewer fades out.
   const [last, setLast] = React.useState(id);
   if (id && id !== last) setLast(id);
-  const index = pictures.findIndex((x) => x.id === (id ?? last));
-  const picture = pictures[index];
-  const { blobUrl, error, retry } = useAttachmentBlob(
+  const file = files.find((x) => x.id === (id ?? last));
+  const index = file ? files.indexOf(file) : -1;
+  const isAudio = file?.type === "audio";
+  const player = React.useRef<AudioStageHandle>(null);
+  const { blob, blobUrl, error, retry } = useAttachmentBlob(
     noteId,
-    picture?.id ?? "",
+    file?.id ?? "",
   );
   const swipe = React.useRef<{ x: number; y: number } | null>(null);
 
   const go = (step: number) => {
-    if (pictures.length < 2) return;
-    const next = pictures[(index + step + pictures.length) % pictures.length];
+    if (files.length < 2) return;
+    const next = files[(index + step + files.length) % files.length];
     onShow(next.id);
   };
 
   const download = () => {
-    if (!blobUrl || !picture) return;
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = picture.originalFilename;
-    link.click();
+    if (blobUrl && file) downloadUrl(blobUrl, file.originalFilename);
   };
 
   return (
     <DialogPrimitive.Root
-      open={!!id && !!picture}
+      open={!!id && !!file}
       onOpenChange={(open) => !open && onShow(null)}
     >
       <DialogPrimitive.Portal>
-        {picture && (
+        {file && (
           <DialogPrimitive.Content
             ref={toastHostRef}
             className="viewer"
             aria-describedby={undefined}
             onCloseAutoFocus={(e) => {
-              if (onReturnFocus(picture.id)) e.preventDefault();
+              if (onReturnFocus(file.id)) e.preventDefault();
+            }}
+            onClick={(e) => {
+              const isOnSomething = (e.target as Element).closest(
+                "button, img, .vw-name, .vw-fail, .vw-wait, .vw-audio",
+              );
+              if (!isOnSomething) onShow(null);
             }}
             onKeyDown={(e) => {
+              const isOnButton = (e.target as Element).closest(
+                "button:not(.vw-nav)",
+              );
               if (e.key === "ArrowLeft") go(-1);
               else if (e.key === "ArrowRight") go(1);
+              else if (!isAudio) return;
+              else if (e.key === "ArrowUp") player.current?.skip(SKIP_SECONDS);
+              else if (e.key === "ArrowDown")
+                player.current?.skip(-SKIP_SECONDS);
+              else if (e.key === " " && !isOnButton) player.current?.toggle();
+              else return;
+              e.preventDefault();
             }}
           >
             <div className="vw-top">
               <div>
                 <DialogPrimitive.Title className="vw-name">
-                  {picture.originalFilename}
+                  {file.originalFilename}
                 </DialogPrimitive.Title>
                 <div className="vw-count">
-                  {index + 1} of {pictures.length}
+                  {index + 1} of {files.length}
                 </div>
               </div>
               <div className="vw-actions">
@@ -95,11 +111,11 @@ export function Viewer({
                   <Download aria-hidden />
                   <span className="vw-lbl">Download</span>
                 </button>
-                {canDelete(picture) && (
+                {canDelete(file) && (
                   <button
                     type="button"
                     aria-label="Delete"
-                    onClick={() => onDelete(picture)}
+                    onClick={() => onDelete(file)}
                   >
                     <Trash2 aria-hidden />
                     <span className="vw-lbl">Delete</span>
@@ -131,8 +147,8 @@ export function Viewer({
               <button
                 type="button"
                 className="vw-nav"
-                aria-label="Previous picture"
-                disabled={pictures.length < 2}
+                aria-label="Previous"
+                disabled={files.length < 2}
                 onClick={() => go(-1)}
               >
                 <ChevronLeft aria-hidden />
@@ -141,16 +157,26 @@ export function Viewer({
                 {error ? (
                   <div className="vw-fail">
                     <CircleAlert aria-hidden />
-                    Couldn’t load the picture
+                    {isAudio
+                      ? "Couldn’t load the recording"
+                      : "Couldn’t load the picture"}
                     <button type="button" onClick={retry}>
                       Try again
                     </button>
                   </div>
+                ) : blob && blobUrl && isAudio ? (
+                  <AudioStage
+                    key={file.id}
+                    ref={player}
+                    name={file.originalFilename}
+                    blob={blob}
+                    blobUrl={blobUrl}
+                  />
                 ) : blobUrl ? (
                   <img
-                    key={picture.id}
+                    key={file.id}
                     src={blobUrl}
-                    alt={picture.originalFilename}
+                    alt={file.originalFilename}
                   />
                 ) : (
                   <div className="vw-wait" />
@@ -159,16 +185,12 @@ export function Viewer({
               <button
                 type="button"
                 className="vw-nav"
-                aria-label="Next picture"
-                disabled={pictures.length < 2}
+                aria-label="Next"
+                disabled={files.length < 2}
                 onClick={() => go(1)}
               >
                 <ChevronRight aria-hidden />
               </button>
-            </div>
-            <div className="vw-hint">
-              <span className="dk">← → to move · Esc to close</span>
-              <span className="ph">Swipe to move</span>
             </div>
           </DialogPrimitive.Content>
         )}

@@ -138,14 +138,10 @@ export function NoteOutline({
       heading.getBoundingClientRect().top -
       scroller.getBoundingClientRect().top +
       scroller.scrollTop;
-    // The header hides while scrolling down and comes back on the way up.
     const toolbarHeight =
       article.querySelector<HTMLElement>(".tb")?.offsetHeight ?? 0;
-    const below = (isHeadHidden: boolean) =>
-      at - toolbarTop(article, isHeadHidden) - toolbarHeight - HEADING_GAP;
-    const goingDown = below(true) >= scroller.scrollTop;
     const top = Math.min(
-      Math.max(0, below(goingDown)),
+      Math.max(0, at - toolbarTop(article) - toolbarHeight - HEADING_GAP),
       scroller.scrollHeight - scroller.clientHeight,
     );
     const tintOnce = () => {

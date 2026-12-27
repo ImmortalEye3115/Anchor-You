@@ -256,6 +256,15 @@
   text-overflow: ellipsis;
   padding-right: 18px;
 }
+.att-audio:has(> .t-max) .aa-name {
+  padding-right: 46px;
+}
+.t-max {
+  right: 33px;
+}
+.att-audio > .t-max:last-child {
+  right: 5px;
+}
 .att-audio .a-time {
   font-family: var(--font-mono);
   font-size: var(--text-caption);
@@ -514,7 +523,7 @@
   align-items: center;
   justify-content: center;
   gap: --spacing(3);
-  padding: --spacing(2) --spacing(4);
+  padding: --spacing(2) --spacing(4) --spacing(6);
   min-height: 0;
   touch-action: pan-y;
 }
@@ -571,6 +580,57 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+.vw-audio {
+  --bright: color-mix(in srgb, var(--accent-strong) 75%, white);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(6);
+  width: min(100% - --spacing(10), 960px);
+  user-select: none;
+}
+.va-wave {
+  height: min(40vh, 300px);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  touch-action: none;
+}
+.va-wave canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* What was played, and what is left. */
+  color: var(--bright);
+  border: 0 solid var(--color-media-control-hover);
+}
+.va-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-media-muted);
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+}
+.va-controls span {
+  min-width: 4em;
+}
+.va-controls span:last-child {
+  text-align: right;
+}
+.va-controls button {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-media-text);
+  color: #16181d;
+  cursor: pointer;
+}
+.va-controls svg {
+  width: 24px;
+  height: 24px;
+}
 .vw-nav {
   flex: none;
   width: 40px;
@@ -595,28 +655,13 @@
   width: 20px;
   height: 20px;
 }
-.vw-hint {
-  font-size: var(--text-footnote);
-  color: var(--color-media-faint);
-  text-align: center;
-  padding: --spacing(2.5) 0 --spacing(4);
-}
-.vw-hint .ph {
-  display: none;
-}
 @media (width < 768px) {
-  .vw-hint .ph {
-    display: inline;
-  }
-  .vw-hint .dk,
-  .vw-nav {
-    display: none;
-  }
   .vw-stage {
-    padding: --spacing(2) 0;
+    gap: --spacing(2);
+    padding-inline: --spacing(2);
   }
-  .vw-img img {
-    border-radius: 0;
+  .vw-audio {
+    width: 100%;
   }
   .vw-lbl {
     display: none;
@@ -750,10 +795,16 @@
   pointer-events: none;
   transition: opacity var(--duration-hover);
 }
-/* It is wider than a small picture on a phone. */
+/* It can be wider than the picture. */
 .im-picture[data-size="small"] .im-bar {
   right: auto;
   left: --spacing(2);
+}
+@media (width < 768px) {
+  .im-picture .im-bar {
+    right: auto;
+    left: --spacing(1);
+  }
 }
 .ql-media[data-selected] .im-bar,
 .im-bar:focus-within {
@@ -785,7 +836,7 @@
 @media (pointer: coarse) {
   .im-bar button,
   .im-gone button {
-    min-width: 36px;
+    min-width: 34px;
     height: 36px;
   }
 }
@@ -829,12 +880,19 @@
   pointer-events: none;
 }
 
+.ql-media[data-moving] {
+  opacity: 0.35;
+}
+
 /* Markdown mode */
+.md-wrap {
+  position: relative;
+  margin-top: --spacing(3);
+}
 .md-field {
   display: block;
   width: 100%;
   min-height: 12em;
-  margin-top: --spacing(3);
   padding: --spacing(1) 0 0;
   border: 0;
   outline: none;
@@ -853,92 +911,132 @@
   opacity: 1;
 }
 
-/* The files beside the text, once the strip has scrolled away. The text is
-   700px wide at most, and the outline sits at the edge of the note. */
-.media-rail {
+/* The strip again, in a panel that slides out at the right of the note */
+.mp-tab {
   position: absolute;
-  top: 50%;
-  left: calc(50% + 350px + --spacing(2));
-  z-index: 5;
+  top: 72px;
+  right: --spacing(3);
+  z-index: 8;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: --spacing(2) --spacing(1.5);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--popover) 90%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
+  color: var(--note-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    opacity var(--duration-fade) var(--ease-standard),
+    color var(--duration-hover);
+}
+.mp-tab:hover {
+  color: var(--foreground);
+}
+.mp-tab[inert] {
+  opacity: 0;
+}
+.mp-tab svg {
+  width: 18px;
+  height: 18px;
+}
+.media-panel {
+  position: absolute;
+  top: 64px;
+  right: --spacing(3);
+  bottom: --spacing(3);
+  z-index: 9;
   display: flex;
   flex-direction: column;
-  gap: --spacing(1.5);
-  max-height: calc(100% - --spacing(40));
-  padding: --spacing(1);
+  width: 216px;
+  border-radius: var(--radius-xl);
+  background: var(--popover);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent),
+    var(--sh-menu);
+  visibility: hidden;
+  transform: translateX(calc(100% + --spacing(6)));
+  transition:
+    transform var(--duration-header) var(--ease-standard),
+    visibility 0s var(--duration-header);
+}
+.media-panel[data-open] {
+  visibility: visible;
+  transform: none;
+  transition: transform var(--duration-header) var(--ease-standard);
+}
+.mp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: --spacing(2) --spacing(2) --spacing(1) --spacing(3.5);
+  color: var(--note-muted);
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.mp-head button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.mp-head button:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+.mp-head svg {
+  width: 18px;
+  height: 18px;
+}
+.mp-files {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, 92px);
+  gap: --spacing(2);
+  align-content: start;
+  justify-content: center;
+  min-height: 0;
+  padding: 3px 0 --spacing(3);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--popover) 94%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-50%);
-  transition:
-    opacity var(--duration-fade) var(--ease-standard),
-    visibility 0s var(--duration-fade);
 }
-.media-rail[data-shown] {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity var(--duration-fade) var(--ease-standard);
+.mp-files .att-tile,
+.mp-files .att-audio {
+  touch-action: pan-y;
 }
-@container (width < 860px) {
-  .media-rail {
-    display: none;
-  }
+.mp-files .att-audio {
+  grid-column: 1 / -1;
+  width: auto;
 }
-@container (width < 930px) {
-  .outline ~ .media-rail,
-  .media-rail:has(~ .outline) {
-    display: none;
-  }
-}
-@media (hover: none) {
-  .media-rail {
-    display: none;
-  }
-}
-.mr-file {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--note-surface);
-  color: var(--note-muted);
-  cursor: grab;
-  transition: opacity var(--duration-hover);
-}
-.mr-file:hover {
-  box-shadow: 0 0 0 2px var(--accent-strong);
-}
-.mr-file[data-moving] {
+.mp-files [data-moving] {
   opacity: 0.35;
 }
-.mr-file img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+/* Where the panel covers the text, it gets out of the way of a drag. */
+@container (width < 1240px) {
+  .media-panel[data-dragging] {
+    transform: translateX(calc(100% + --spacing(6)));
+  }
 }
-.mr-audio {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 2px;
-  padding: 0 --spacing(1);
+@container (width < 760px) {
+  .mp-tab {
+    right: 0;
+    padding-inline: 3px;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  }
 }
-.mr-audio svg {
-  width: 16px;
-  height: 16px;
-}
-.mr-audio span {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@media (width < 768px) {
+  .media-panel {
+    bottom: calc(--spacing(18) + var(--keyboard, 0px));
+  }
 }

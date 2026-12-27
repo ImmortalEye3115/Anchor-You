@@ -1,7 +1,12 @@
 import { HIGHLIGHTS } from "@/lib/design/tokens";
 import { LINK_PROTOCOLS } from "./link-utils";
-import { mediaOfNode, type NoteMedia } from "./note-media";
-import { deleteWholeLines, isWholeLines, type QuillInstance } from "./quill";
+import { mediaOfNode, type NoteMedia, textOfMedia } from "./note-media";
+import {
+  deleteWholeLines,
+  isWholeLines,
+  type QuillDelta,
+  type QuillInstance,
+} from "./quill";
 import { MAX_LIST_INDENT } from "./quill-lines";
 
 type QuillStatic = {
@@ -126,7 +131,11 @@ export function registerNoteFormats(Quill: QuillStatic) {
       const { html, text } = super.onCopy(range, isCut);
       // Quill writes every space as &nbsp;, which other apps won't wrap at.
       const spaced = html.replace(/(?<=[^\s>;])&nbsp;(?=[^\s<&])/g, " ");
-      return { html: `${COPY_MARK}${spaced}`, text };
+      const { ops } = this.quill.getContents(range.index, range.length);
+      return {
+        html: `${COPY_MARK}${spaced}`,
+        text: textOfMedia(ops) ?? text,
+      };
     }
 
     normalizeHTML(doc: Document) {
@@ -356,6 +365,7 @@ type DeltaInstance = {
 };
 type DeltaStatic = new () => DeltaInstance;
 type ClipboardQuill = {
+  getContents: (index: number, length: number) => QuillDelta;
   getFormat: (index: number, length?: number) => Formats;
   getLine: (
     index: number,

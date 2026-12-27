@@ -54,7 +54,7 @@ import { SelectionToolbar } from "./highlight-tools";
 import { LinkBubble } from "./link-bubble";
 import { LinkPopover } from "./link-popover";
 import { buildRemoveMediaDelta, gapAt, insertMedia } from "./media-edits";
-import { QuillToolbar } from "./quill-toolbar";
+import { type MediaToggle, QuillToolbar } from "./quill-toolbar";
 import { SlashMenu } from "./slash-menu";
 import type { UndoableEdit } from "./undoable-edit";
 import { useCheckedFolds } from "./use-checked-folds";
@@ -157,6 +157,7 @@ interface RichTextEditorProps {
   noteId?: string;
   firstLine?: FirstLineHandlers;
   onOpenMedia?: (attachmentId: string) => void;
+  mediaToggle?: MediaToggle;
 }
 
 /** A spot in the text that moves along with changes around it. */
@@ -165,7 +166,16 @@ export interface TextPlace {
   release: () => void;
 }
 
-export interface RichTextEditorHandle {
+/** Puts files in the text, in either mode. */
+export interface MediaTarget {
+  caretPlace: () => TextPlace | null;
+  /** Marks the gap between two lines nearest to a point; null off the text. */
+  dropPlaceAt: (x: number, y: number) => TextPlace | null;
+  hideDropLine: () => void;
+  insertMedia: (place: TextPlace, files: NoteMedia[]) => void;
+}
+
+export interface RichTextEditorHandle extends MediaTarget {
   setSelection: (index: number, length: number) => void;
   /** False when read-only. */
   focusEnd: (extend: boolean) => boolean;
@@ -180,11 +190,6 @@ export interface RichTextEditorHandle {
   historyDepth: () => { undo: number; redo: number };
   undoOrRedoText: (action: UndoRedoAction) => void;
   /** Null when read-only. */
-  caretPlace: () => TextPlace | null;
-  /** Marks the gap between two lines nearest to a point; null off the text. */
-  dropPlaceAt: (x: number, y: number) => TextPlace | null;
-  hideDropLine: () => void;
-  insertMedia: (place: TextPlace, files: NoteMedia[]) => void;
   /** Null when the file isn't in the text. */
   removeMedia: (attachmentId: string) => UndoableEdit | null;
 }
@@ -204,6 +209,7 @@ export const RichTextEditor = forwardRef<
       noteId,
       firstLine,
       onOpenMedia,
+      mediaToggle,
     },
     ref,
   ) => {
@@ -713,6 +719,16 @@ export const RichTextEditor = forwardRef<
       setIsFocused(true);
     }, [readOnly]);
     const [dropLine, setDropLine] = useState<number | null>(null);
+    const markGap = useCallback(
+      (x: number, y: number) => {
+        const quill = readOnly ? null : getQuill();
+        const gap = quill && gapAt(quill, x, y);
+        const box = editorContainerEl?.getBoundingClientRect();
+        setDropLine(gap && box ? gap.y - box.top : null);
+        return gap ? gap.index : null;
+      },
+      [editorContainerEl, getQuill, readOnly],
+    );
     const placeAt = useCallback(
       (at: number): TextPlace | null => {
         const quill = getQuill();
@@ -802,11 +818,8 @@ export const RichTextEditor = forwardRef<
           return placeAt(range.index + range.length);
         },
         dropPlaceAt: (x: number, y: number) => {
-          const quill = readOnly ? null : getQuill();
-          const gap = quill && gapAt(quill, x, y);
-          const box = editorContainerEl?.getBoundingClientRect();
-          setDropLine(gap && box ? gap.y - box.top : null);
-          return gap && placeAt(gap.index);
+          const index = markGap(x, y);
+          return index === null ? null : placeAt(index);
         },
         hideDropLine: () => setDropLine(null),
         insertMedia: (place: TextPlace, files: NoteMedia[]) => {
@@ -819,7 +832,7 @@ export const RichTextEditor = forwardRef<
             buildRemoveMediaDelta(contents, attachmentId),
           ),
       }),
-      [checklistEdits, editorContainerEl, getQuill, placeAt, readOnly],
+      [checklistEdits, getQuill, markGap, placeAt, readOnly],
     );
 
     useEffect(() => {
@@ -932,6 +945,7 @@ export const RichTextEditor = forwardRef<
             onOpenLinkDialog={openLinkDialog}
             onAddAttachment={onAddAttachment}
             onUndoRedo={undoOrRedo}
+            media={mediaToggle}
           />
         )}
         <div
@@ -1042,6 +1056,8 @@ export const RichTextEditor = forwardRef<
             noteId={noteId}
             readOnly={readOnly}
             onOpen={onOpenMedia}
+            markGap={markGap}
+            clearGap={() => setDropLine(null)}
           />
           <CodeCopyButtons container={editorContainerEl} />
           {!readOnly && (

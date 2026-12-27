@@ -7,6 +7,7 @@ import {
   parseEditorContent,
   parseMediaLine,
   stringifyEditorContent,
+  textOfMedia,
 } from "./note-media";
 
 const media: NoteMedia = {
@@ -73,5 +74,16 @@ describe("files in the text", () => {
       stored([{ insert: `a\n${LINE.replace("a-1", "z")}\nb\n` }]),
     );
     expect(mapMediaInContent(content, (one) => one)).toBe(content);
+  });
+});
+
+describe("copied files as plain text", () => {
+  it("keeps a file's own line, or its name among text", () => {
+    const file = { insert: { media } };
+    expect(textOfMedia([{ insert: "text\n" }])).toBeNull();
+    expect(parseMediaLine(textOfMedia([file]) ?? "")).toEqual(media);
+    expect(textOfMedia([{ insert: "Hi\n" }, file, { insert: "there\n" }])).toBe(
+      `Hi\n[Picture: ${media.name}]\nthere`,
+    );
   });
 });

@@ -10,7 +10,6 @@ import { toast } from "@/components/ui/toast";
 import { usePreferencesStore } from "@/features/preferences";
 import { eachLimited } from "@/lib/each";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
-import { prefersReducedMotion } from "@/lib/motion";
 import { useFlip } from "@/lib/use-flip";
 import {
   deleteAttachment,
@@ -34,7 +33,7 @@ import {
   VoiceCard,
 } from "./attachment-tiles";
 import { Viewer } from "./attachment-viewer";
-import { MediaRail } from "./media-rail";
+import { MediaPanel } from "./media-panel";
 
 const usePendingDeletes = create<{
   ids: ReadonlySet<string>;
@@ -150,7 +149,11 @@ interface AttachmentStripProps {
   currentUserId: string | null;
   onEnsureNoteId?: () => Promise<string | null>;
   dropping?: boolean;
-  onHasFiles?: (has: boolean) => void;
+  onFileCount?: (count: number) => void;
+  isPanelOpen: boolean;
+  onPanelToggle: (isOpen: boolean) => void;
+  /** The toolbar has the button that opens the panel. */
+  isPanelInToolbar?: boolean;
   textDrop?: TextDrop;
   usedInText?: ReadonlySet<string>;
   /** Takes a deleted file out of the text; the answer puts it back. */
@@ -165,7 +168,10 @@ export function AttachmentStrip({
   currentUserId,
   onEnsureNoteId,
   dropping,
-  onHasFiles,
+  onFileCount,
+  isPanelOpen,
+  onPanelToggle,
+  isPanelInToolbar = false,
   textDrop,
   usedInText,
   onRemoveFromText,
@@ -205,6 +211,8 @@ export function AttachmentStrip({
   const refocus = React.useRef<string | null>(null);
   const [stripBox, setStripBox] = React.useState<HTMLElement | null>(null);
   const focusAfterDelete = React.useRef<string[] | null>(null);
+  /** The text, when the picture was opened there. */
+  const openedFrom = React.useRef<HTMLElement | null | undefined>(null);
   const focusAfterViewer = React.useRef<string[]>([]);
   const isMounted = React.useRef(false);
 
@@ -216,11 +224,12 @@ export function AttachmentStrip({
   const shown = attachments.filter((a) => !pending.has(a.id));
   const pictures = shown.filter((a) => a.type === "image");
   const voice = shown.filter((a) => a.type === "audio");
-  const hasFiles = shown.length + uploads.length > 0;
+  const fileCount = shown.length + uploads.length;
+  const hasFiles = fileCount > 0;
   // A note opened with an id may still turn out to have files.
   const [isStartedEmpty] = React.useState(!noteId);
   const isKnownEmpty = !hasFiles && (isStartedEmpty || !noteId || !isPending);
-  React.useEffect(() => onHasFiles?.(hasFiles), [hasFiles, onHasFiles]);
+  React.useEffect(() => onFileCount?.(fileCount), [fileCount, onFileCount]);
   const canDelete = (a: NoteAttachment) =>
     canEdit &&
     (isOwner || (!!currentUserId && a.uploadedByUserId === currentUserId));
@@ -387,7 +396,12 @@ export function AttachmentStrip({
       input.current?.click();
     },
     add,
-    open: setViewing,
+    open: (attachmentId) => {
+      openedFrom.current = document.activeElement?.closest<HTMLElement>(
+        '[contenteditable="true"]',
+      );
+      setViewing(attachmentId);
+    },
   }));
 
   const remove = (attachment: NoteAttachment) => {
@@ -470,9 +484,15 @@ export function AttachmentStrip({
     });
 
   const focusFromViewer = (id: string) => {
-    const open = tileOf(id)?.querySelector<HTMLElement>(".t-open");
+    const open = tileOf(id)?.querySelector<HTMLElement>(".t-open, .t-max");
     const nearby = focusAfterViewer.current;
     focusAfterViewer.current = [];
+    const text = openedFrom.current;
+    openedFrom.current = null;
+    if (text?.isConnected && !nearby.length) {
+      text.focus({ preventScroll: true });
+      return true;
+    }
     if (open) {
       // It may have been opened from further down the note.
       open.focus({ preventScroll: true });
@@ -584,8 +604,8 @@ export function AttachmentStrip({
     attachment: NoteAttachment,
     kind: Kind,
     index: number,
-    /** Off the rail, a file only goes into the text. */
-    isFromRail = false,
+    /** Off the side panel, a file only goes into the text. */
+    isFromPanel = false,
   ) => {
     if (!canEdit || !noteId || e.button !== 0) return;
     if ((e.target as HTMLElement).closest(".t-x, .a-bar, .t-fail, .a-fail"))
@@ -639,14 +659,14 @@ export function AttachmentStrip({
       }
       placeGhost(ghost.current);
       const isOverText = !!textDrop?.over(ev.clientX, ev.clientY);
-      const at = isOverText || isFromRail ? index : slot(kind, ev.clientX);
+      const at = isOverText || isFromPanel ? index : slot(kind, ev.clientX);
       const current = dragRef.current;
       if (current && current.index !== at) {
         dragRef.current = { ...current, index: at };
         setDrag(dragRef.current);
       }
       const box = strip.current?.getBoundingClientRect();
-      if (box && strip.current && !isOverText && !isFromRail) {
+      if (box && strip.current && !isOverText && !isFromPanel) {
         if (ev.clientX < box.left + 40) strip.current.scrollLeft -= 10;
         else if (ev.clientX > box.right - 40) strip.current.scrollLeft += 10;
       }
@@ -674,8 +694,10 @@ export function AttachmentStrip({
       });
       setDrag(null);
       const { x, y } = pointer.current;
-      if (commit && textDrop?.over(x, y)) textDrop.drop(attachment, x, y);
-      else if (commit && finished && !isFromRail)
+      if (commit && textDrop?.over(x, y)) {
+        textDrop.drop(attachment, x, y);
+        if (isFromPanel) onPanelToggle(false);
+      } else if (commit && finished && !isFromPanel)
         move(finished.id, finished.index);
       textDrop?.leave();
     };
@@ -699,6 +721,17 @@ export function AttachmentStrip({
 
   const imageUploads = uploads.filter((u) => u.kind === "image");
   const audioUploads = uploads.filter((u) => u.kind === "audio");
+  const panelTile = (attachment: NoteAttachment) => ({
+    noteId: noteId as string,
+    attachment,
+    moving: drag?.id === attachment.id,
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) =>
+      startDrag(e, attachment, attachment.type, 0, true),
+    onKeyDown: () => {},
+    onDelete: canDelete(attachment)
+      ? () => askToRemove(attachment, () => remove(attachment))
+      : undefined,
+  });
   const pickForStrip = () => {
     onPicked.current = undefined;
     input.current?.click();
@@ -798,6 +831,7 @@ export function AttachmentStrip({
                   moving={drag?.id === attachment.id}
                   onPointerDown={(e) => startDrag(e, attachment, "audio", i)}
                   onKeyDown={(e) => nudge(e, "audio", attachment.id)}
+                  onOpen={() => setViewing(attachment.id)}
                   onDelete={
                     canDelete(attachment)
                       ? () => deleteTile(attachment)
@@ -822,24 +856,44 @@ export function AttachmentStrip({
           </div>
         </div>
       )}
-      {stripBox && noteId && canEdit && textDrop && !isFolded && (
-        <MediaRail
-          noteId={noteId}
-          strip={stripBox}
-          files={[...pictures, ...voice]}
-          movingId={drag?.id}
-          onPointerDown={(e, file) => startDrag(e, file, file.type, 0, true)}
-          onOpen={(file) => {
-            if (justDragged.current) return;
-            if (file.type === "image") setViewing(file.id);
-            // Audio plays in the strip.
-            else
-              tileOf(file.id)?.scrollIntoView({
-                block: "center",
-                behavior: prefersReducedMotion() ? "auto" : "smooth",
-              });
-          }}
-        />
+      {stripBox && noteId && (
+        <MediaPanel
+          within={stripBox}
+          count={fileCount}
+          isOpen={isPanelOpen}
+          onToggle={onPanelToggle}
+          hasTab={!isPanelInToolbar}
+          isDragging={!!drag}
+        >
+          {uploads.map((upload) => (
+            <UploadTile
+              key={upload.key}
+              upload={upload}
+              onRetry={() => void retryUpload(upload)}
+              onCancel={() => cancelUpload(upload)}
+            />
+          ))}
+          {pictures.map((attachment) => (
+            <PictureTile
+              key={attachment.id}
+              {...panelTile(attachment)}
+              onOpen={() => !justDragged.current && setViewing(attachment.id)}
+            />
+          ))}
+          {voice.map((attachment) => (
+            <VoiceCard
+              key={attachment.id}
+              {...panelTile(attachment)}
+              onOpen={() => setViewing(attachment.id)}
+            />
+          ))}
+          {canEdit && (
+            <button type="button" className="att-add" onClick={pickForStrip}>
+              <Plus aria-hidden />
+              Add
+            </button>
+          )}
+        </MediaPanel>
       )}
       <div className="sr-only" aria-live="polite">
         {announcement}
@@ -875,7 +929,7 @@ export function AttachmentStrip({
       {noteId && (
         <Viewer
           noteId={noteId}
-          pictures={pictures}
+          files={[...pictures, ...voice]}
           id={viewing}
           onShow={setViewing}
           canDelete={canDelete}

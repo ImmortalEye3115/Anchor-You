@@ -1,3 +1,4 @@
+import Delta from "quill-delta";
 import {
   MEDIA_SIZES,
   type MediaSize,
@@ -26,10 +27,44 @@ export function insertMedia(
   index: number,
   files: NoteMedia[],
 ) {
+  const insertion = insertionOf(
+    quill,
+    index,
+    files.map((media) => ({ insert: { media } })),
+  );
+  if (!insertion) return;
+  quill.history.cutoff();
+  quill.updateContents(insertion.delta, "user");
+  quill.history.cutoff();
+  quill.setSelection(insertion.caret, 0, "user");
+}
+
+/** Takes the file at `from` to the gap at `to`, in one step to undo. */
+export function moveMedia(quill: QuillInstance, from: number, to: number) {
+  if (to === from || to === from + 1) return;
+  const [op] = quill.getContents(from, 1).ops;
+  if (!mediaInOp(op)) return;
+  const insertion = insertionOf(quill, to, [op]);
+  if (!insertion) return;
+  const added = new Delta(insertion.delta.ops as never);
+  const removed = new Delta().retain(from).delete(1);
+  const moved = added.compose(added.transform(removed));
+  quill.history.cutoff();
+  quill.updateContents({ ops: moved.ops as QuillOp[] }, "user");
+  quill.history.cutoff();
+  const at = insertion.caret - 1;
+  quill.setSelection(from < to ? at - 1 : at, 1, "user");
+}
+
+function insertionOf(
+  quill: QuillInstance,
+  index: number,
+  embeds: QuillOp[],
+): { delta: QuillDelta; caret: number } | null {
   const length = quill.getLength();
   const at = Math.min(index, length - 1);
   const [found, offset] = quill.getLine(at);
-  if (!found || !files.length) return;
+  if (!found || !embeds.length) return null;
   let line: QuillLine = found;
   let start = at - offset;
   let isAfter = index >= length || offset > 0;
@@ -45,16 +80,15 @@ export function insertMedia(
       line = next;
       start = end;
     }
-  const embeds = files.map((media) => ({ insert: { media } }));
   const end = start + line.length();
   const ops: QuillOp[] = [];
   let caret: number;
   if (!isAfter) {
     ops.push({ retain: start }, ...embeds);
-    caret = start + files.length;
+    caret = start + embeds.length;
   } else if (end < length) {
     ops.push({ retain: end }, ...embeds);
-    caret = end + files.length;
+    caret = end + embeds.length;
   } else {
     // Under the last line there is none yet; its own line break moves down.
     const formats = line.formats();
@@ -64,12 +98,9 @@ export function insertMedia(
       ...embeds,
       { retain: 1, attributes: clearing(formats) },
     );
-    caret = end + files.length;
+    caret = end + embeds.length;
   }
-  quill.history.cutoff();
-  quill.updateContents({ ops: ops.filter((op) => op.retain !== 0) }, "user");
-  quill.history.cutoff();
-  quill.setSelection(caret, 0, "user");
+  return { delta: { ops: ops.filter((op) => op.retain !== 0) }, caret };
 }
 
 /** Where the files of the text with this id are. */
@@ -134,7 +165,8 @@ export function gapAt(
 ): { index: number; y: number } | null {
   const box = quill.root.getBoundingClientRect();
   if (x < box.left - 24 || x > box.right + 24) return null;
-  if (y < box.top - 8 || y > box.bottom + 24) return null;
+  // Anywhere below the text is its end.
+  if (y < box.top - 8) return null;
   // Lines are in order from top to bottom, so half of them can go each time.
   let low = 0;
   let high = quill.getLength() - 1;

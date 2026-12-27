@@ -20,12 +20,20 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { toast } from "@/components/ui/toast";
 import { Tip } from "@/components/ui/tooltip";
 import { sortTagsByName, type Tag, TagChip, TagPicker } from "@/features/tags";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { useFlip } from "@/lib/use-flip";
 import { cn } from "@/lib/utils";
-import { mapMediaInContent, mediaIdsIn, mediaOf } from "../../note-media";
+import { fetchAttachmentBlob } from "../../api";
+import {
+  mapMediaInContent,
+  mediaIdsIn,
+  mediaInClipboard,
+  mediaOf,
+  type NoteMedia,
+} from "../../note-media";
 import { deltaToFullPlainText, isContentBlank } from "../../quill";
 import { isReminderPast, reminderLabel } from "../../reminder";
 import type {
@@ -40,6 +48,7 @@ import {
 } from "../attachments";
 import {
   MarkdownEditor,
+  type MediaTarget,
   RichTextEditor,
   type RichTextEditorHandle,
   type TextPlace,
@@ -105,37 +114,64 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
   const root = React.useRef<HTMLDivElement>(null);
   const strip = React.useRef<AttachmentStripHandle>(null);
   const editorRef = props.contentEditorRef;
+  const markdownRef = React.useRef<MediaTarget>(null);
+  /** The text on screen, formatted or as Markdown. */
+  const textNow = () => editorRef.current ?? markdownRef.current;
   /** Adds files to the strip and, once they are there, to the text. */
   const insertAt = (
     place: TextPlace | null | undefined,
     added: NoteAttachment[],
   ) => {
     if (!place) return;
-    if (added.length && editorRef.current)
-      editorRef.current.insertMedia(place, added.map(mediaOf));
+    const text = textNow();
+    if (added.length && text) text.insertMedia(place, added.map(mediaOf));
     else place.release();
   };
   const pickIntoText = () => {
-    const place = editorRef.current?.caretPlace();
+    const place = textNow()?.caretPlace();
     strip.current?.pick((added) => insertAt(place, added));
   };
   const addIntoText = async (files: File[], place?: TextPlace | null) =>
     insertAt(place, (await strip.current?.add(files)) ?? []);
+  /** A file from another note is added to this one first. */
+  const pasteMedia = async (pasted: NoteMedia[]) => {
+    const place = textNow()?.caretPlace();
+    if (!place) return;
+    const ready: NoteMedia[] = [];
+    for (const media of pasted) {
+      if (media.noteId === props.noteId) {
+        ready.push(media);
+        continue;
+      }
+      if (!props.canUpload) continue;
+      try {
+        const blob = await fetchAttachmentBlob(media.noteId, media.id);
+        const file = new File([blob], media.name, { type: blob.type });
+        const [added] = (await strip.current?.add([file])) ?? [];
+        if (added) ready.push({ ...mediaOf(added), size: media.size });
+      } catch {
+        toast.error(`Couldn’t copy ${media.name} from the other note`);
+      }
+    }
+    const text = textNow();
+    if (ready.length && text) text.insertMedia(place, ready);
+    else place.release();
+  };
   const textDrop: TextDrop = {
     over: (x, y) => {
-      const place = editorRef.current?.dropPlaceAt(x, y);
+      const place = textNow()?.dropPlaceAt(x, y);
       place?.release();
       return !!place;
     },
     drop: (attachment, x, y) =>
-      insertAt(editorRef.current?.dropPlaceAt(x, y), [attachment]),
-    leave: () => editorRef.current?.hideDropLine(),
+      insertAt(textNow()?.dropPlaceAt(x, y), [attachment]),
+    leave: () => textNow()?.hideDropLine(),
   };
   const dropping = useFileDrop(root, props.canUpload, {
     onOver: textDrop.over,
     onLeave: textDrop.leave,
     onDrop: (files, x, y) => {
-      const place = editorRef.current?.dropPlaceAt(x, y);
+      const place = textNow()?.dropPlaceAt(x, y);
       textDrop.leave();
       void addIntoText(files, place);
     },
@@ -169,7 +205,8 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
   );
   const edited = props.updatedAt ? formatCardDate(props.updatedAt) : null;
   const people = props.sharedBy ? [] : props.sharedWith;
-  const [hasFiles, setHasFiles] = React.useState(false);
+  const [fileCount, setFileCount] = React.useState(0);
+  const [isPanelOpen, setIsPanelOpen] = React.useState(false);
   const startersRoving = useRovingFocus<HTMLDivElement>();
   const titleLine = useTitleLine(
     props.titleInputRef,
@@ -179,7 +216,7 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
 
   const starters = !props.readOnly &&
     !props.isMarkdown &&
-    !hasFiles &&
+    !fileCount &&
     isContentBlank(props.content) && (
       <div
         ref={startersRoving.ref}
@@ -290,8 +327,11 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
         currentUserId={props.currentUserId}
         onEnsureNoteId={props.onEnsureNoteIdForAttachmentUpload}
         dropping={!!dropping}
-        onHasFiles={setHasFiles}
-        textDrop={props.isMarkdown ? undefined : textDrop}
+        onFileCount={setFileCount}
+        isPanelOpen={isPanelOpen}
+        onPanelToggle={setIsPanelOpen}
+        isPanelInToolbar={!props.isMarkdown && !props.readOnly}
+        textDrop={textDrop}
         usedInText={usedInText}
         onRemoveFromText={removeFromText}
       />
@@ -329,15 +369,22 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
           ) {
             e.preventDefault();
             e.stopPropagation();
-            void addIntoText(files, editorRef.current?.caretPlace());
+            void addIntoText(files, textNow()?.caretPlace());
             return;
           }
-          if (
-            props.readOnly &&
-            (e.target as HTMLElement).closest(".ql-editor")
-          ) {
+          const isInText = !!(e.target as HTMLElement).closest(
+            ".ql-editor, .md-field",
+          );
+          if (props.readOnly && isInText) {
             e.preventDefault();
             props.onReadOnlyAttempt?.();
+            return;
+          }
+          const media = isInText && mediaInClipboard(e.clipboardData);
+          if (media) {
+            e.preventDefault();
+            e.stopPropagation();
+            void pasteMedia(media);
           }
         }}
         onClickCapture={(e) => {
@@ -347,6 +394,7 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
       >
         {props.isMarkdown ? (
           <MarkdownEditor
+            ref={markdownRef}
             value={props.content}
             onChange={props.onContentChange}
             readOnly={props.readOnly}
@@ -360,6 +408,11 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
             readOnly={props.readOnly}
             onAddAttachment={props.canUpload ? pickIntoText : undefined}
             onOpenMedia={(id) => strip.current?.open(id)}
+            mediaToggle={{
+              count: fileCount,
+              isOpen: isPanelOpen,
+              onToggle: () => setIsPanelOpen((was) => !was),
+            }}
             below={starters}
             noteId={props.noteId}
             firstLine={titleLine.firstLine}

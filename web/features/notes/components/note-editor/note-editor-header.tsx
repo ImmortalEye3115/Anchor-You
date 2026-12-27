@@ -152,10 +152,9 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
               <IconButton
                 label="Markdown"
                 aria-pressed={props.isMarkdown}
-                className="aria-pressed:text-accent-strong"
                 onClick={props.onToggleMarkdown}
               >
-                <MarkdownIcon />
+                <MarkdownIcon isFilled={props.isMarkdown} />
               </IconButton>
             </Tip>
           )}

@@ -49,6 +49,7 @@ function dropUrl(blob: Blob) {
 }
 
 interface UseAttachmentBlobResult {
+  blob: Blob | null;
   blobUrl: string | null;
   isLoading: boolean;
   error: string | null;
@@ -78,6 +79,7 @@ export function useAttachmentBlob(
   }, [blob]);
 
   return {
+    blob: blob ?? null,
     blobUrl,
     isLoading: !blobUrl && query.isFetching,
     error: query.error

@@ -1,20 +1,73 @@
-import type * as React from "react";
+import * as React from "react";
 
 /**
- * "Markdown" of Google's Material Symbols (Apache License 2.0), without the
- * space around it, to stand as tall as the Lucide icons.
+ * After "Markdown" of Google's Material Symbols (Apache License 2.0), redrawn
+ * in lines to be as tall and as light as the Lucide icons beside it. Filled,
+ * the letters are cut out of the box, which is a little larger as it looks
+ * smaller when solid.
  */
-export function MarkdownIcon(props: React.ComponentProps<"svg">) {
+export function MarkdownIcon({
+  isFilled = false,
+  ...props
+}: React.ComponentProps<"svg"> & { isFilled?: boolean }) {
+  const maskId = React.useId();
+  const letters = (
+    <>
+      <path d="M5 15.5V10a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5.5M8.5 9v4" />
+      <path d="M17 8.5v7M14.5 13l2.5 2.5 2.5-2.5" />
+    </>
+  );
   return (
     <svg
-      viewBox="2 2 20 20"
+      viewBox="0 0 24 24"
       width={24}
       height={24}
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      overflow="visible"
+      className="lucide"
       aria-hidden
       {...props}
     >
-      <path d="M16,15l3-3l-1.05-1.08l-1.2,1.2V9h-1.5v3.13l-1.2-1.2L13,12l3,3ZM4,20q-0.82,0-1.41-0.59T2,18V6Q2,5.18 2.59,4.59T4,4H20q0.83,0 1.41,0.59Q22,5.18 22,6V18q0,0.82-0.59,1.41T20,20H4Zm0-2H20V6H4V18Zm1.5-3H7V10.5H8v3H9.5v-3h1V15H12V10q0-0.43-0.29-0.71T11,9H6.5Q6.08,9 5.79,9.29T5.5,10v5Z" />
+      {isFilled ? (
+        <>
+          <mask
+            id={maskId}
+            maskUnits="userSpaceOnUse"
+            x="-2"
+            y="-2"
+            width="28"
+            height="28"
+          >
+            <rect
+              x="-2"
+              y="-2"
+              width="28"
+              height="28"
+              fill="white"
+              stroke="none"
+            />
+            <g stroke="black">{letters}</g>
+          </mask>
+          <rect
+            x="0"
+            y="2"
+            width="24"
+            height="20"
+            rx="2.5"
+            fill="currentColor"
+            mask={`url(#${maskId})`}
+          />
+        </>
+      ) : (
+        <>
+          <rect x="1" y="3" width="22" height="18" rx="2" />
+          {letters}
+        </>
+      )}
     </svg>
   );
 }

@@ -1,9 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, ImageOff, Maximize2, X } from "lucide-react";
+import {
+  CircleAlert,
+  Copy,
+  ImageOff,
+  Maximize2,
+  Scissors,
+  X,
+} from "lucide-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { getNoteAttachments } from "../../api";
 import { useAttachmentBlob } from "../../hooks/use-attachment-blob";
@@ -17,7 +25,8 @@ import {
 import type { QuillInstance } from "../../quill";
 import type { NoteAttachment } from "../../types";
 import { VoiceCard } from "../attachments/attachment-tiles";
-import { isMediaAt, resizeMedia } from "./media-edits";
+import { startMediaDrag } from "./media-drag";
+import { isMediaAt, moveMedia, resizeMedia } from "./media-edits";
 
 const SIZE_NAMES: Record<MediaSize, [short: string, long: string]> = {
   small: ["S", "Small"],
@@ -45,12 +54,17 @@ export function InlineMedia({
   noteId,
   readOnly,
   onOpen,
+  markGap,
+  clearGap,
 }: {
   containerEl: HTMLElement | null;
   getQuill: () => QuillInstance | null;
   noteId?: string;
   readOnly: boolean;
   onOpen?: (id: string) => void;
+  /** Marks where a file would land; null off the text. */
+  markGap: (x: number, y: number) => number | null;
+  clearGap: () => void;
 }) {
   const [nodes, setNodes] = React.useState<HTMLElement[]>([]);
   const [selected, setSelected] = React.useState<HTMLElement | null>(null);
@@ -106,6 +120,12 @@ export function InlineMedia({
     return quill && line ? { quill, index: quill.getIndex(line) } : null;
   };
 
+  const select = (node: HTMLElement) => {
+    const place = indexOf(node);
+    place?.quill.focus();
+    place?.quill.setSelection(place.index, 1, "user");
+  };
+
   return nodes.map((node) => {
     const media = mediaOfNode(node);
     if (!media) return null;
@@ -116,12 +136,28 @@ export function InlineMedia({
         noteId={noteId}
         attachment={known}
         isGone={!!attachments && !known}
-        isSelected={node === selected}
         readOnly={readOnly}
-        onSelect={() => {
-          const place = indexOf(node);
-          place?.quill.focus();
-          place?.quill.setSelection(place.index, 1, "user");
+        onPress={(e) => {
+          if (readOnly || (e.target as Element).closest(".im-bar, .a-bar"))
+            return;
+          startMediaDrag(e, node, {
+            over: (x, y) => markGap(x, y) !== null,
+            drop: (x, y) => {
+              const place = indexOf(node);
+              const to = markGap(x, y);
+              if (place && to !== null) moveMedia(place.quill, place.index, to);
+            },
+            leave: clearGap,
+          });
+        }}
+        onSelect={() => select(node)}
+        onClip={(action) => {
+          select(node);
+          // Sends the event that Ctrl+C does; the newer clipboard API needs
+          // https, which a server at home often lacks.
+          if (!document.execCommand(action))
+            toast.error(`Couldn’t ${action} ${media.name}`);
+          else if (action === "copy") toast.success("Copied");
         }}
         onResize={(size) => {
           const place = indexOf(node);
@@ -155,8 +191,9 @@ function MediaBox({
   noteId,
   attachment,
   isGone,
-  isSelected,
   readOnly,
+  onPress,
+  onClip,
   onSelect,
   onResize,
   onRemove,
@@ -166,8 +203,9 @@ function MediaBox({
   noteId?: string;
   attachment?: NoteAttachment;
   isGone: boolean;
-  isSelected: boolean;
   readOnly: boolean;
+  onPress: (e: React.PointerEvent<HTMLElement>) => void;
+  onClip: (action: "cut" | "copy") => void;
   onSelect: () => void;
   onResize: (size: MediaSize) => void;
   onRemove: () => void;
@@ -188,9 +226,47 @@ function MediaBox({
     </button>
   );
 
+  const openButton = (
+    <button
+      type="button"
+      aria-label={`Open ${media.name}`}
+      title="Open"
+      onMouseDown={keepFocus}
+      onClick={onOpen}
+    >
+      <Maximize2 aria-hidden />
+    </button>
+  );
+  const clipboardButtons = (
+    <>
+      <button
+        type="button"
+        aria-label={`Cut ${media.name}`}
+        title="Cut"
+        onMouseDown={keepFocus}
+        onClick={() => onClip("cut")}
+      >
+        <Scissors aria-hidden />
+      </button>
+      <button
+        type="button"
+        aria-label={`Copy ${media.name}`}
+        title="Copy"
+        onMouseDown={keepFocus}
+        onClick={() => onClip("copy")}
+      >
+        <Copy aria-hidden />
+      </button>
+    </>
+  );
+
   if (isGone || !noteId || (!attachment && isAudio))
     return (
-      <div className="im-gone" data-loading={!isGone || undefined}>
+      <div
+        className="im-gone"
+        data-loading={!isGone || undefined}
+        onPointerDown={onPress}
+      >
         <ImageOff aria-hidden />
         <span>
           {isGone ? `${media.name} isn’t in this note any more` : media.name}
@@ -205,24 +281,24 @@ function MediaBox({
           noteId={noteId}
           attachment={attachment}
           moving={false}
-          onPointerDown={() => {}}
+          onPointerDown={onPress}
           onKeyDown={() => {}}
         />
-        {removeButton && <div className="im-bar">{removeButton}</div>}
+        <div className="im-bar" role="toolbar" aria-label={media.name}>
+          {openButton}
+          {!readOnly && clipboardButtons}
+          {removeButton}
+        </div>
       </div>
     );
   return (
-    <div className="im-picture" data-size={media.size}>
+    <div className="im-picture" data-size={media.size} onPointerDown={onPress}>
       <Picture
         noteId={noteId}
         media={media}
         onClick={readOnly ? onOpen : onSelect}
         onOpen={onOpen}
-        label={
-          readOnly || isSelected
-            ? `${media.name}, open viewer`
-            : `${media.name}, select`
-        }
+        label={`${media.name}, ${readOnly ? "open viewer" : "select"}`}
       />
       {!readOnly && (
         <div className="im-bar" role="toolbar" aria-label={media.name}>
@@ -242,15 +318,8 @@ function MediaBox({
               </button>
             );
           })}
-          <button
-            type="button"
-            aria-label={`Open ${media.name}`}
-            title="Open"
-            onMouseDown={keepFocus}
-            onClick={onOpen}
-          >
-            <Maximize2 aria-hidden />
-          </button>
+          {openButton}
+          {clipboardButtons}
           {removeButton}
         </div>
       )}

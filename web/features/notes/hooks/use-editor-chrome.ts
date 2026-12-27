@@ -31,23 +31,10 @@ export function useEditorChrome({
     const article = articleRef.current;
     const scroller = scrollRef.current;
     if (!article || !scroller) return;
-    let lastScrollTop = 0;
     const onScroll = () => {
       const scrollTop = scroller.scrollTop;
-      const delta = scrollTop - lastScrollTop;
-      lastScrollTop = scrollTop;
       article.toggleAttribute("data-scrolled", scrollTop > 2);
-      const menuOpen = !!document.querySelector(
-        "[data-slot=menu], [data-slot=popover]",
-      );
-      if (scrollTop < 40 || delta < -3)
-        article.removeAttribute("data-head-hidden");
-      else if (delta > 3 && !menuOpen)
-        article.setAttribute("data-head-hidden", "");
-      const toolbarOffset = toolbarTop(
-        article,
-        article.hasAttribute("data-head-hidden"),
-      );
+      const toolbarOffset = toolbarTop(article);
       article.style.setProperty("--tb-top", `${toolbarOffset}px`);
       const toolbar = article.querySelector<HTMLElement>(".tb");
       toolbar?.classList.toggle(
@@ -59,20 +46,9 @@ export function useEditorChrome({
             toolbarOffset + 1,
       );
     };
-    const onToolbarMoved = (e: TransitionEvent) => {
-      if (
-        e.propertyName === "top" &&
-        (e.target as Element).classList.contains("tb")
-      )
-        onScroll();
-    };
     onScroll();
     scroller.addEventListener("scroll", onScroll, { passive: true });
-    article.addEventListener("transitionend", onToolbarMoved);
-    return () => {
-      scroller.removeEventListener("scroll", onScroll);
-      article.removeEventListener("transitionend", onToolbarMoved);
-    };
+    return () => scroller.removeEventListener("scroll", onScroll);
   }, [isLoading]);
 
   useKeyboardInset(articleRef, scrollRef, !isLoading || isNew);

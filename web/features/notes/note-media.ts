@@ -78,6 +78,49 @@ export function mediaOfLine(line: DeltaLine): NoteMedia | null {
   return parseMediaLine(line.contentOps.map((op) => op.insert).join(""));
 }
 
+/**
+ * What copied files are as plain text, which clipboard histories show and may
+ * be all they keep: their lines when alone, else names among the text. Null
+ * without files.
+ */
+export function textOfMedia(ops: QuillOp[]): string | null {
+  if (!ops.some(mediaInOp)) return null;
+  const isAlone = ops.every(
+    (op) =>
+      mediaInOp(op) || (typeof op.insert === "string" && !op.insert.trim()),
+  );
+  const nameOf = isAlone ? mediaLine : mediaLabel;
+  return ops
+    .map((op) => {
+      const media = mediaInOp(op);
+      return media ? `${nameOf(media)}\n` : String(op.insert ?? "");
+    })
+    .join("")
+    .trimEnd();
+}
+
+/** The files on the clipboard; null when there is anything else on it. */
+export function mediaInClipboard(data: DataTransfer): NoteMedia[] | null {
+  const html = data.getData("text/html");
+  if (html) return mediaInHtml(html);
+  const lines = data
+    .getData("text/plain")
+    .split(/\r?\n/)
+    .filter((line) => line.trim());
+  const files = lines.flatMap((line) => parseMediaLine(line.trim()) ?? []);
+  return files.length && files.length === lines.length ? files : null;
+}
+
+function mediaInHtml(html: string): NoteMedia[] | null {
+  if (!html.includes("ql-media")) return null;
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  if (body.textContent?.trim() || body.querySelector("img, table")) return null;
+  const files = [...body.querySelectorAll<HTMLElement>(".ql-media")].flatMap(
+    (node) => mediaOfNode(node) ?? [],
+  );
+  return files.length ? files : null;
+}
+
 export const mediaInOp = (op: QuillOp | undefined): NoteMedia | null => {
   const { insert } = op ?? {};
   return insert && typeof insert === "object" && "media" in insert

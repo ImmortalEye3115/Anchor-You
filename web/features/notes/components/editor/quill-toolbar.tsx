@@ -3,10 +3,11 @@
 import {
   Bold,
   Code,
+  EllipsisVertical,
   Heading1,
   Heading2,
   Heading3,
-  ImagePlus,
+  Images,
   IndentDecrease,
   IndentIncrease,
   Italic,
@@ -19,10 +20,12 @@ import {
   Strikethrough,
   Underline,
   Undo2,
+  Upload,
 } from "lucide-react";
 import type * as React from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Tip } from "@/components/ui/tooltip";
+import { useIsPhone } from "@/lib/hooks/use-is-phone";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { isMac } from "@/lib/platform";
 import type { QuillInstance } from "../../quill";
@@ -39,6 +42,14 @@ import {
   hasHighlight,
   PhoneHighlightRow,
 } from "./highlight-tools";
+import { useToolbarFit } from "./use-toolbar-fit";
+
+/** Shows the note's files at its side. */
+export interface MediaToggle {
+  count: number;
+  isOpen: boolean;
+  onToggle: () => void;
+}
 
 /**
  * Formats at the selection without argument-less getFormat()'s
@@ -96,6 +107,7 @@ interface QuillToolbarProps {
   onOpenLinkDialog: () => void;
   onAddAttachment?: () => void;
   onUndoRedo: (action: UndoRedoAction) => void;
+  media?: MediaToggle;
 }
 
 export function QuillToolbar({
@@ -105,6 +117,7 @@ export function QuillToolbar({
   onOpenLinkDialog,
   onAddAttachment,
   onUndoRedo,
+  media,
 }: QuillToolbarProps) {
   const [format, setFormat] = useState<Record<string, unknown>>({});
   const [canUndo, setCanUndo] = useState(false);
@@ -115,6 +128,13 @@ export function QuillToolbar({
   const [canErase, setCanErase] = useState(false);
   const formatting = useRovingFocus<HTMLDivElement>();
   const colors = useRovingFocus<HTMLDivElement>();
+  const isPhone = useIsPhone();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isTight = useToolbarFit(
+    formatting.ref,
+    isExpanded,
+    [showColors, isPhone, !!onAddAttachment, media?.count].join(),
+  );
   // Set when a key press opens or closes the phone colors.
   const focusAfterSwitch = useRef(false);
 
@@ -211,7 +231,7 @@ export function QuillToolbar({
     return (
       <div
         ref={colors.ref}
-        className="tb"
+        className="tb tb-colors"
         role="toolbar"
         aria-label="Highlight colors"
         onFocus={colors.onFocus}
@@ -230,138 +250,169 @@ export function QuillToolbar({
     <div
       ref={formatting.ref}
       className="tb"
+      data-expanded={(isTight && isExpanded) || undefined}
       role="toolbar"
       aria-label="Formatting"
       onFocus={formatting.onFocus}
       onKeyDown={formatting.onKeyDown}
     >
-      {toolButton(`Undo (${modKey}Z)`, <Undo2 />, () => onUndoRedo("undo"), {
-        disabled: !canUndo,
-      })}
-      {toolButton(
-        `Redo (${isMac() ? "⇧⌘Z" : "Ctrl+Y"})`,
-        <Redo2 />,
-        () => onUndoRedo("redo"),
-        { disabled: !canRedo },
-      )}
-      {divider}
-      {toolButton(
-        `Bold (${modKey}B)`,
-        <Bold />,
-        () => quill && toggleInlineFormat(quill, "bold"),
-        { active: !!format.bold, toggle: true, disabled: isInCode },
-      )}
-      {toolButton(
-        `Italic (${modKey}I)`,
-        <Italic />,
-        () => quill && toggleInlineFormat(quill, "italic"),
-        { active: !!format.italic, toggle: true, disabled: isInCode },
-      )}
-      {toolButton(
-        `Underline (${modKey}U)`,
-        <Underline />,
-        () => quill && toggleInlineFormat(quill, "underline"),
-        { active: !!format.underline, toggle: true, disabled: isInCode },
-      )}
-      {toolButton(
-        "Strikethrough",
-        <Strikethrough />,
-        () => quill && toggleInlineFormat(quill, "strike"),
-        { active: !!format.strike, toggle: true, disabled: isInCode },
-      )}
-      <HighlightSplitButton
-        getQuill={getQuill}
-        disabled={isInCode}
-        onPhoneColors={() => switchColors(true)}
-      />
-      {divider}
-      {toolButton(
-        "Heading 1",
-        <Heading1 />,
-        () => quill && toggleHeader(quill, 1),
-        {
-          active: headerLevel === 1,
-          toggle: true,
-        },
-      )}
-      {toolButton(
-        "Heading 2",
-        <Heading2 />,
-        () => quill && toggleHeader(quill, 2),
-        {
-          active: headerLevel === 2,
-          toggle: true,
-        },
-      )}
-      {toolButton(
-        "Heading 3",
-        <Heading3 />,
-        () => quill && toggleHeader(quill, 3),
-        {
-          active: headerLevel === 3,
-          toggle: true,
-        },
-      )}
-      {divider}
-      {toolButton(
-        `Checklist (tick with ${isMac() ? "⌘↵" : "Ctrl+Enter"})`,
-        <ListChecks />,
-        () => quill && toggleList(quill, "unchecked"),
-        { active: isChecklist, toggle: true },
-      )}
-      {toolButton(
-        "Bullet list",
-        <List />,
-        () => quill && toggleList(quill, "bullet"),
-        { active: listValue === LIST_FORMATS.BULLET, toggle: true },
-      )}
-      {toolButton(
-        "Numbered list",
-        <ListOrdered />,
-        () => quill && toggleList(quill, "ordered"),
-        { active: listValue === LIST_FORMATS.ORDERED, toggle: true },
-      )}
-      {toolButton(
-        "Outdent (Shift+Tab)",
-        <IndentDecrease />,
-        () => changeIndent(-1),
-        {
-          disabled: !canOutdent,
-        },
-      )}
-      {toolButton("Indent (Tab)", <IndentIncrease />, () => changeIndent(1), {
-        disabled: !canIndent,
-      })}
-      {divider}
-      {toolButton(
-        "Quote",
-        <Quote />,
-        () => quill && toggleBlock(quill, "blockquote"),
-        { active: !!format.blockquote, toggle: true },
-      )}
-      {toolButton(
-        "Code block",
-        <Code />,
-        () => quill && toggleBlock(quill, "code-block"),
-        { active: !!format["code-block"], toggle: true },
-      )}
-      {divider}
-      {toolButton(
-        `${format.link ? "Edit link" : "Link"} (${modKey}K)`,
-        <LinkIcon />,
-        onOpenLinkDialog,
-        {
-          active: !!format.link,
-          toggle: true,
-          disabled: isInCode,
-        },
-      )}
-      {onAddAttachment &&
-        toolButton(
-          "Add a picture or audio here",
-          <ImagePlus />,
-          onAddAttachment,
+      <div className="tb-tools">
+        {toolButton(`Undo (${modKey}Z)`, <Undo2 />, () => onUndoRedo("undo"), {
+          disabled: !canUndo,
+        })}
+        {toolButton(
+          `Redo (${isMac() ? "⇧⌘Z" : "Ctrl+Y"})`,
+          <Redo2 />,
+          () => onUndoRedo("redo"),
+          { disabled: !canRedo },
         )}
+        {divider}
+        {toolButton(
+          `Bold (${modKey}B)`,
+          <Bold />,
+          () => quill && toggleInlineFormat(quill, "bold"),
+          { active: !!format.bold, toggle: true, disabled: isInCode },
+        )}
+        {toolButton(
+          `Italic (${modKey}I)`,
+          <Italic />,
+          () => quill && toggleInlineFormat(quill, "italic"),
+          { active: !!format.italic, toggle: true, disabled: isInCode },
+        )}
+        {toolButton(
+          `Underline (${modKey}U)`,
+          <Underline />,
+          () => quill && toggleInlineFormat(quill, "underline"),
+          { active: !!format.underline, toggle: true, disabled: isInCode },
+        )}
+        {toolButton(
+          "Strikethrough",
+          <Strikethrough />,
+          () => quill && toggleInlineFormat(quill, "strike"),
+          { active: !!format.strike, toggle: true, disabled: isInCode },
+        )}
+        <HighlightSplitButton
+          getQuill={getQuill}
+          disabled={isInCode}
+          onPhoneColors={() => switchColors(true)}
+        />
+        {divider}
+        {toolButton(
+          "Heading 1",
+          <Heading1 />,
+          () => quill && toggleHeader(quill, 1),
+          {
+            active: headerLevel === 1,
+            toggle: true,
+          },
+        )}
+        {toolButton(
+          "Heading 2",
+          <Heading2 />,
+          () => quill && toggleHeader(quill, 2),
+          {
+            active: headerLevel === 2,
+            toggle: true,
+          },
+        )}
+        {toolButton(
+          "Heading 3",
+          <Heading3 />,
+          () => quill && toggleHeader(quill, 3),
+          {
+            active: headerLevel === 3,
+            toggle: true,
+          },
+        )}
+        {divider}
+        {toolButton(
+          `Checklist (tick with ${isMac() ? "⌘↵" : "Ctrl+Enter"})`,
+          <ListChecks />,
+          () => quill && toggleList(quill, "unchecked"),
+          { active: isChecklist, toggle: true },
+        )}
+        {toolButton(
+          "Bullet list",
+          <List />,
+          () => quill && toggleList(quill, "bullet"),
+          { active: listValue === LIST_FORMATS.BULLET, toggle: true },
+        )}
+        {toolButton(
+          "Numbered list",
+          <ListOrdered />,
+          () => quill && toggleList(quill, "ordered"),
+          { active: listValue === LIST_FORMATS.ORDERED, toggle: true },
+        )}
+        {toolButton(
+          "Outdent (Shift+Tab)",
+          <IndentDecrease />,
+          () => changeIndent(-1),
+          {
+            disabled: !canOutdent,
+          },
+        )}
+        {toolButton("Indent (Tab)", <IndentIncrease />, () => changeIndent(1), {
+          disabled: !canIndent,
+        })}
+        {divider}
+        {toolButton(
+          "Quote",
+          <Quote />,
+          () => quill && toggleBlock(quill, "blockquote"),
+          { active: !!format.blockquote, toggle: true },
+        )}
+        {toolButton(
+          "Code block",
+          <Code />,
+          () => quill && toggleBlock(quill, "code-block"),
+          { active: !!format["code-block"], toggle: true },
+        )}
+        {divider}
+        {toolButton(
+          `${format.link ? "Edit link" : "Link"} (${modKey}K)`,
+          <LinkIcon />,
+          onOpenLinkDialog,
+          {
+            active: !!format.link,
+            toggle: true,
+            disabled: isInCode,
+          },
+        )}
+        {onAddAttachment && toolButton("Upload", <Upload />, onAddAttachment)}
+      </div>
+      <div className="tb-end">
+        <Tip label={isExpanded ? "Fewer tools" : "More tools"}>
+          <button
+            type="button"
+            className="b tb-more"
+            hidden={!isTight}
+            aria-label={isExpanded ? "Fewer tools" : "More tools"}
+            aria-expanded={isExpanded}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setIsExpanded((was) => !was)}
+          >
+            <EllipsisVertical />
+          </button>
+        </Tip>
+        {!!media?.count && (
+          <>
+            {divider}
+            <Tip label="Media">
+              <button
+                type="button"
+                className="b tb-media"
+                aria-label={`Media, ${media.count}`}
+                aria-expanded={media.isOpen}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={media.onToggle}
+              >
+                <Images />
+                <span aria-hidden>{media.count}</span>
+              </button>
+            </Tip>
+          </>
+        )}
+      </div>
     </div>
   );
 }

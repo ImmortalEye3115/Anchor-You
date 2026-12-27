@@ -87,14 +87,74 @@ mark.hl {
   display: flex;
   align-items: center;
   gap: --spacing(0.5);
-  overflow-x: auto;
-  scrollbar-width: none;
   margin: --spacing(5) 0 --spacing(4);
   padding: --spacing(1) --spacing(1.5);
   border-radius: var(--radius-xl);
 }
-.tb::-webkit-scrollbar {
+.tb-colors {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tb-colors::-webkit-scrollbar {
   display: none;
+}
+/* One row that fills the bar; what doesn't fit is behind the last button. */
+.tb-tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: --spacing(0.5);
+  min-width: 0;
+}
+.tb-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.tb [hidden] {
+  display: none;
+}
+.tb[data-measuring] :is(.tb-tools, .tb-end) {
+  flex: none;
+}
+.tb[data-measuring] .tb-more {
+  display: grid;
+}
+.tb[data-measuring] .dv {
+  display: block;
+}
+.tb .b.tb-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: --spacing(1);
+  width: auto;
+  padding-inline: --spacing(1.5);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.tb .tb-media[aria-expanded="true"] {
+  color: var(--foreground);
+}
+/* Opened up: every tool, in rows as long as each other. */
+.tb[data-expanded] {
+  display: grid;
+  grid-template-columns: repeat(var(--tb-columns), minmax(0, 1fr));
+  justify-items: center;
+}
+.tb[data-expanded] .tb-tools {
+  display: contents;
+}
+.tb[data-expanded] .tb-tools > .dv {
+  display: none;
+}
+.tb[data-expanded] .tb-end {
+  grid-row: 1;
+  grid-column: -3 / -1;
+  /* Where they are in one row, so a second click needs no aiming. */
+  justify-content: flex-end;
+  width: 100%;
 }
 .tb .b {
   flex: none;
@@ -167,7 +227,6 @@ mark.hl {
   gap: --spacing(2);
   padding: --spacing(2.5) --spacing(3.5);
   transition:
-    transform var(--duration-header) var(--ease-standard),
     background-color var(--duration-fade),
     box-shadow var(--duration-fade);
 }
@@ -191,12 +250,6 @@ mark.hl {
   backdrop-filter: blur(14px) saturate(1.3);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--note-border) 70%, transparent);
 }
-.ed[data-head-hidden] .ed-head {
-  transform: translateY(-105%);
-}
-.ed[data-head-hidden] .ed-scroll {
-  mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
-}
 .ed .note-in {
   position: relative;
   display: grid;
@@ -210,9 +263,7 @@ mark.hl {
   position: sticky;
   top: var(--tb-top, 64px);
   z-index: 6;
-  transition:
-    top var(--duration-header) var(--ease-standard),
-    box-shadow var(--duration-fade);
+  transition: box-shadow var(--duration-fade);
 }
 .n-title {
   width: 100%;
@@ -416,9 +467,6 @@ textarea.n-title {
   .ed-head {
     padding: --spacing(2.5) --spacing(2.5) 0;
   }
-  .ed[data-head-hidden] .ed-scroll {
-    mask-image: none;
-  }
   .ed-scroll,
   .ed .note-in,
   .ed .ed-body,
@@ -465,5 +513,12 @@ textarea.n-title {
   .ed .tb .b svg {
     width: 18px;
     height: 18px;
+  }
+  .ed .tb .b.tb-media {
+    width: auto;
+  }
+  /* The bar grows up from the bottom, and its last button stays put. */
+  .tb[data-expanded] .tb-end {
+    grid-row: var(--tb-rows);
   }
 }

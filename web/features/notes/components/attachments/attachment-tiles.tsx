@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Pause, Play, X } from "lucide-react";
+import { CircleAlert, Maximize2, Pause, Play, X } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useAttachmentBlob } from "../../hooks/use-attachment-blob";
@@ -19,7 +19,7 @@ export interface Upload {
   controller: AbortController;
 }
 
-const formatTime = (seconds: number) =>
+export const formatTime = (seconds: number) =>
   Number.isFinite(seconds)
     ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`
     : "0:00";
@@ -128,7 +128,8 @@ export function VoiceCard({
   onPointerDown,
   onKeyDown,
   onDelete,
-}: TileProps) {
+  onOpen,
+}: TileProps & { onOpen?: () => void }) {
   const { blobUrl, error, retry } = useAttachmentBlob(noteId, attachment.id);
   const audio = React.useRef<HTMLAudioElement>(null);
   const bar = React.useRef<HTMLDivElement>(null);
@@ -243,6 +244,17 @@ export function VoiceCard({
         <span className="a-fill" />
         <span className="a-knob" />
       </div>
+      {onOpen && state === "ready" && (
+        <button
+          type="button"
+          className="t-x t-max"
+          aria-label={`${name}, open player`}
+          title="Open"
+          onClick={onOpen}
+        >
+          <Maximize2 aria-hidden />
+        </button>
+      )}
       {onDelete && (
         <button
           type="button"
