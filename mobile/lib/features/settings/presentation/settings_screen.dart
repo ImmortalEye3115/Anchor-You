@@ -21,7 +21,6 @@ import '../../../core/theme/note_typography.dart';
 import '../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../core/widgets/anchor_dialog.dart';
 import '../../../core/widgets/anchor_logo.dart';
-import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/check_circle.dart';
@@ -748,9 +747,20 @@ class _About extends ConsumerWidget {
                   'https://github.com/ZhFahim/anchor',
                 ),
               ])
-                BarTextButton(
-                  label: label,
-                  onPressed: () => launchExternal(context, link),
+                Pressable(
+                  style: PressStyle.plain,
+                  onTap: () => launchExternal(context, link),
+                  semanticLabel: label,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      label,
+                      style: AppTypography.secondary.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colors.accentInk,
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),
