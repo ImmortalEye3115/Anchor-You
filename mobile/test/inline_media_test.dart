@@ -226,7 +226,12 @@ void main() {
     expect(wide.width, closeTo((390 - 32) * 0.78, 1));
     expect(wide.height, closeTo(wide.width * 2 / 3, 1));
 
-    await tester.tap(find.byType(InlineMedia).at(1));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(InlineMedia).at(1),
+        matching: find.byType(Image),
+      ),
+    );
     await settle();
     expect(opened, isEmpty);
     expect(find.bySemanticsLabel('Take out of the text'), findsOneWidget);
