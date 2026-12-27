@@ -1,20 +1,24 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:anchor/core/network/connectivity_provider.dart';
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/notes/data/repository/note_attachments_repository.dart';
+import 'package:anchor/features/notes/data/waveform.dart';
 import 'package:anchor/features/notes/domain/note_attachment.dart';
 import 'package:anchor/features/notes/domain/note_media.dart';
 import 'package:anchor/features/notes/presentation/editor/editor_palette.dart';
 import 'package:anchor/features/notes/presentation/editor/inline_media.dart';
 import 'package:anchor/features/notes/presentation/editor/rich_text_editor.dart';
 import 'package:anchor/features/notes/presentation/widgets/add_sheet.dart';
+import 'package:anchor/features/notes/presentation/widgets/audio_stage.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_attachments_strip.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_surface.dart';
 import 'package:anchor/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +27,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _Repository extends Mock implements NoteAttachmentsRepository {}
+
+Future<void> shot(WidgetTester tester, String name) async {
+  final box = tester.allRenderObjects.whereType<RenderRepaintBoundary>().first;
+  final data = (await tester.runAsync(
+    () async => (await box.toImage(
+      pixelRatio: 1.4,
+    )).toByteData(format: ui.ImageByteFormat.png),
+  ))!;
+  final text = base64Encode(data.buffer.asUint8List());
+  for (var i = 0; i < text.length; i += 3000) {
+    final end = i + 3000 > text.length ? text.length : i + 3000;
+    // ignore: avoid_print
+    print('SHOT $name ${text.substring(i, end)}');
+  }
+}
 
 void main() {
   late Directory folder;
@@ -224,10 +243,32 @@ void main() {
     await settle();
     expect(opened, isEmpty);
     expect(find.bySemanticsLabel('Take out of the text'), findsOneWidget);
+    await shot(tester, 'a');
     await tester.tap(find.bySemanticsLabel('Full width'));
     await settle();
     expect(editor.currentState!.getContent(), contains('a-1#full'));
     expect(focus.hasFocus, isFalse, reason: 'no keyboard for a button');
+
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Cut'));
+    await settle();
+    expect(copied, line(1).replaceFirst(')', '#full)'));
+    expect(editor.currentState!.getContent(), isNot(contains('a-1')));
 
     await tester.tap(find.text('Media · 2'));
     await settle();
@@ -235,7 +276,48 @@ void main() {
     await settle();
     await tester.tap(find.bySemanticsLabel('photo 1.png, open').last);
     await settle();
-    expect(find.byType(InlineMedia, skipOffstage: false), findsNWidgets(4));
+    expect(find.byType(InlineMedia, skipOffstage: false), findsNWidgets(3));
+  });
+
+  testWidgets('the player shows the waveform and its length', (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          waveformProvider.overrideWith(
+            (ref, file) async => [
+              for (var i = 0; i < 400; i++)
+                0.15 + 0.8 * math.sin(i / 23).abs() * math.sin(i * 1.7).abs(),
+            ],
+          ),
+        ],
+        child: RepaintBoundary(
+          key: const ValueKey('stage'),
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.dark(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const Material(
+              color: Colors.black,
+              child: AudioStage(name: 'Memo.m4a', file: '/memo.m4a'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<WaveformPainter>()
+        .single;
+    expect(painter.peaks, hasLength(400));
+    expect(find.text('0:00'), findsNWidgets(2));
+    await shot(tester, 'b');
   });
 
   testWidgets('a note without files has a button that adds the first', (

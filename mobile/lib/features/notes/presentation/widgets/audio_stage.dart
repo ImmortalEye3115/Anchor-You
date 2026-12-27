@@ -167,8 +167,8 @@ class _AudioStageState extends ConsumerState<AudioStage> {
                 onTap: _isFailed ? null : _toggle,
                 semanticLabel: playLabel,
                 child: Container(
-                  width: AnchorTokens.space64,
-                  height: AnchorTokens.space64,
+                  width: AnchorTokens.space64, // off-scale: a big Play
+                  height: AnchorTokens.space64, // off-scale: as above
                   decoration: const BoxDecoration(
                     color: AnchorTokens.colorMediaText,
                     shape: BoxShape.circle,
