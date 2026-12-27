@@ -1472,6 +1472,7 @@ void main() {
         'id': 'n1',
         'remindAt': '2026-09-09T07:00',
         'recurrence': 'none',
+        'resetsChecklist': false,
         'baseVersion': 5,
       });
     });
