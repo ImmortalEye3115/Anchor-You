@@ -537,8 +537,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
   VoidCallback? _removeFromText(String attachmentId) {
     final markdown = _markdown;
     if (markdown == null) {
-      final edit = _editor?.removeMedia(attachmentId);
-      return edit == null ? null : edit.undo;
+      return _editor?.removeMedia(attachmentId)?.undo;
     }
     final before = markdown.controller.text;
     final after = [
