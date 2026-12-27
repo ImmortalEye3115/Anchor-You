@@ -42,5 +42,7 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 /tmp/emulator.log; exit 1; }
+          keytool -genkeypair -keystore android/app/k.jks -alias test -storepass testtest -keypass testtest -keyalg RSA -keysize 2048 -validity 30 -dname CN=t
+          printf 'storePassword=testtest\nkeyPassword=testtest\nkeyAlias=test\nstoreFile=./k.jks\n' > android/key.properties
           sed -i '46s#^#<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>#; 24,46s#android:exported="false"#android:exported="true"#' android/app/src/main/AndroidManifest.xml
           flutter test integration_test/tmp_pdf_test.dart -d emulator-5554
