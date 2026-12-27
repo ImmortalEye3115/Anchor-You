@@ -234,7 +234,14 @@ const _entities = {
   'apos': "'",
   'nbsp': '\u00a0',
 };
-const _highlightNames = {'yellow', 'green', 'blue', 'pink', 'purple'};
+const _highlightNames = {
+  'yellow',
+  'green',
+  'blue',
+  'pink',
+  'purple',
+  'red',
+};
 
 final _punctuation = RegExp(r'[!-/:-@\[-`{-~]');
 final _alphanumeric = RegExp(r'[\p{L}\p{N}]', unicode: true);

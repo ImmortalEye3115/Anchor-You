@@ -1,10 +1,40 @@
 "use client";
 
 import { useId } from "react";
+import { LOGO_DRAWING, LOGO_RADIUS } from "@/features/look/theme-css";
 import { cn } from "@/lib/utils";
 
-/** The app icon, in its 1024 by 1024 units. */
+/** The app icon, in the theme's colors; the original look has its own. */
 export function AnchorLogo({ className }: { className?: string }) {
+  const clip = `${useId()}clip`;
+  return (
+    <>
+      <svg
+        viewBox="0 0 1024 1024"
+        aria-hidden
+        className={cn(
+          "flex-none rounded-sm shadow-edge in-data-[look=anchor]:hidden",
+          className,
+        )}
+      >
+        <clipPath id={clip}>
+          <rect width="1024" height="1024" rx={LOGO_RADIUS} />
+        </clipPath>
+        <g
+          clipPath={`url(#${clip})`}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: our own drawing
+          dangerouslySetInnerHTML={{ __html: LOGO_DRAWING }}
+        />
+      </svg>
+      <OriginalLogo
+        className={cn("not-in-data-[look=anchor]:hidden", className)}
+      />
+    </>
+  );
+}
+
+/** Anchor's own icon, in its 1024 by 1024 units. */
+function OriginalLogo({ className }: { className?: string }) {
   const id = useId();
   const paper = `${id}paper`;
   const top = `${id}top`;

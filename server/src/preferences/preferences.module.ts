@@ -7,5 +7,6 @@ import { PreferencesService } from './preferences.service';
   imports: [AuthModule],
   controllers: [PreferencesController],
   providers: [PreferencesService],
+  exports: [PreferencesService],
 })
 export class PreferencesModule {}

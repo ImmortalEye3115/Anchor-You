@@ -30,6 +30,7 @@ export const StorageConfig = registerAs('storage', () => {
     uploadsDir,
     profilesDir: path.join(uploadsDir, 'profiles'),
     attachmentsDir: path.join(uploadsDir, 'attachments'),
+    fontsDir: path.join(uploadsDir, 'fonts'),
   };
 });
 

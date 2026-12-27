@@ -12,7 +12,7 @@ const MAX_HEADER = 3;
 
 const ALPHANUMERIC = /[\p{L}\p{N}]/u;
 
-const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink', 'purple'];
+const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink', 'purple', 'red'];
 
 /** Line starts a markdown reader would take as a block marker. */
 const BLOCK_START =

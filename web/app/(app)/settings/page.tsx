@@ -6,7 +6,6 @@ import {
   ApiTokenSection,
   AppearanceSection,
   DeleteAccountSection,
-  EditorSection,
   ImportExportSection,
   LockedNotesSection,
   PasswordSection,
@@ -24,7 +23,6 @@ export default function SettingsPage() {
         <div className="grid min-w-0 gap-8">
           <ProfileSection />
           <AppearanceSection />
-          <EditorSection />
           <LockedNotesSection />
           <ApiTokenSection />
           <ImportExportSection />
@@ -36,10 +34,25 @@ export default function SettingsPage() {
                 <AnchorLogo className="size-10 rounded-md shadow-edge" />
                 <div className="grid">
                   <b className="font-semibold text-ui">
-                    Anchor {process.env.NEXT_PUBLIC_APP_VERSION}
+                    Anchor Notes {process.env.NEXT_PUBLIC_APP_VERSION}
                   </b>
                   <span className="text-meta text-muted-foreground">
-                    Your thoughts, secured.
+                    <a
+                      href="https://github.com/ImmortalEye3115/Anchor-You"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Anchor You
+                    </a>
+                    , a fork of{" "}
+                    <a
+                      href="https://github.com/ZhFahim/anchor"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Anchor
+                    </a>{" "}
+                    by ZhFahim
                   </span>
                 </div>
               </div>

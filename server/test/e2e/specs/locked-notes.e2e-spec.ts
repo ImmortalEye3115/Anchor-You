@@ -229,7 +229,7 @@ describe('locked notes', () => {
 
   it('keeps the choices for new locks with the account', async () => {
     const before = await send('get', '/api/preferences').expect(200);
-    expect(before.body).toEqual({
+    expect(before.body).toMatchObject({
       lockShowsTitle: false,
       lockIsSearchable: false,
     });
@@ -237,7 +237,7 @@ describe('locked notes', () => {
       .send({ lockShowsTitle: true })
       .expect(200);
     const after = await owner.http.get('/api/preferences').expect(200);
-    expect(after.body).toEqual({
+    expect(after.body).toMatchObject({
       lockShowsTitle: true,
       lockIsSearchable: false,
     });

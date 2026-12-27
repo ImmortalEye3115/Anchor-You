@@ -9,6 +9,7 @@ class ShareContext {
     this.userId,
     this.themeMode = ThemeMode.system,
     this.density = DisplayDensity.standard,
+    this.seed,
     this.tags = const [],
   });
 
@@ -19,6 +20,9 @@ class ShareContext {
   final ThemeMode themeMode;
   final DisplayDensity density;
 
+  /// What the app's colors are built from; null for the original ones.
+  final Color? seed;
+
   /// In name order.
   final List<Tag> tags;
 
@@ -27,6 +31,7 @@ class ShareContext {
     'userId': userId,
     'theme': themeMode.name,
     'density': density.name,
+    if (seed case final seed?) 'seed': seed.toARGB32(),
     'tags': [
       for (final tag in tags)
         {'id': tag.id, 'name': tag.name, 'color': tag.color},
@@ -44,6 +49,10 @@ class ShareContext {
       density:
           DisplayDensity.values.asNameMap()[json['density']] ??
           DisplayDensity.standard,
+      seed: switch (json['seed']) {
+        final int seed => Color(seed),
+        _ => null,
+      },
       tags: [
         if (tags is List)
           for (final tag in tags)

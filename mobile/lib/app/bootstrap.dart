@@ -85,14 +85,9 @@ Future<AppBootstrap> initializeApp({
     orElse: () => DisplayDensity.standard,
   );
 
-  final savedFont = await preferences.getNoteFont();
   final savedTextSize = await preferences.getNoteTextSize();
   final editorPreferences = EditorPreferences(
     sortChecklistItems: await preferences.getSortChecklistItems(),
-    noteFont: NoteFont.values.firstWhere(
-      (font) => font.name == savedFont,
-      orElse: () => NoteFont.sans,
-    ),
     noteTextSize: NoteTextSize.values.firstWhere(
       (textSize) => textSize.name == savedTextSize,
       orElse: () => NoteTextSize.standard,

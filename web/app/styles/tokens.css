@@ -237,6 +237,8 @@
   --color-hl-pink-ink: var(--hl-pink-ink);
   --color-hl-purple: var(--hl-purple);
   --color-hl-purple-ink: var(--hl-purple-ink);
+  --color-hl-red: var(--hl-red);
+  --color-hl-red-ink: var(--hl-red-ink);
   --shadow-*: initial;
   --shadow-raised: var(--sh-raised);
   --shadow-floating: var(--sh-floating);
@@ -362,6 +364,7 @@
   --hl-blue-ink: #0d8aaf;
   --hl-pink-ink: #d7469c;
   --hl-purple-ink: #ad59db;
+  --hl-red-ink: #e0483b;
   --sh-raised: 0px 1px 2px 0px rgb(45 49 66 / 0.05), 0px 8px 24px 0px rgb(45 49 66 / 0.06);
   --sh-floating: 0px 8px 22px 0px rgb(0 0 0 / 0.14);
   --sh-menu: 0px 1px 2px 0px rgb(45 49 66 / 0.06), 0px 4px 10px -2px rgb(45 49 66 / 0.1), 0px 16px 32px -8px rgb(45 49 66 / 0.14);
@@ -421,6 +424,7 @@
   --hl-blue-ink: #0293d8;
   --hl-pink-ink: #e34991;
   --hl-purple-ink: #a863ea;
+  --hl-red-ink: #ee5a4d;
   --sh-raised: 0px 1px 2px 0px rgb(0 0 0 / 0.3), 0px 8px 24px 0px rgb(0 0 0 / 0.25);
   --sh-floating: 0px 8px 22px 0px rgb(0 0 0 / 0.14);
   --sh-menu: inset 0px 1px 0px 0px rgb(255 255 255 / 0.06), 0px 1px 2px 0px rgb(0 0 0 / 0.35), 0px 8px 18px -4px rgb(0 0 0 / 0.35), 0px 22px 44px -12px rgb(0 0 0 / 0.45);
@@ -480,6 +484,7 @@
   --hl-blue-ink: #0d8aaf;
   --hl-pink-ink: #d7469c;
   --hl-purple-ink: #ad59db;
+  --hl-red-ink: #e0483b;
   --sh-raised: 0px 1px 2px 0px rgb(45 49 66 / 0.05), 0px 8px 24px 0px rgb(45 49 66 / 0.06);
   --sh-floating: 0px 8px 22px 0px rgb(0 0 0 / 0.14);
   --sh-menu: 0px 1px 2px 0px rgb(45 49 66 / 0.06), 0px 4px 10px -2px rgb(45 49 66 / 0.1), 0px 16px 32px -8px rgb(45 49 66 / 0.14);

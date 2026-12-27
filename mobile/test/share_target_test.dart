@@ -149,6 +149,7 @@ void main() {
       expect(read.userId, 'u1');
       expect(read.themeMode, ThemeMode.dark);
       expect(read.density, DisplayDensity.compact);
+      expect(read.seed, isNull);
       expect(read.tags.single, context.tags.single);
     });
 

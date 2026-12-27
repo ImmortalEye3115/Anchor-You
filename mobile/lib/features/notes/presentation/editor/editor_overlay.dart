@@ -168,7 +168,8 @@ class EditorOverlay extends StatelessWidget {
           EditorTool.green ||
           EditorTool.blue ||
           EditorTool.pink ||
-          EditorTool.purple:
+          EditorTool.purple ||
+          EditorTool.red:
         this.controller.pickHighlight(tool.highlightName!);
       case EditorTool.removeHighlight:
         this.controller.removeHighlight();

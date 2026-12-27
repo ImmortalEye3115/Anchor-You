@@ -39,7 +39,14 @@ bool canBeMarkdown(List<dynamic> ops) =>
     ops.every((op) => op is Map && op['insert'] is String);
 
 const _indentUnit = '    ';
-const _highlightNames = {'yellow', 'green', 'blue', 'pink', 'purple'};
+const _highlightNames = {
+  'yellow',
+  'green',
+  'blue',
+  'pink',
+  'purple',
+  'red',
+};
 
 final _rule = RegExp(r'^-{3,}$');
 final _alphanumeric = RegExp(r'[\p{L}\p{N}]', unicode: true);

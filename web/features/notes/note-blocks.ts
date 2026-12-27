@@ -9,7 +9,7 @@ export interface InlineRun {
   strike?: boolean;
   code?: boolean;
   link?: string;
-  /** A highlight name: yellow, green, blue, pink or purple. */
+  /** A highlight name: yellow, green, blue, pink, purple or red. */
   highlight?: string;
 }
 

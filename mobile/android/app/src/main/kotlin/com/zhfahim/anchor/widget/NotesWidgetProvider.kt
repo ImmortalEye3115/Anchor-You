@@ -8,7 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
-import com.zhfahim.anchor.MainActivity
+import com.zhfahim.anchor.AnchorActivity
 import com.zhfahim.anchor.R
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
@@ -58,9 +58,9 @@ class NotesWidgetProvider : AppWidgetProvider() {
         )
 
         // List rows can't carry their own PendingIntent; they fill the note id
-        // into this template as an extra, and MainActivity turns it into the
+        // into this template as an extra, and AnchorActivity turns it into the
         // data URI home_widget expects.
-        val templateIntent = Intent(context, MainActivity::class.java).apply {
+        val templateIntent = Intent(context, AnchorActivity::class.java).apply {
             action = HomeWidgetLaunchIntent.HOME_WIDGET_LAUNCH_ACTION
         }
         views.setPendingIntentTemplate(
@@ -77,7 +77,7 @@ class NotesWidgetProvider : AppWidgetProvider() {
     }
 
     private fun launchIntent(context: Context, uri: String): PendingIntent =
-        HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, Uri.parse(uri))
+        HomeWidgetLaunchIntent.getActivity(context, AnchorActivity::class.java, Uri.parse(uri))
 
     private fun isLoggedIn(context: Context): Boolean {
         val json = HomeWidgetPlugin.getData(context)

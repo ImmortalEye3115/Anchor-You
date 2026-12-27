@@ -210,6 +210,7 @@ describe('AuthService', () => {
     uploadsDir: '/data/uploads',
     profilesDir: '/data/uploads/profiles',
     attachmentsDir: '/data/uploads/attachments',
+    fontsDir: '/tmp/fonts',
   };
 
   beforeEach(() => {

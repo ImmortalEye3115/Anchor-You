@@ -2,9 +2,18 @@
 
 import { useTheme } from "next-themes";
 import { RadioCards } from "@/components/ui/radio-cards";
+import { Switch } from "@/components/ui/switch";
+import { FontList, ThemeColors } from "@/features/look";
+import { usePreferencesStore } from "@/features/preferences";
 import { switchTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { Row, RowText, Section } from "./settings-blocks";
+import {
+  Row,
+  RowText,
+  SaveStatus,
+  Section,
+  useSaveStatus,
+} from "./settings-blocks";
 
 function ThemeThumb({ theme }: { theme: "light" | "dark" }) {
   return (
@@ -26,6 +35,8 @@ function ThemeThumb({ theme }: { theme: "light" | "dark" }) {
 
 export function AppearanceSection() {
   const { theme = "system", setTheme } = useTheme();
+  const { editor, setEditorPreference } = usePreferencesStore();
+  const [saveStatus, setSaveStatus] = useSaveStatus();
   const frameClass =
     "relative mb-2 h-16 overflow-hidden rounded-md shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--border)_80%,transparent)]";
   return (
@@ -74,6 +85,39 @@ export function AppearanceSection() {
               ),
             },
           ]}
+        />
+      </Row>
+      <Row className="grid gap-3.5">
+        <RowText
+          title="Theme color"
+          text="Changes the colors and the icon in this browser."
+        />
+        <ThemeColors />
+      </Row>
+      <Row className="grid gap-3.5">
+        <RowText
+          title="Font"
+          text="For the whole app in this browser. The star makes it the default on all your devices."
+        />
+        <FontList />
+      </Row>
+      <Row>
+        <RowText
+          title={
+            <label htmlFor="sort-checked">
+              Move checked items to the bottom
+            </label>
+          }
+          text="Checked items move below the unchecked ones."
+          saved={<SaveStatus state={saveStatus} />}
+        />
+        <Switch
+          id="sort-checked"
+          checked={editor.sortChecklistItems}
+          onCheckedChange={(on) => {
+            setEditorPreference("sortChecklistItems", on);
+            setSaveStatus("saved");
+          }}
         />
       </Row>
     </Section>

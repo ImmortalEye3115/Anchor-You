@@ -9,6 +9,7 @@ class StorageKeys {
   static const userData = 'user_data';
   static const themeMode = 'theme_mode';
   static const materialYou = 'material_you';
+  static const look = 'look';
   static const lockAfterMinutes = 'locks_lock_after_minutes';
   static const lockShowsTitle = 'locks_show_title';
   static const lockIsSearchable = 'locks_searchable';

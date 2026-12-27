@@ -11,8 +11,10 @@ import 'app/router/app_router.dart';
 import 'core/motion/springs.dart';
 import 'core/storage/preferences_repository.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/app_typography.dart';
 import 'features/home_widget/data/home_widget_service.dart';
 import 'features/locked_notes/lock_watcher.dart';
+import 'features/look/look_controller.dart';
 import 'features/material_you/material_you_controller.dart';
 import 'features/reminders/data/reminder_scheduler.dart';
 import 'features/reminders/presentation/reminder_tap_handler.dart';
@@ -25,14 +27,15 @@ import 'l10n/l10n.dart';
 
 void main() async {
   final bootstrap = await initializeApp();
-  final materialYou = await loadMaterialYou(
-    const PreferencesRepository(FlutterSecureStorage()),
-  );
+  const preferences = PreferencesRepository(FlutterSecureStorage());
+  final materialYou = await loadMaterialYou(preferences);
+  final look = await loadLook(preferences);
   runApp(
     ProviderScope(
       overrides: [
         appBootstrapProvider.overrideWithValue(bootstrap),
         initialMaterialYouProvider.overrideWithValue(materialYou),
+        initialLookProvider.overrideWithValue(look),
       ],
       child: const AnchorApp(),
     ),
@@ -68,6 +71,20 @@ class _AnchorAppState extends ConsumerState<AnchorApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     unawaited(ref.read(materialYouControllerProvider.notifier).refresh());
+    unawaited(ref.read(lookControllerProvider.notifier).refresh());
+  }
+
+  /// Widgets that read their text styles without the theme have no other way
+  /// to hear of a new font.
+  void _rebuildAll() {
+    if (!mounted) return;
+    void rebuild(Element element) {
+      element
+        ..markNeedsBuild()
+        ..visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
   }
 
   @override
@@ -78,14 +95,19 @@ class _AnchorAppState extends ConsumerState<AnchorApp>
     final router = ref.watch(goRouterProvider);
     final themeMode = ref.watch(themeModeControllerProvider);
     final density = ref.watch(displayDensityControllerProvider);
-    final seed = ref.watch(
-      materialYouControllerProvider.select((state) => state.seed),
+    final seed = ref.watch(themeSeedProvider);
+    final font = ref.watch(
+      lookControllerProvider.select((look) => look.font),
     );
-    final (font, textSize) = ref.watch(
+    final textSize = ref.watch(
       editorPreferencesControllerProvider.select(
-        (editor) => (editor.noteFont, editor.noteTextSize),
+        (editor) => editor.noteTextSize,
       ),
     );
+    if (font != AppTypography.font) {
+      AppTypography.use(font);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+    }
 
     ref.watch(syncManagerProvider);
     ref.watch(homeWidgetSyncProvider);

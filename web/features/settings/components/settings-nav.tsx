@@ -6,7 +6,6 @@ import {
   KeyRound,
   Lock,
   LockKeyhole,
-  PencilLine,
   SunMoon,
   Trash2,
   UserRound,
@@ -18,7 +17,6 @@ import { onUserScroll } from "@/lib/user-scroll";
 const SECTIONS = [
   { id: "profile", label: "Profile", icon: UserRound },
   { id: "appearance", label: "Appearance", icon: SunMoon },
-  { id: "editor", label: "Editor", icon: PencilLine },
   { id: "locked-notes", label: "Locked notes", icon: LockKeyhole },
   { id: "token", label: "API token", icon: KeyRound },
   { id: "data", label: "Import and export", icon: HardDriveDownload },

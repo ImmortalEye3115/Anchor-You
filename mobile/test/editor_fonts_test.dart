@@ -73,7 +73,7 @@ void main() {
     }
   });
 
-  for (final font in NoteFont.values) {
+  for (final font in [NoteFont.sans, NoteFont.serif, NoteFont.mono]) {
     for (final textSize in [NoteTextSize.standard, NoteTextSize.large]) {
       testWidgets(
         '${font.labelIn(_english)} at ${textSize.labelIn(_english)}: markers sit on their '

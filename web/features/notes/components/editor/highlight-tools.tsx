@@ -36,6 +36,7 @@ const COLOR_NAMES: Record<HighlightColor, string> = {
   blue: "Blue",
   pink: "Pink",
   purple: "Purple",
+  red: "Red",
 };
 
 const LAST_KEY = "anchor.highlight.last";

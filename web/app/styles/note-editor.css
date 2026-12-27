@@ -19,6 +19,10 @@
   --hlc: var(--hl-purple);
   --hli: var(--hl-purple-ink);
 }
+[data-hl="red"] {
+  --hlc: var(--hl-red);
+  --hli: var(--hl-red-ink);
+}
 mark.hl {
   color: inherit;
   background: none;

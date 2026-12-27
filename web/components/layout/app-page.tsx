@@ -121,7 +121,7 @@ const topButtonVariants = cva(
         default:
           "bg-transparent text-muted-foreground hover:bg-foreground/6 hover:text-foreground aria-expanded:bg-foreground/6 aria-expanded:text-foreground aria-pressed:bg-foreground aria-pressed:text-card aria-pressed:shadow-xs",
         primary:
-          "bg-foreground font-semibold text-card hover:bg-[color-mix(in_srgb,var(--foreground)_88%,var(--card))]",
+          "bg-primary font-semibold text-card hover:bg-[color-mix(in_srgb,var(--primary)_88%,var(--card))]",
       },
     },
     defaultVariants: { variant: "default" },
@@ -286,7 +286,7 @@ export function Fab({
     <Comp
       aria-label={label}
       className={cn(
-        "absolute right-5 bottom-6 z-(--z-float) hidden size-14 cursor-pointer place-items-center rounded-fab border-0 bg-foreground text-card shadow-fab max-md:grid [&_svg]:size-6",
+        "absolute right-5 bottom-6 z-(--z-float) hidden size-14 cursor-pointer place-items-center rounded-fab border-0 bg-primary text-card shadow-fab max-md:grid [&_svg]:size-6",
         className,
       )}
       {...rest}

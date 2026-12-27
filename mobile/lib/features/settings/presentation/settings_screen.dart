@@ -21,6 +21,7 @@ import '../../../core/theme/note_typography.dart';
 import '../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../core/widgets/anchor_dialog.dart';
 import '../../../core/widgets/anchor_logo.dart';
+import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/check_circle.dart';
@@ -37,6 +38,9 @@ import '../../auth/presentation/oidc_config_provider.dart';
 import '../../locked_notes/lock_options_sheet.dart';
 import '../../locked_notes/lock_preferences.dart';
 import '../../locked_notes/locked_notes.dart';
+import '../../look/font_list.dart';
+import '../../look/look_controller.dart';
+import '../../look/theme_colors.dart';
 import '../../material_you/material_you_controller.dart';
 import '../../notes/presentation/notes_controller.dart';
 import '../../server/data/server_info_provider.dart';
@@ -78,8 +82,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               if (user != null) _AccountCard(user: user),
               gap,
               const _AppearanceSection(),
-              gap,
-              const _EditorSection(),
               gap,
               const _LockedNotesSection(),
               gap,
@@ -167,6 +169,9 @@ class _AppearanceSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final density = ref.watch(displayDensityControllerProvider);
     final materialYou = ref.watch(materialYouControllerProvider);
+    final font = ref.watch(lookControllerProvider.select((look) => look.font));
+    final editor = ref.watch(editorPreferencesControllerProvider);
+    final controller = ref.read(editorPreferencesControllerProvider.notifier);
     final l10n = context.l10n;
     return Section(
       label: l10n.settingsAppearance,
@@ -178,10 +183,43 @@ class _AppearanceSection extends ConsumerWidget {
               label: l10n.settingsMaterialYou,
               subtitle: l10n.settingsMaterialYouHelp,
               value: materialYou.isEnabled,
-              onChanged: ref
-                  .read(materialYouControllerProvider.notifier)
-                  .setEnabled,
+              onChanged: ref.read(lookControllerProvider.notifier).useWallpaper,
             ),
+          StackedListTile(
+            label: l10n.themeColor,
+            subtitle: l10n.themeColorHelp,
+            child: const ThemeColors(),
+          ),
+          StackedListTile(
+            label: l10n.settingsFont,
+            subtitle: l10n.settingsFontHelp,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                _EditorPreview(
+                  typography: NoteTypography(
+                    font: font,
+                    textSize: editor.noteTextSize,
+                    lineHeight: context.density.noteLineHeight,
+                  ),
+                ),
+                const FontList(),
+              ],
+            ),
+          ),
+          StackedListTile(
+            label: l10n.settingsTextSize,
+            child: SegmentedControl<NoteTextSize>(
+              semanticLabel: l10n.settingsTextSize,
+              value: editor.noteTextSize,
+              segments: [
+                for (final size in NoteTextSize.values)
+                  Segment(value: size, label: size.labelIn(l10n)),
+              ],
+              onChanged: controller.setNoteTextSize,
+            ),
+          ),
           StackedListTile(
             label: l10n.settingsDensity,
             subtitle: l10n.settingsDensityHelp,
@@ -196,6 +234,12 @@ class _AppearanceSection extends ConsumerWidget {
                   .read(displayDensityControllerProvider.notifier)
                   .setDensity(option),
             ),
+          ),
+          SwitchRow(
+            label: l10n.settingsMoveChecked,
+            subtitle: l10n.settingsMoveCheckedHelp,
+            value: editor.sortChecklistItems,
+            onChanged: controller.setSortChecklistItems,
           ),
         ],
       ),
@@ -243,65 +287,6 @@ class _ThemePicker extends ConsumerWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _EditorSection extends ConsumerWidget {
-  const _EditorSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final editor = ref.watch(editorPreferencesControllerProvider);
-    final controller = ref.read(editorPreferencesControllerProvider.notifier);
-    final l10n = context.l10n;
-    return Section(
-      label: l10n.settingsEditor,
-      child: GroupedList(
-        children: [
-          _EditorPreview(
-            typography: NoteTypography(
-              font: editor.noteFont,
-              textSize: editor.noteTextSize,
-              lineHeight: context.density.noteLineHeight,
-            ),
-          ),
-          StackedListTile(
-            label: l10n.settingsFont,
-            child: SegmentedControl<NoteFont>(
-              semanticLabel: l10n.settingsFont,
-              value: editor.noteFont,
-              segments: [
-                for (final font in NoteFont.values)
-                  Segment(
-                    value: font,
-                    label: font.labelIn(l10n),
-                    fontFamily: font.family,
-                  ),
-              ],
-              onChanged: controller.setNoteFont,
-            ),
-          ),
-          StackedListTile(
-            label: l10n.settingsTextSize,
-            child: SegmentedControl<NoteTextSize>(
-              semanticLabel: l10n.settingsTextSize,
-              value: editor.noteTextSize,
-              segments: [
-                for (final size in NoteTextSize.values)
-                  Segment(value: size, label: size.labelIn(l10n)),
-              ],
-              onChanged: controller.setNoteTextSize,
-            ),
-          ),
-          SwitchRow(
-            label: l10n.settingsMoveChecked,
-            subtitle: l10n.settingsMoveCheckedHelp,
-            value: editor.sortChecklistItems,
-            onChanged: controller.setSortChecklistItems,
-          ),
-        ],
       ),
     );
   }
@@ -379,8 +364,15 @@ class _EditorPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = context.anchor.appText;
     return ExcludeSemantics(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, context.density.space16, 16, 4),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: context.density.space12,
+        ),
+        decoration: BoxDecoration(
+          color: context.anchor.appPage,
+          borderRadius: BorderRadius.circular(AnchorTokens.radiusLg),
+        ),
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: typography.scale),
           duration: context.motion(AnchorTokens.motionDurationFade),
@@ -730,15 +722,38 @@ class _About extends ConsumerWidget {
           ),
           Text(
             version.isEmpty
-                ? context.l10n.settingsAppNameShort
+                ? context.l10n.appName
                 : context.l10n.settingsAppVersion(version),
             style: AppTypography.secondary.copyWith(
               fontWeight: FontWeight.w600,
               color: colors.appText,
             ),
           ),
-          Text(context.l10n.settingsTagline, style: style),
-          const SizedBox(height: 8),
+          Text(
+            context.l10n.settingsFork,
+            style: style,
+            textAlign: TextAlign.center,
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            children: [
+              for (final (label, link) in [
+                (
+                  context.l10n.settingsForkLink,
+                  'https://github.com/ImmortalEye3115/Anchor-You',
+                ),
+                (
+                  context.l10n.settingsOriginalLink,
+                  'https://github.com/ZhFahim/anchor',
+                ),
+              ])
+                BarTextButton(
+                  label: label,
+                  onPressed: () => launchExternal(context, link),
+                ),
+            ],
+          ),
           server,
         ],
       ),

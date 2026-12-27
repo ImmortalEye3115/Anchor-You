@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_theme_background">#121318</color>
+    <color name="splash_blue_background">#121318</color>
+    <color name="splash_original_background">#111214</color>
+</resources>

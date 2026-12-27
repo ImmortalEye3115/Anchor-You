@@ -238,6 +238,12 @@ abstract class AppLocalizations {
   /// **'Mono'**
   String get noteFontMono;
 
+  /// The phone’s own font, as a choice of font.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get noteFontSystem;
+
   /// Note text size.
   ///
   /// In en, this message translates to:
@@ -1135,8 +1141,158 @@ abstract class AppLocalizations {
   /// Under the Wallpaper colors switch.
   ///
   /// In en, this message translates to:
-  /// **'Match the app to your wallpaper.'**
+  /// **'Match the app and its icon to your wallpaper. Some home screens drop the app’s icon when it changes; you can add it back from the app list.'**
   String get settingsMaterialYouHelp;
+
+  /// Setting that picks the color of the app and its icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme color'**
+  String get themeColor;
+
+  /// Under Theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes the colors and the icon on this phone.'**
+  String get themeColorHelp;
+
+  /// The theme with the original app’s orange look and icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Anchor'**
+  String get themeOriginal;
+
+  /// Name of a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get themeBlue;
+
+  /// Name of a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get themePurple;
+
+  /// Name of a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get themePink;
+
+  /// Name of a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get themeRed;
+
+  /// Name of a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get themeAmber;
+
+  /// Name of a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get themeGreen;
+
+  /// Name of a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get themeTeal;
+
+  /// Beside the buttons under the theme colors.
+  ///
+  /// In en, this message translates to:
+  /// **'{color} is the default on all your devices.'**
+  String themeIsDefault(String color);
+
+  /// Beside the buttons under the theme colors.
+  ///
+  /// In en, this message translates to:
+  /// **'{color}, only on this phone. The default is {normal}.'**
+  String themeIsHere(String color, String normal);
+
+  /// Beside the buttons under the theme colors, while Wallpaper colors is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Using your wallpaper’s colors.'**
+  String get themeIsWallpaper;
+
+  /// Button that uses the theme color on all the account’s devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as default'**
+  String get themeSetDefault;
+
+  /// Message after Set as default.
+  ///
+  /// In en, this message translates to:
+  /// **'{color} is now the default'**
+  String themeDefaultSet(String color);
+
+  /// Button that goes back to the usual theme color on all devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default'**
+  String get themeRestore;
+
+  /// Title of the question before the usual theme color comes back.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the default color?'**
+  String get themeRestoreTitle;
+
+  /// Text of the question before the usual theme color comes back.
+  ///
+  /// In en, this message translates to:
+  /// **'All your devices go back to Blue, or to the wallpaper’s colors on phones that use them.'**
+  String get themeRestoreMessage;
+
+  /// Message after Restore default.
+  ///
+  /// In en, this message translates to:
+  /// **'Default color restored'**
+  String get themeRestored;
+
+  /// Message when a default color or font could not be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the default. Check your connection.'**
+  String get lookNotSaved;
+
+  /// Message when Undo of a default color or font failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo that. Check your connection.'**
+  String get lookNotUndone;
+
+  /// Button and sheet title for a theme color of one’s own.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom color'**
+  String get customColor;
+
+  /// Label of the field for a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex or RGB'**
+  String get customColorField;
+
+  /// Error under the field for a theme color.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it like #374A8B or 55, 74, 139.'**
+  String get customColorInvalid;
+
+  /// Button that takes the theme color picked in the sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this color'**
+  String get customColorUse;
 
   /// Setting for how tightly the app spaces notes and other items.
   ///
@@ -1174,17 +1330,101 @@ abstract class AppLocalizations {
   /// **'Automatic'**
   String get themeAutomatic;
 
-  /// Section label in Settings for how notes look and behave while writing.
-  ///
-  /// In en, this message translates to:
-  /// **'Editor'**
-  String get settingsEditor;
-
   /// Setting that picks the typeface used in notes.
   ///
   /// In en, this message translates to:
   /// **'Font'**
   String get settingsFont;
+
+  /// Under Font.
+  ///
+  /// In en, this message translates to:
+  /// **'For the whole app on this phone. The star makes it the default on all your devices.'**
+  String get settingsFontHelp;
+
+  /// Screen reader label of the star beside a font.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {font} on all your devices'**
+  String fontUseEverywhere(String font);
+
+  /// Message after the star beside a font was tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Default font set to {font}'**
+  String fontDefaultSet(String font);
+
+  /// Button that adds a font from the phone’s files.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload font'**
+  String get fontUpload;
+
+  /// The Upload font button while it works.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get fontUploading;
+
+  /// Under the Upload font button.
+  ///
+  /// In en, this message translates to:
+  /// **'.ttf or .otf. Pick the regular, bold and italic files together.'**
+  String get fontUploadHelp;
+
+  /// Message after a font was uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{font} added'**
+  String fontAdded(String font);
+
+  /// Message when a picked file is not a font.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t a .ttf or .otf font'**
+  String get fontNotAFont;
+
+  /// Message when a font could not be uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t upload the font. Check your connection.'**
+  String get fontNotUploaded;
+
+  /// Screen reader label of the button that deletes an uploaded font.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {font}'**
+  String fontDelete(String font);
+
+  /// Title of the question before an uploaded font is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {font}?'**
+  String fontDeleteTitle(String font);
+
+  /// Text of the question before an uploaded font is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices that use it go back to the usual font.'**
+  String get fontDeleteMessage;
+
+  /// Button that deletes an uploaded font.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete font'**
+  String get fontDeleteConfirm;
+
+  /// The Delete font button while it works.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get fontDeleting;
+
+  /// Message when an uploaded font could not be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t delete the font. Check your connection.'**
+  String get fontNotDeleted;
 
   /// Setting that picks how big the text in notes is.
   ///
@@ -1333,7 +1573,7 @@ abstract class AppLocalizations {
   /// The app’s name and version at the bottom of Settings.
   ///
   /// In en, this message translates to:
-  /// **'Anchor {version}'**
+  /// **'Anchor Notes {version}'**
   String settingsAppVersion(String version);
 
   /// The app’s short name, at the top of the menu and the bottom of Settings.
@@ -1342,11 +1582,23 @@ abstract class AppLocalizations {
   /// **'Anchor'**
   String get settingsAppNameShort;
 
-  /// The app’s tagline under its version.
+  /// Under the app’s name at the bottom of Settings.
   ///
   /// In en, this message translates to:
-  /// **'Your thoughts, secured.'**
-  String get settingsTagline;
+  /// **'Anchor You, a fork of Anchor by ZhFahim'**
+  String get settingsFork;
+
+  /// Link to this app’s project at the bottom of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor You'**
+  String get settingsForkLink;
+
+  /// Link to the original project at the bottom of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Anchor'**
+  String get settingsOriginalLink;
 
   /// Title of the logs page and of its menu of actions.
   ///

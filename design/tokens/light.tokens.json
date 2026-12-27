@@ -497,6 +497,22 @@
             "hex": "#ffebee"
           },
           "$deprecated": "Today's background, kept only so the guidelines can show today's look."
+        },
+        "highlight": {
+          "red": {
+            "fill": {
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  1,
+                  0.6314,
+                  0.5882
+                ],
+                "hex": "#ffa196"
+              },
+              "$description": "Behind highlighted text on this note"
+            }
+          }
         }
       },
       "orange": {
@@ -1384,6 +1400,32 @@
               0.8588
             ],
             "hex": "#ad59db"
+          },
+          "$description": "The edge of this color's swatch, 3 : 1 on every note, bar, menu and page"
+        }
+      },
+      "red": {
+        "fill": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              0.702,
+              0.6667
+            ],
+            "hex": "#ffb3aa"
+          },
+          "$description": "Behind highlighted text"
+        },
+        "ink": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.8784,
+              0.2824,
+              0.2314
+            ],
+            "hex": "#e0483b"
           },
           "$description": "The edge of this color's swatch, 3 : 1 on every note, bar, menu and page"
         }

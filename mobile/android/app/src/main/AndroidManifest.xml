@@ -22,7 +22,7 @@
         android:enableOnBackInvokedCallback="true"
         android:requestLegacyExternalStorage="true">
         <activity
-            android:name=".MainActivity"
+            android:name=".AnchorActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/LaunchTheme"
@@ -43,11 +43,41 @@
             <meta-data
               android:name="flutter_deeplinking_enabled"
               android:value="false" />
+        </activity>
+        <!-- The home screen icons; AppIcon.kt turns one of them on. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".AnchorActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/launcher_icon">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".BlueIcon"
+            android:targetActivity=".AnchorActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_icon_blue">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".OriginalIcon"
+            android:targetActivity=".AnchorActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_icon_original">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Another app's share: a see-through screen that shows only the share sheet. -->
         <activity
             android:name=".share.ShareActivity"

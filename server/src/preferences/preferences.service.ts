@@ -5,11 +5,23 @@ import type { UpdatePreferencesDto } from './dto/update-preferences.dto';
 export interface Preferences {
   lockShowsTitle: boolean;
   lockIsSearchable: boolean;
+  themeColor: string | null;
+  /**
+   * Changes with every new default. A device's own pick counts only while the
+   * revision it was made at does, so a new default reaches every device.
+   */
+  themeRevision: number;
+  font: string | null;
+  fontRevision: number;
 }
 
 const DEFAULTS: Preferences = {
   lockShowsTitle: false,
   lockIsSearchable: false,
+  themeColor: null,
+  themeRevision: 0,
+  font: null,
+  fontRevision: 0,
 };
 
 /** One row of the settings table for each account, so nothing is migrated. */
@@ -32,10 +44,16 @@ export class PreferencesService {
     changes: UpdatePreferencesDto,
   ): Promise<Preferences> {
     const key = preferencesKey(userId);
+    const { themeColor, font, ...others } = changes;
     const next: Preferences = {
       ...(await this.find(userId)),
+      ...(themeColor !== undefined && {
+        themeColor,
+        themeRevision: Date.now(),
+      }),
+      ...(font !== undefined && { font, fontRevision: Date.now() }),
       ...Object.fromEntries(
-        Object.entries(changes).filter(([, value]) => value != null),
+        Object.entries(others).filter(([, value]) => value != null),
       ),
     };
     const value = JSON.stringify(next);

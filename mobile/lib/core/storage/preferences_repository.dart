@@ -82,10 +82,14 @@ class PreferencesRepository {
     );
   }
 
+  /// Only written by versions without [getLook].
   Future<String?> getNoteFont() => _storage.read(key: StorageKeys.noteFont);
 
-  Future<void> setNoteFont(String font) async {
-    await _storage.write(key: StorageKeys.noteFont, value: font);
+  /// Colors and font: the account's defaults and this phone's own picks.
+  Future<String?> getLook() => _storage.read(key: StorageKeys.look);
+
+  Future<void> setLook(String look) async {
+    await _storage.write(key: StorageKeys.look, value: look);
   }
 
   Future<String?> getNoteTextSize() =>

@@ -90,6 +90,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteFontMono => 'Mono';
 
   @override
+  String get noteFontSystem => 'System';
+
+  @override
   String get textSizeSmall => 'Small';
 
   @override
@@ -612,7 +615,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsMaterialYou => 'Wallpaper colors';
 
   @override
-  String get settingsMaterialYouHelp => 'Match the app to your wallpaper.';
+  String get settingsMaterialYouHelp => 'Match the app and its icon to your wallpaper. Some home screens drop the app’s icon when it changes; you can add it back from the app list.';
+
+  @override
+  String get themeColor => 'Theme color';
+
+  @override
+  String get themeColorHelp =>
+      'Changes the colors and the icon on this phone.';
+
+  @override
+  String get themeOriginal => 'Original Anchor';
+
+  @override
+  String get themeBlue => 'Blue';
+
+  @override
+  String get themePurple => 'Purple';
+
+  @override
+  String get themePink => 'Pink';
+
+  @override
+  String get themeRed => 'Red';
+
+  @override
+  String get themeAmber => 'Amber';
+
+  @override
+  String get themeGreen => 'Green';
+
+  @override
+  String get themeTeal => 'Teal';
+
+  @override
+  String themeIsDefault(String color) {
+    return '$color is the default on all your devices.';
+  }
+
+  @override
+  String themeIsHere(String color, String normal) {
+    return '$color, only on this phone. The default is $normal.';
+  }
+
+  @override
+  String get themeIsWallpaper => 'Using your wallpaper’s colors.';
+
+  @override
+  String get themeSetDefault => 'Set as default';
+
+  @override
+  String themeDefaultSet(String color) {
+    return '$color is now the default';
+  }
+
+  @override
+  String get themeRestore => 'Restore default';
+
+  @override
+  String get themeRestoreTitle => 'Restore the default color?';
+
+  @override
+  String get themeRestoreMessage =>
+      'All your devices go back to Blue, or to the wallpaper’s colors on phones that use them.';
+
+  @override
+  String get themeRestored => 'Default color restored';
+
+  @override
+  String get lookNotSaved =>
+      'Couldn’t save the default. Check your connection.';
+
+  @override
+  String get lookNotUndone => 'Couldn’t undo that. Check your connection.';
+
+  @override
+  String get customColor => 'Custom color';
+
+  @override
+  String get customColorField => 'Hex or RGB';
+
+  @override
+  String get customColorInvalid => 'Type it like #374A8B or 55, 74, 139.';
+
+  @override
+  String get customColorUse => 'Use this color';
 
   @override
   String get settingsDensity => 'Density';
@@ -633,10 +720,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeAutomatic => 'Automatic';
 
   @override
-  String get settingsEditor => 'Editor';
+  String get settingsFont => 'Font';
 
   @override
-  String get settingsFont => 'Font';
+  String get settingsFontHelp =>
+      'For the whole app on this phone. The star makes it the default on all your devices.';
+
+  @override
+  String fontUseEverywhere(String font) {
+    return 'Use $font on all your devices';
+  }
+
+  @override
+  String fontDefaultSet(String font) {
+    return 'Default font set to $font';
+  }
+
+  @override
+  String get fontUpload => 'Upload font';
+
+  @override
+  String get fontUploading => 'Uploading…';
+
+  @override
+  String get fontUploadHelp =>
+      '.ttf or .otf. Pick the regular, bold and italic files together.';
+
+  @override
+  String fontAdded(String font) {
+    return '$font added';
+  }
+
+  @override
+  String get fontNotAFont => 'That isn’t a .ttf or .otf font';
+
+  @override
+  String get fontNotUploaded =>
+      'Couldn’t upload the font. Check your connection.';
+
+  @override
+  String fontDelete(String font) {
+    return 'Delete $font';
+  }
+
+  @override
+  String fontDeleteTitle(String font) {
+    return 'Delete $font?';
+  }
+
+  @override
+  String get fontDeleteMessage =>
+      'Devices that use it go back to the usual font.';
+
+  @override
+  String get fontDeleteConfirm => 'Delete font';
+
+  @override
+  String get fontDeleting => 'Deleting…';
+
+  @override
+  String get fontNotDeleted =>
+      'Couldn’t delete the font. Check your connection.';
 
   @override
   String get settingsTextSize => 'Text size';
@@ -736,14 +880,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsAppVersion(String version) {
-    return 'Anchor $version';
+    return 'Anchor Notes $version';
   }
 
   @override
   String get settingsAppNameShort => 'Anchor';
 
   @override
-  String get settingsTagline => 'Your thoughts, secured.';
+  String get settingsFork => 'Anchor You, a fork of Anchor by ZhFahim';
+
+  @override
+  String get settingsForkLink => 'Anchor You';
+
+  @override
+  String get settingsOriginalLink => 'Original Anchor';
 
   @override
   String get logsTitle => 'Logs';

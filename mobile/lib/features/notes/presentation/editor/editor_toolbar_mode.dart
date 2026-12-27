@@ -42,6 +42,7 @@ enum EditorTool {
   blue(null, highlightName: 'blue'),
   pink(null, highlightName: 'pink'),
   purple(null, highlightName: 'purple'),
+  red(null, highlightName: 'red'),
   removeHighlight(LucideIcons.eraser),
   undo(LucideIcons.undo2),
   redo(LucideIcons.redo2),
@@ -72,6 +73,7 @@ enum EditorTool {
     EditorTool.blue => l10n.colorBlue,
     EditorTool.pink => l10n.colorPink,
     EditorTool.purple => l10n.colorPurple,
+    EditorTool.red => l10n.colorRed,
     EditorTool.removeHighlight => l10n.toolRemoveHighlight,
     EditorTool.undo => l10n.commonUndo,
     EditorTool.redo => l10n.toolRedo,
@@ -85,7 +87,14 @@ enum EditorTool {
     strikethrough,
   ];
 
-  static const List<EditorTool> colors = [yellow, green, blue, pink, purple];
+  static const List<EditorTool> colors = [
+    yellow,
+    green,
+    blue,
+    pink,
+    purple,
+    red,
+  ];
 }
 
 const List<LineKind> lineStyles = [

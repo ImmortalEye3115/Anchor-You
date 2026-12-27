@@ -325,7 +325,8 @@ export const HIGHLIGHTS = [
   "green",
   "blue",
   "pink",
-  "purple"
+  "purple",
+  "red"
 ] as const;
 
 /** Milliseconds. */

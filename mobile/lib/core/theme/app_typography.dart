@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'note_typography.dart';
 import 'tokens/anchor_tokens.dart';
 
 abstract final class AppTypography {
@@ -13,20 +14,32 @@ abstract final class AppTypography {
   static const List<String> sansFallback = ['Manrope'];
   static const List<String> serifFallback = [noteSerif];
 
-  /// Cap height per em, from each bundled font's OS/2 table.
-  static double capHeightOf(String? family) => switch (family) {
-    serif => 0.708,
-    mono => 0.73,
-    _ => 0.7,
-  };
+  static NoteFont _font = NoteFont.sans;
+  static _InterfaceStyles _styles = _InterfaceStyles(_font);
+
+  /// What the whole app is set in, but for the headings and code.
+  static NoteFont get font => _font;
+
+  /// The widgets on screen have to be rebuilt after it.
+  static void use(NoteFont font) {
+    if (font == _font) return;
+    _font = font;
+    _styles = _InterfaceStyles(font);
+  }
+
+  /// Per em.
+  static double capHeightOf(String? family) {
+    if (family == serif) return 0.708;
+    if (family == _font.family) return _font.capHeight;
+    for (final font in NoteFont.values) {
+      if (font.family == family) return font.capHeight;
+    }
+    return NoteFont.sans.capHeight;
+  }
 
   /// Playfair's default figures are old-style; `4` and `7` hang below the
   /// baseline.
   static const List<FontFeature> _liningFigures = [FontFeature.liningFigures()];
-
-  static TextStyle _sans(TextStyle style) => style
-      .copyWith(fontFamily: sans, fontFamilyFallback: sansFallback)
-      .withSize(style.fontSize!);
 
   static final TextStyle largeTitle = AnchorTokens.typeLargeTitle.copyWith(
     fontFamily: serif,
@@ -34,27 +47,27 @@ abstract final class AppTypography {
     fontFeatures: _liningFigures,
   );
 
-  static final TextStyle sheetTitle = _sans(AnchorTokens.typeSheetTitle);
+  static TextStyle get sheetTitle => _styles.sheetTitle;
 
-  static final TextStyle navTitle = _sans(AnchorTokens.typeNavTitle);
+  static TextStyle get navTitle => _styles.navTitle;
 
-  static final TextStyle row = _sans(AnchorTokens.typeRow);
+  static TextStyle get row => _styles.row;
 
-  static final TextStyle secondary = _sans(AnchorTokens.typeUi);
+  static TextStyle get secondary => _styles.secondary;
 
-  static final TextStyle footnote = _sans(AnchorTokens.typeFootnote);
+  static TextStyle get footnote => _styles.footnote;
 
   /// Set in capitals by the caller.
-  static final TextStyle label = _sans(AnchorTokens.typeLabel);
+  static TextStyle get label => _styles.label;
 
-  static final TextStyle chip = _sans(AnchorTokens.typeChip);
-  static final TextStyle cardTitle = _sans(AnchorTokens.typeCardTitle);
-  static final TextStyle cardBody = _sans(AnchorTokens.typeCardBody);
+  static TextStyle get chip => _styles.chip;
+  static TextStyle get cardTitle => _styles.cardTitle;
+  static TextStyle get cardBody => _styles.cardBody;
 
-  static final TextStyle noteTitle = _sans(AnchorTokens.typeNoteTitlePhone);
+  static TextStyle get noteTitle => _styles.noteTitle;
 
   /// Editor styles never inherit from the TextTheme.
-  static final TextStyle noteBody = _sans(AnchorTokens.typeBody);
+  static TextStyle get noteBody => _styles.noteBody;
 
   static double get noteBodySize => AnchorTokens.typeBody.fontSize!;
 
@@ -81,8 +94,8 @@ abstract final class AppTypography {
     };
     final size = (bodySize ?? noteBodySize) * scale;
     return TextStyle(
-      fontFamily: sans,
-      fontFamilyFallback: sansFallback,
+      fontFamily: _font.family,
+      fontFamilyFallback: _font.fallback,
       height: height,
       fontWeight: weight,
       letterSpacing: tracking * size,
@@ -93,7 +106,9 @@ abstract final class AppTypography {
     fontFamily: mono,
   );
 
-  static final TextStyle codeSmall = code.copyWith(fontSize: footnote.fontSize);
+  static final TextStyle codeSmall = code.copyWith(
+    fontSize: AnchorTokens.typeFootnote.fontSize,
+  );
 
   static TextStyle serifText({
     double? fontSize,
@@ -131,6 +146,30 @@ abstract final class AppTypography {
       labelSmall: withColor(footnote, muted),
     );
   }
+}
+
+class _InterfaceStyles {
+  _InterfaceStyles(this.font);
+
+  final NoteFont font;
+
+  TextStyle _set(TextStyle style, [double scale = 1]) => style
+      .copyWith(fontFamily: font.family, fontFamilyFallback: font.fallback)
+      .withSize(style.fontSize! * scale);
+
+  TextStyle _label(TextStyle style) => _set(style, font.interfaceScale);
+
+  late final TextStyle sheetTitle = _label(AnchorTokens.typeSheetTitle);
+  late final TextStyle navTitle = _label(AnchorTokens.typeNavTitle);
+  late final TextStyle row = _label(AnchorTokens.typeRow);
+  late final TextStyle secondary = _label(AnchorTokens.typeUi);
+  late final TextStyle footnote = _label(AnchorTokens.typeFootnote);
+  late final TextStyle label = _label(AnchorTokens.typeLabel);
+  late final TextStyle chip = _label(AnchorTokens.typeChip);
+  late final TextStyle cardTitle = _label(AnchorTokens.typeCardTitle);
+  late final TextStyle cardBody = _label(AnchorTokens.typeCardBody);
+  late final TextStyle noteTitle = _set(AnchorTokens.typeNoteTitlePhone);
+  late final TextStyle noteBody = _set(AnchorTokens.typeBody);
 }
 
 extension TextSize on TextStyle {

@@ -27,7 +27,7 @@ class Notice extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? action;
 
-  static final _line = AppTypography.secondary;
+  static TextStyle get _line => AppTypography.secondary;
 
   @override
   Widget build(BuildContext context) {

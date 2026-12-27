@@ -4,6 +4,8 @@ import * as path from 'path';
 import { deleteFileIfExists } from '../common/utils/file-system.util';
 import { StorageConfig } from '../config/configuration';
 import { removeNoteAttachmentDir } from '../notes/utils/attachment-storage.util';
+import { removeFontDir } from '../fonts/font-storage.util';
+import { fontsKey } from '../fonts/fonts.service';
 import { preferencesKey } from '../preferences/preferences.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -86,7 +88,7 @@ export class UserDeletionService {
         }
 
         await tx.settings.deleteMany({
-          where: { key: preferencesKey(userId) },
+          where: { key: { in: [preferencesKey(userId), fontsKey(userId)] } },
         });
         await tx.user.delete({ where: { id: userId } });
 
@@ -101,10 +103,11 @@ export class UserDeletionService {
     this.syncEvents.disconnect(userId);
 
     // Must never throw: nothing awaits it.
-    void this.removeFiles(ownedNoteIds, profileImage);
+    void this.removeFiles(userId, ownedNoteIds, profileImage);
   }
 
   private async removeFiles(
+    userId: string,
     noteIds: string[],
     profileImage: string | null,
   ): Promise<void> {
@@ -115,6 +118,7 @@ export class UserDeletionService {
         this.logger,
       );
     }
+    await removeFontDir(this.storageConfig.fontsDir, userId, this.logger);
     if (profileImage) {
       await deleteFileIfExists(
         path.join(this.storageConfig.root, profileImage),

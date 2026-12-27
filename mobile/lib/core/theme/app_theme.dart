@@ -5,6 +5,7 @@ import '../motion/page_transitions.dart';
 import 'anchor_density.dart';
 import 'app_typography.dart';
 import 'display_density.dart';
+import 'logo_colors.dart';
 import 'note_typography.dart';
 import 'tokens/anchor_tokens.dart';
 import 'wallpaper_colors.dart';
@@ -111,8 +112,8 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      fontFamily: AppTypography.sans,
-      fontFamilyFallback: AppTypography.sansFallback,
+      fontFamily: AppTypography.font.family,
+      fontFamilyFallback: AppTypography.font.fallback,
       textTheme: textTheme,
       scaffoldBackgroundColor: colors.appPage,
       canvasColor: colors.appPage,
@@ -179,6 +180,7 @@ abstract final class AppTheme {
           lineHeight: spacing.noteLineHeight,
         ),
         colors,
+        if (seed != null) LogoColors.of(seed, brightness),
       ],
     );
   }

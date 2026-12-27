@@ -7,12 +7,14 @@ import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/theme/app_typography.dart';
 import 'package:anchor/core/theme/display_density.dart';
 import 'package:anchor/core/theme/note_typography.dart';
-import 'package:anchor/core/widgets/grouped_list.dart';
+import 'package:anchor/core/widgets/anchor_logo.dart';
 import 'package:anchor/core/widgets/segmented_control.dart';
 import 'package:anchor/features/auth/domain/oidc_config.dart';
 import 'package:anchor/features/auth/domain/user.dart';
 import 'package:anchor/features/auth/presentation/auth_controller.dart';
 import 'package:anchor/features/auth/presentation/oidc_config_provider.dart';
+import 'package:anchor/features/look/look.dart';
+import 'package:anchor/features/look/look_controller.dart';
 import 'package:anchor/features/server/data/server_info_provider.dart';
 import 'package:anchor/features/settings/presentation/editor_preferences_controller.dart';
 import 'package:anchor/features/settings/presentation/settings_screen.dart';
@@ -38,12 +40,12 @@ class _App extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final editor = ref.watch(editorPreferencesControllerProvider);
     return MaterialApp(
       theme: AppTheme.light(
         DisplayDensity.standard,
-        editor.noteFont,
-        editor.noteTextSize,
+        ref.watch(lookControllerProvider).font,
+        ref.watch(editorPreferencesControllerProvider).noteTextSize,
+        ref.watch(themeSeedProvider),
       ),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
@@ -137,17 +139,23 @@ void main() {
       'Pack light. The hills are steep, and the trams fill up by '
       'nine.';
 
-  testWidgets('Editor shows a preview, Font, Text size, then the switch', (
-    tester,
-  ) async {
+  testWidgets('Appearance has the colors, a preview, the fonts, the sizes and '
+      'the switch', (tester) async {
     await pumpSettings(tester);
 
     final tops = [
       for (final text in [
+        'Theme color',
+        'Font',
         'Weekend in Lisbon',
         preview,
-        'Font',
+        'Sans',
+        'Serif',
+        'Mono',
+        'System',
+        'Upload font',
         'Text size',
+        'Density',
         'Move checked items to the bottom',
       ])
         tester.getTopLeft(find.text(text)).dy,
@@ -155,6 +163,7 @@ void main() {
     for (var i = 1; i < tops.length; i++) {
       expect(tops[i], greaterThan(tops[i - 1]));
     }
+    expect(find.text('Editor'), findsNothing);
     expect(styleOf(tester, 'Weekend in Lisbon').fontFamily, AppTypography.sans);
     expect(styleOf(tester, 'Weekend in Lisbon').fontSize, 20);
     expect(styleOf(tester, preview).fontSize, 16.5);
@@ -164,65 +173,69 @@ void main() {
     await pumpSettings(tester);
 
     for (final font in NoteFont.values) {
-      final label = tester.widget<Text>(
-        segment('Font', font.labelIn(_english)),
-      );
-      final style = DefaultTextStyle.of(
-        tester.element(segment('Font', font.labelIn(_english))),
-      ).style.merge(label.style);
-      expect(style.fontFamily, font.family);
+      final name = font.labelIn(_english)!;
+      expect(styleOf(tester, name).fontFamily, font.family);
     }
   });
 
-  testWidgets('the rows sit as in the guide: 12 around the label and the '
-      'picker, no line under the preview', (tester) async {
-    await pumpSettings(tester);
-
-    final group = tester.getRect(
-      find.ancestor(of: find.text('Font'), matching: find.byType(GroupedList)),
-    );
-    final font = tester.getRect(find.text('Font'));
-    final fontPicker = tester.getRect(
-      find.byWidgetPredicate(
-        (w) => w is SegmentedControl && w.semanticLabel == 'Font',
-      ),
-    );
-    final textSize = tester.getRect(find.text('Text size'));
+  testWidgets('the app starts in blue; a swatch changes the colors and is '
+      'kept', (tester) async {
+    final container = await pumpSettings(tester);
+    expect(container.read(themeSeedProvider), const Color(0xFF374A8B));
     expect(
-      tester.getTopLeft(find.text('Weekend in Lisbon')).dy - group.top,
-      16,
+      find.text('Blue is the default on all your devices.'),
+      findsOneWidget,
     );
-    expect(font.left - group.left, 16);
-    expect(font.top - group.top, closeTo(105.1 + 12, 0.5));
-    expect(fontPicker.top - font.bottom, 12);
-    expect(fontPicker.height, 44);
-    expect(textSize.top - fontPicker.bottom, 12 + 12);
-    Finder dividersIn(String row) => find.descendant(
-      of: find.ancestor(of: find.text(row), matching: find.byType(GroupedList)),
-      matching: find.byWidgetPredicate(
-        (w) => w is Container && w.constraints?.maxHeight == 1,
-      ),
-    );
-    expect(dividersIn('Font'), findsNWidgets(2));
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 400));
+
+    await tester.tap(find.bySemanticsLabel('Green'));
     await tester.pumpAndSettle();
-    expect(dividersIn('Density'), findsNothing);
+
+    expect(container.read(themeSeedProvider), const Color(0xFF386A20));
+    expect(
+      find.text('Green, only on this phone. The default is Blue.'),
+      findsOneWidget,
+    );
+    final saved = await loadLook(container.read(preferencesRepositoryProvider));
+    expect(saved.theme, '#386A20');
+
+    await tester.tap(find.bySemanticsLabel('Original Anchor').first);
+    await tester.pumpAndSettle();
+    expect(container.read(themeSeedProvider), isNull);
+    expect(find.byType(AnchorLogo), findsWidgets);
+  });
+
+  testWidgets('a custom color can be typed', (tester) async {
+    final container = await pumpSettings(tester);
+    await tester.tap(find.bySemanticsLabel('Custom color'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'nope');
+    await tester.pump();
+    expect(
+      find.text('Type it like #374A8B or 55, 74, 139.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), '200, 90, 20');
+    await tester.pump();
+    await tester.tap(find.text('Use this color'));
+    await tester.pumpAndSettle();
+    expect(container.read(lookControllerProvider).theme, '#C85A14');
   });
 
   testWidgets('picking a font and a size saves them on this phone and '
       'changes the notes', (tester) async {
     final container = await pumpSettings(tester);
 
-    await tester.tap(segment('Font', 'Serif'));
+    await tester.tap(find.text('Serif'));
     await tester.pumpAndSettle();
     await tester.tap(segment('Text size', 'Large'));
     await tester.pumpAndSettle();
 
     final editor = container.read(editorPreferencesControllerProvider);
-    expect(editor.noteFont, NoteFont.serif);
+    expect(container.read(lookControllerProvider).font, NoteFont.serif);
     expect(editor.noteTextSize, NoteTextSize.large);
     final repository = container.read(preferencesRepositoryProvider);
-    expect(await repository.getNoteFont(), 'serif');
+    expect((await loadLook(repository)).fontId, 'serif');
     expect(await repository.getNoteTextSize(), 'large');
     final typography = Theme.of(
       tester.element(find.text('Font')),
@@ -251,7 +264,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(styleOf(tester, preview).fontSize, closeTo(16.5 * 1.12, 0.001));
 
-    await tester.tap(segment('Font', 'Mono'));
+    await tester.tap(find.text('Mono'));
     await tester.pump();
     expect(styleOf(tester, preview).fontFamily, AppTypography.mono);
     expect(styleOf(tester, preview).fontSize, closeTo(16.5 * 1.12, 0.001));

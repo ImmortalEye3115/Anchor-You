@@ -28,7 +28,20 @@ interface LockPreferences {
   lockAfter: LockAfter;
 }
 
+/** Picked for this browser, while the account's default had this revision. */
+export interface LookPick {
+  value: string;
+  revision: number;
+}
+
+export interface LookPicks {
+  color: LookPick | null;
+  font: LookPick | null;
+}
+
 interface PreferencesState {
+  look: LookPicks;
+  setLookPick: (key: keyof LookPicks, pick: LookPick) => void;
   ui: UIPreferences;
   locks: LockPreferences;
   setLockAfter: (minutes: LockAfter) => void;
@@ -81,7 +94,10 @@ const updateIdList = (
 
 const defaultLockPreferences: LockPreferences = { lockAfter: 10 };
 
+const noPicks: LookPicks = { color: null, font: null };
+
 const initialState = {
+  look: noPicks,
   locks: defaultLockPreferences,
   ui: defaultUIPreferences,
   notes: defaultNotesPreferences,
@@ -96,6 +112,8 @@ export const usePreferencesStore = create<PreferencesState>()(
         set((state) => ({
           ui: { ...state.ui, [key]: value },
         })),
+      setLookPick: (key, pick) =>
+        set((state) => ({ look: { ...state.look, [key]: pick } })),
       setLockAfter: (lockAfter) => set({ locks: { lockAfter } }),
       setNotesPreference: (key, value) =>
         set((state) => ({
@@ -141,6 +159,7 @@ export const usePreferencesStore = create<PreferencesState>()(
           notes: { ...current.notes, ...saved.notes },
           editor: { ...current.editor, ...saved.editor },
           locks: { ...current.locks, ...saved.locks },
+          look: { ...current.look, ...saved.look },
         };
       },
     },

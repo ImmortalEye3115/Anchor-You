@@ -12,6 +12,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_yellow"] {
   --note: #fff3ca;
@@ -26,6 +27,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_orange"] {
   --note: #ffead6;
@@ -40,6 +42,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_brown"] {
   --note: #faede5;
@@ -54,6 +57,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_red"] {
   --note: #ffe8e4;
@@ -68,6 +72,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffa196;
 }
 [data-note="color_pink"] {
   --note: #ffe8f3;
@@ -82,6 +87,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_purple"] {
   --note: #faeafd;
@@ -96,6 +102,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #e7c4ff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_dark_blue"] {
   --note: #eceeff;
@@ -110,6 +117,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_blue"] {
   --note: #e0f3ff;
@@ -124,6 +132,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_teal"] {
   --note: #daf7f6;
@@ -138,6 +147,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="color_green"] {
   --note: #e0f7e4;
@@ -152,6 +162,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="pattern_dots"] {
   --note: #eef0f3;
@@ -166,6 +177,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="pattern_grid"] {
   --note: #fff3ca;
@@ -180,6 +192,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="pattern_lines"] {
   --note: #e0f3ff;
@@ -194,6 +207,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="pattern_waves"] {
   --note: #e0f7e4;
@@ -208,6 +222,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="pattern_groceries"] {
   --note: #ffe8e4;
@@ -222,6 +237,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffa196;
 }
 [data-note="pattern_music"] {
   --note: #faeafd;
@@ -236,6 +252,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #e7c4ff;
+  --hl-red: #ffb3aa;
 }
 [data-note="pattern_travel"] {
   --note: #daf7f6;
@@ -250,6 +267,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 [data-note="pattern_code"] {
   --note: #e9f2f7;
@@ -264,6 +282,7 @@
   --hl-blue: #aae6ff;
   --hl-pink: #ffc4e1;
   --hl-purple: #eccfff;
+  --hl-red: #ffb3aa;
 }
 .dark [data-note] {
   --note: #111214;
@@ -278,6 +297,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_yellow"] {
   --note: #372904;
@@ -292,6 +312,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_orange"] {
   --note: #3f240c;
@@ -306,6 +327,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_brown"] {
   --note: #352820;
@@ -320,6 +342,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_red"] {
   --note: #431f1d;
@@ -334,6 +357,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_pink"] {
   --note: #3f1f2f;
@@ -348,6 +372,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_purple"] {
   --note: #37223c;
@@ -362,6 +387,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_dark_blue"] {
   --note: #262748;
@@ -376,6 +402,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_blue"] {
   --note: #102e45;
@@ -390,6 +417,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_teal"] {
   --note: #083232;
@@ -404,6 +432,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="color_green"] {
   --note: #17321e;
@@ -418,6 +447,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="pattern_dots"] {
   --note: #282c30;
@@ -432,6 +462,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="pattern_grid"] {
   --note: #372904;
@@ -446,6 +477,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="pattern_lines"] {
   --note: #102e45;
@@ -460,6 +492,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="pattern_waves"] {
   --note: #17321e;
@@ -474,6 +507,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="pattern_groceries"] {
   --note: #431f1d;
@@ -488,6 +522,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="pattern_music"] {
   --note: #37223c;
@@ -502,6 +537,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="pattern_travel"] {
   --note: #083232;
@@ -516,6 +552,7 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }
 .dark [data-note="pattern_code"] {
   --note: #212d35;
@@ -530,4 +567,5 @@
   --hl-blue: #0a6899;
   --hl-pink: #9f436b;
   --hl-purple: #7850a1;
+  --hl-red: #a8352d;
 }

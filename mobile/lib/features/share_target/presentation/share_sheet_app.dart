@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/context_extensions.dart';
+import '../../../core/theme/note_typography.dart';
 import '../../../core/theme/system_bars.dart';
 import '../../../core/widgets/anchor_sheet.dart';
 import '../../../l10n/l10n.dart';
@@ -54,8 +55,18 @@ class ShareSheetApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => context.l10n.appName,
       color: Colors.transparent,
-      theme: AppTheme.light(density),
-      darkTheme: AppTheme.dark(density),
+      theme: AppTheme.light(
+        density,
+        NoteFont.sans,
+        NoteTextSize.standard,
+        shareContext.seed,
+      ),
+      darkTheme: AppTheme.dark(
+        density,
+        NoteFont.sans,
+        NoteTextSize.standard,
+        shareContext.seed,
+      ),
       themeMode: shareContext.themeMode,
       themeAnimationStyle: AnimationStyle.noAnimation,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

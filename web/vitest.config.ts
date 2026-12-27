@@ -10,5 +10,7 @@ export default defineConfig({
   test: {
     include: ["**/*.test.{ts,tsx}"],
     environment: "node",
+    // Its files import each other without extensions, which Node refuses.
+    server: { deps: { inline: [/material-color-utilities/] } },
   },
 });

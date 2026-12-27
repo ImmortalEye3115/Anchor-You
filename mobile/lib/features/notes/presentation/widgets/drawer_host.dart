@@ -116,6 +116,7 @@ class DrawerHostState extends State<DrawerHost>
         child: widget.drawerBuilder(close),
       ),
     );
+    final opensAnywhere = widget.canSwipeOpen && !context.isCupertino;
     final host = AnimatedBuilder(
       animation: _drawer,
       builder: (context, child) {
@@ -124,7 +125,17 @@ class DrawerHostState extends State<DrawerHost>
           children: [
             Transform.translate(
               offset: Offset(28 * progress, 0),
-              child: ExcludeSemantics(excluding: progress > 0, child: child),
+              child: ExcludeSemantics(
+                excluding: progress > 0,
+                // On iPhone only from the edge, as elsewhere there.
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  excludeFromSemantics: true,
+                  onHorizontalDragUpdate: opensAnywhere ? _dragUpdate : null,
+                  onHorizontalDragEnd: opensAnywhere ? _dragEnd : null,
+                  child: child,
+                ),
+              ),
             ),
             if (progress == 0 && widget.canSwipeOpen && context.isCupertino)
               Positioned(

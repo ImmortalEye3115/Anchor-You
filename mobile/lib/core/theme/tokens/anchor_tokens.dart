@@ -410,7 +410,7 @@ abstract final class AnchorTokens {
   };
 
   /// Highlight names in the order the pickers show them. Notes store the name.
-  static const List<String> highlightNames = ['yellow', 'green', 'blue', 'pink', 'purple'];
+  static const List<String> highlightNames = ['yellow', 'green', 'blue', 'pink', 'purple', 'red'];
 }
 
 @immutable
@@ -715,7 +715,7 @@ class AnchorColors extends ThemeExtension<AnchorColors> {
     notes: {
       'paper': AnchorNoteColors(bg: Color(0xFFEEF0F3), surface: Color(0xFFDDE6EF), border: Color(0xFFCAD4DF), pattern: Color(0xFFD6E3F1), muted: Color(0xFF515F6E)),
       'slate': AnchorNoteColors(bg: Color(0xFFE9F2F7), surface: Color(0xFFD6E8F3), border: Color(0xFFC2D6E2), pattern: Color(0xFFCEE5F4), muted: Color(0xFF496170)),
-      'red': AnchorNoteColors(bg: Color(0xFFFFE8E4), surface: Color(0xFFFFD9D5), border: Color(0xFFF2C7C2), pattern: Color(0xFFFFD4CF), muted: Color(0xFF7C504C)),
+      'red': AnchorNoteColors(bg: Color(0xFFFFE8E4), surface: Color(0xFFFFD9D5), border: Color(0xFFF2C7C2), pattern: Color(0xFFFFD4CF), muted: Color(0xFF7C504C), highlights: {'red': AnchorHighlight(fill: Color(0xFFFFA196))}),
       'orange': AnchorNoteColors(bg: Color(0xFFFFEAD6), surface: Color(0xFFFFDDC3), border: Color(0xFFEFCAB0), pattern: Color(0xFFFFD8BB), muted: Color(0xFF77553B)),
       'yellow': AnchorNoteColors(bg: Color(0xFFFFF3CA), surface: Color(0xFFF8E7B5), border: Color(0xFFE6D5A1), pattern: Color(0xFFF6E4AC), muted: Color(0xFF6A5D35)),
       'green': AnchorNoteColors(bg: Color(0xFFE0F7E4), surface: Color(0xFFCFEED4), border: Color(0xFFBCDCC2), pattern: Color(0xFFC8ECCE), muted: Color(0xFF45674C)),
@@ -733,6 +733,7 @@ class AnchorColors extends ThemeExtension<AnchorColors> {
       'blue': AnchorHighlight(fill: Color(0xFFAAE6FF), ink: Color(0xFF0D8AAF)),
       'pink': AnchorHighlight(fill: Color(0xFFFFC4E1), ink: Color(0xFFD7469C)),
       'purple': AnchorHighlight(fill: Color(0xFFECCFFF), ink: Color(0xFFAD59DB)),
+      'red': AnchorHighlight(fill: Color(0xFFFFB3AA), ink: Color(0xFFE0483B)),
     },
     tags: {
       'red': AnchorTagColors(stored: Color(0xFFE57373), hash: Color(0xFFC05254), tintFill: Color(0xFFFFDBD9)),
@@ -802,7 +803,7 @@ class AnchorColors extends ThemeExtension<AnchorColors> {
     notes: {
       'paper': AnchorNoteColors(bg: Color(0xFF282C30), surface: Color(0xFF33393F), border: Color(0xFF44484C), pattern: Color(0xFF39424C), muted: Color(0xFFB9BEC3)),
       'slate': AnchorNoteColors(bg: Color(0xFF212D35), surface: Color(0xFF2A3A44), border: Color(0xFF3C4A52), pattern: Color(0xFF2F4451), muted: Color(0xFFB1C0CA)),
-      'red': AnchorNoteColors(bg: Color(0xFF431F1D), surface: Color(0xFF532B28), border: Color(0xFF623C39), pattern: Color(0xFF60322F), muted: Color(0xFFDCB2AE)),
+      'red': AnchorNoteColors(bg: Color(0xFF431F1D), surface: Color(0xFF532B28), border: Color(0xFF623C39), pattern: Color(0xFF60322F), muted: Color(0xFFDCB2AE), highlights: {'red': AnchorHighlight(fill: Color(0xFFA8352D))}),
       'orange': AnchorNoteColors(bg: Color(0xFF3F240C), surface: Color(0xFF4F2F16), border: Color(0xFF5E4029), pattern: Color(0xFF5B371A), muted: Color(0xFFD7B69F)),
       'yellow': AnchorNoteColors(bg: Color(0xFF372904), surface: Color(0xFF45360D), border: Color(0xFF544623), pattern: Color(0xFF503F0F), muted: Color(0xFFCBBC9A)),
       'green': AnchorNoteColors(bg: Color(0xFF17321E), surface: Color(0xFF224028), border: Color(0xFF344F39), pattern: Color(0xFF274A2F), muted: Color(0xFFA8C7AD)),
@@ -820,6 +821,7 @@ class AnchorColors extends ThemeExtension<AnchorColors> {
       'blue': AnchorHighlight(fill: Color(0xFF0A6899), ink: Color(0xFF0293D8)),
       'pink': AnchorHighlight(fill: Color(0xFF9F436B), ink: Color(0xFFE34991)),
       'purple': AnchorHighlight(fill: Color(0xFF7850A1), ink: Color(0xFFA863EA)),
+      'red': AnchorHighlight(fill: Color(0xFFA8352D), ink: Color(0xFFEE5A4D)),
     },
     tags: {
       'red': AnchorTagColors(stored: Color(0xFFE57373), hash: Color(0xFFFF908F), tintFill: Color(0xFF5C3232)),

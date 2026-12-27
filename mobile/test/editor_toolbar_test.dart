@@ -161,6 +161,7 @@ void main() {
         'green',
         'blue',
         'pink',
+      'red',
         'purple',
         'removeHighlight',
         'space',

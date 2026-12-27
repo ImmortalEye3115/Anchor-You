@@ -6,8 +6,17 @@
         <item name="android:windowFullscreen">false</item>
         <item name="android:windowDrawsSystemBarBackgrounds">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-        <item name="android:windowSplashScreenBackground">#F0F4F8</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/android12splash</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_theme_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_theme</item>
+    </style>
+    <!-- Set by AppIconPlugin when the phone doesn’t use the wallpaper’s colors. -->
+    <style name="LaunchTheme.Blue">
+        <item name="android:windowSplashScreenBackground">@color/splash_blue_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blue</item>
+    </style>
+    <style name="LaunchTheme.Original">
+        <item name="android:windowSplashScreenBackground">@color/splash_original_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_original</item>
     </style>
     <!-- Theme applied to the Android Window as soon as the process has started.
          This theme determines the color of the Android Window while your

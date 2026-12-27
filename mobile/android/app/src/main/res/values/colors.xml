@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- icon_theme is the wallpaper’s from Android 12 on, and blue before it. -->
+    <color name="icon_blue_page">#BCCBFF</color>
+    <color name="icon_blue_head">#374A8B</color>
+    <color name="icon_blue_line">#DEE1F8</color>
+    <color name="icon_blue_anchor">#2D3141</color>
+    <color name="icon_theme_page">@color/icon_blue_page</color>
+    <color name="icon_theme_head">@color/icon_blue_head</color>
+    <color name="icon_theme_line">@color/icon_blue_line</color>
+    <color name="icon_theme_anchor">@color/icon_blue_anchor</color>
+    <color name="splash_theme_background">#EDEDF4</color>
+    <color name="splash_blue_background">#EDEDF4</color>
+    <color name="splash_original_background">#F0F4F8</color>
+</resources>

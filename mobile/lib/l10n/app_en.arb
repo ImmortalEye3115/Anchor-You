@@ -120,6 +120,10 @@
   "@noteFontMono": {
     "description": "Note font choice: a monospaced font."
   },
+  "noteFontSystem": "System",
+  "@noteFontSystem": {
+    "description": "The phone’s own font, as a choice of font."
+  },
   "textSizeSmall": "Small",
   "@textSizeSmall": {
     "description": "Note text size."
@@ -840,9 +844,131 @@
   "@settingsMaterialYou": {
     "description": "Switch in Settings that colors the app from the Android wallpaper."
   },
-  "settingsMaterialYouHelp": "Match the app to your wallpaper.",
+  "settingsMaterialYouHelp": "Match the app and its icon to your wallpaper. Some home screens drop the app’s icon when it changes; you can add it back from the app list.",
   "@settingsMaterialYouHelp": {
     "description": "Under the Wallpaper colors switch."
+  },
+  "themeColor": "Theme color",
+  "@themeColor": {
+    "description": "Setting that picks the color of the app and its icon."
+  },
+  "themeColorHelp": "Changes the colors and the icon on this phone.",
+  "@themeColorHelp": {
+    "description": "Under Theme color."
+  },
+  "themeOriginal": "Original Anchor",
+  "@themeOriginal": {
+    "description": "The theme with the original app’s orange look and icon."
+  },
+  "themeBlue": "Blue",
+  "@themeBlue": {
+    "description": "Name of a theme color."
+  },
+  "themePurple": "Purple",
+  "@themePurple": {
+    "description": "Name of a theme color."
+  },
+  "themePink": "Pink",
+  "@themePink": {
+    "description": "Name of a theme color."
+  },
+  "themeRed": "Red",
+  "@themeRed": {
+    "description": "Name of a theme color."
+  },
+  "themeAmber": "Amber",
+  "@themeAmber": {
+    "description": "Name of a theme color."
+  },
+  "themeGreen": "Green",
+  "@themeGreen": {
+    "description": "Name of a theme color."
+  },
+  "themeTeal": "Teal",
+  "@themeTeal": {
+    "description": "Name of a theme color."
+  },
+  "themeIsDefault": "{color} is the default on all your devices.",
+  "@themeIsDefault": {
+    "description": "Beside the buttons under the theme colors.",
+    "placeholders": {
+      "color": {
+        "type": "String",
+        "example": "Blue"
+      }
+    }
+  },
+  "themeIsHere": "{color}, only on this phone. The default is {normal}.",
+  "@themeIsHere": {
+    "description": "Beside the buttons under the theme colors.",
+    "placeholders": {
+      "color": {
+        "type": "String",
+        "example": "Green"
+      },
+      "normal": {
+        "type": "String",
+        "example": "Blue"
+      }
+    }
+  },
+  "themeIsWallpaper": "Using your wallpaper’s colors.",
+  "@themeIsWallpaper": {
+    "description": "Beside the buttons under the theme colors, while Wallpaper colors is on."
+  },
+  "themeSetDefault": "Set as default",
+  "@themeSetDefault": {
+    "description": "Button that uses the theme color on all the account’s devices."
+  },
+  "themeDefaultSet": "{color} is now the default",
+  "@themeDefaultSet": {
+    "description": "Message after Set as default.",
+    "placeholders": {
+      "color": {
+        "type": "String",
+        "example": "Green"
+      }
+    }
+  },
+  "themeRestore": "Restore default",
+  "@themeRestore": {
+    "description": "Button that goes back to the usual theme color on all devices."
+  },
+  "themeRestoreTitle": "Restore the default color?",
+  "@themeRestoreTitle": {
+    "description": "Title of the question before the usual theme color comes back."
+  },
+  "themeRestoreMessage": "All your devices go back to Blue, or to the wallpaper’s colors on phones that use them.",
+  "@themeRestoreMessage": {
+    "description": "Text of the question before the usual theme color comes back."
+  },
+  "themeRestored": "Default color restored",
+  "@themeRestored": {
+    "description": "Message after Restore default."
+  },
+  "lookNotSaved": "Couldn’t save the default. Check your connection.",
+  "@lookNotSaved": {
+    "description": "Message when a default color or font could not be saved."
+  },
+  "lookNotUndone": "Couldn’t undo that. Check your connection.",
+  "@lookNotUndone": {
+    "description": "Message when Undo of a default color or font failed."
+  },
+  "customColor": "Custom color",
+  "@customColor": {
+    "description": "Button and sheet title for a theme color of one’s own."
+  },
+  "customColorField": "Hex or RGB",
+  "@customColorField": {
+    "description": "Label of the field for a theme color."
+  },
+  "customColorInvalid": "Type it like #374A8B or 55, 74, 139.",
+  "@customColorInvalid": {
+    "description": "Error under the field for a theme color."
+  },
+  "customColorUse": "Use this color",
+  "@customColorUse": {
+    "description": "Button that takes the theme color picked in the sheet."
   },
   "settingsDensity": "Density",
   "@settingsDensity": {
@@ -868,13 +994,99 @@
   "@themeAutomatic": {
     "description": "Theme that follows the phone’s light or dark setting."
   },
-  "settingsEditor": "Editor",
-  "@settingsEditor": {
-    "description": "Section label in Settings for how notes look and behave while writing."
-  },
   "settingsFont": "Font",
   "@settingsFont": {
     "description": "Setting that picks the typeface used in notes."
+  },
+  "settingsFontHelp": "For the whole app on this phone. The star makes it the default on all your devices.",
+  "@settingsFontHelp": {
+    "description": "Under Font."
+  },
+  "fontUseEverywhere": "Use {font} on all your devices",
+  "@fontUseEverywhere": {
+    "description": "Screen reader label of the star beside a font.",
+    "placeholders": {
+      "font": {
+        "type": "String",
+        "example": "Serif"
+      }
+    }
+  },
+  "fontDefaultSet": "Default font set to {font}",
+  "@fontDefaultSet": {
+    "description": "Message after the star beside a font was tapped.",
+    "placeholders": {
+      "font": {
+        "type": "String",
+        "example": "Serif"
+      }
+    }
+  },
+  "fontUpload": "Upload font",
+  "@fontUpload": {
+    "description": "Button that adds a font from the phone’s files."
+  },
+  "fontUploading": "Uploading…",
+  "@fontUploading": {
+    "description": "The Upload font button while it works."
+  },
+  "fontUploadHelp": ".ttf or .otf. Pick the regular, bold and italic files together.",
+  "@fontUploadHelp": {
+    "description": "Under the Upload font button."
+  },
+  "fontAdded": "{font} added",
+  "@fontAdded": {
+    "description": "Message after a font was uploaded.",
+    "placeholders": {
+      "font": {
+        "type": "String",
+        "example": "Inter"
+      }
+    }
+  },
+  "fontNotAFont": "That isn’t a .ttf or .otf font",
+  "@fontNotAFont": {
+    "description": "Message when a picked file is not a font."
+  },
+  "fontNotUploaded": "Couldn’t upload the font. Check your connection.",
+  "@fontNotUploaded": {
+    "description": "Message when a font could not be uploaded."
+  },
+  "fontDelete": "Delete {font}",
+  "@fontDelete": {
+    "description": "Screen reader label of the button that deletes an uploaded font.",
+    "placeholders": {
+      "font": {
+        "type": "String",
+        "example": "Inter"
+      }
+    }
+  },
+  "fontDeleteTitle": "Delete {font}?",
+  "@fontDeleteTitle": {
+    "description": "Title of the question before an uploaded font is deleted.",
+    "placeholders": {
+      "font": {
+        "type": "String",
+        "example": "Inter"
+      }
+    }
+  },
+  "fontDeleteMessage": "Devices that use it go back to the usual font.",
+  "@fontDeleteMessage": {
+    "description": "Text of the question before an uploaded font is deleted."
+  },
+  "fontDeleteConfirm": "Delete font",
+  "@fontDeleteConfirm": {
+    "description": "Button that deletes an uploaded font."
+  },
+  "fontDeleting": "Deleting…",
+  "@fontDeleting": {
+    "description": "The Delete font button while it works."
+  },
+  "fontNotDeleted": "Couldn’t delete the font. Check your connection.",
+  "@fontNotDeleted": {
+    "description": "Message when an uploaded font could not be deleted."
   },
   "settingsTextSize": "Text size",
   "@settingsTextSize": {
@@ -1012,7 +1224,7 @@
       }
     }
   },
-  "settingsAppVersion": "Anchor {version}",
+  "settingsAppVersion": "Anchor Notes {version}",
   "@settingsAppVersion": {
     "description": "The app’s name and version at the bottom of Settings.",
     "placeholders": {
@@ -1026,9 +1238,17 @@
   "@settingsAppNameShort": {
     "description": "The app’s short name, at the top of the menu and the bottom of Settings."
   },
-  "settingsTagline": "Your thoughts, secured.",
-  "@settingsTagline": {
-    "description": "The app’s tagline under its version."
+  "settingsFork": "Anchor You, a fork of Anchor by ZhFahim",
+  "@settingsFork": {
+    "description": "Under the app’s name at the bottom of Settings."
+  },
+  "settingsForkLink": "Anchor You",
+  "@settingsForkLink": {
+    "description": "Link to this app’s project at the bottom of Settings."
+  },
+  "settingsOriginalLink": "Original Anchor",
+  "@settingsOriginalLink": {
+    "description": "Link to the original project at the bottom of Settings."
   },
   "logsTitle": "Logs",
   "@logsTitle": {

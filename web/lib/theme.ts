@@ -32,5 +32,5 @@ export const themeColorScript = `(() => {
     meta.content = getComputedStyle(html).getPropertyValue("--background").trim();
   };
   sync();
-  new MutationObserver(sync).observe(html, { attributeFilter: ["class"] });
+  new MutationObserver(sync).observe(html, { attributeFilter: ["class", "data-look"] });
 })();`;

@@ -1,5 +1,6 @@
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/notes/presentation/widgets/drawer_host.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,5 +137,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.semantics.byLabel('A note'), findsOne);
     semantics.dispose();
+  });
+
+  testWidgets('on Android a swipe right anywhere on the page opens the '
+      'drawer', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final drawer = GlobalKey<DrawerHostState>();
+    Future<void> pump({required bool canSwipeOpen}) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: DrawerHost(
+          key: drawer,
+          canSwipeOpen: canSwipeOpen,
+          drawerBuilder: (close) => const SizedBox(width: 300),
+          child: ListView(
+            children: [
+              for (var i = 0; i < 30; i++)
+                GestureDetector(
+                  onTap: () {},
+                  child: SizedBox(height: 80, child: Text('Note $i')),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await pump(canSwipeOpen: true);
+    await tester.dragFrom(const Offset(400, 300), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(drawer.currentState!.isCovered, isFalse);
+
+    await tester.dragFrom(const Offset(400, 300), const Offset(60, 0));
+    await tester.pumpAndSettle();
+    expect(drawer.currentState!.isOpen, isFalse, reason: 'less than half');
+
+    await tester.dragFrom(const Offset(400, 300), const Offset(280, 0));
+    await tester.pumpAndSettle();
+    expect(drawer.currentState!.isOpen, isTrue);
+
+    drawer.currentState!.close();
+    await tester.pumpAndSettle();
+    await pump(canSwipeOpen: false);
+    await tester.dragFrom(const Offset(400, 300), const Offset(280, 0));
+    await tester.pumpAndSettle();
+    expect(drawer.currentState!.isCovered, isFalse);
+    debugDefaultTargetPlatformOverride = null;
   });
 }
