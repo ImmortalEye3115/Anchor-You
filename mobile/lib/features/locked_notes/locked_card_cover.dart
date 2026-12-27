@@ -10,11 +10,15 @@ import '../notes/domain/note.dart';
 /// What a locked note's card draws under the frost. The real words never reach
 /// the screen, so not even their length shows through; a title that may show
 /// is drawn over the frost instead, in the space kept for it here.
-Note coveredNote(Note note, {bool showsTitle = false}) => note.copyWith(
+Note coveredNote(
+  Note note, {
+  bool showsTitle = false,
+  bool showsReminder = false,
+}) => note.copyWith(
   title: showsTitle && note.hasTitle ? note.title : 'Aaaaaaaa',
   content: 'Aaaaaaa aaaa aaaaaaaa',
   tagIds: const [],
-  reminder: null,
+  reminder: showsReminder ? note.reminder : null,
   imagePreviewData: const [],
   attachmentCount: 0,
   shareIds: null,
@@ -45,12 +49,15 @@ class LockedCardIcon extends StatelessWidget {
 }
 
 class LockedCardCover extends StatelessWidget {
-  const LockedCardCover({super.key, required this.child, this.title});
+  const LockedCardCover({super.key, required this.child, this.title, this.reminder});
 
   final Widget child;
 
   /// Stays readable over the frost.
   final Widget? title;
+
+  /// Over the frost at the bottom of the card, like [title].
+  final Widget? reminder;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +74,8 @@ class LockedCardCover extends StatelessWidget {
         if (!CardInFlight.of(context))
           const Positioned.fill(child: Center(child: LockedCardIcon())),
         if (title != null) Positioned(left: 0, right: 0, top: 0, child: title!),
+        if (reminder != null)
+          Positioned(left: 0, right: 0, bottom: 0, child: reminder!),
       ],
     );
   }

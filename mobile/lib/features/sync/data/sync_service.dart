@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/database/app_database.dart';
@@ -172,7 +173,12 @@ class SyncService {
     final reminders = await (_db.select(
       _db.notes,
     )..where((tbl) => tbl.isReminderSynced.equals(false))).get();
-    changes.addAll(reminders.map(_reminderChangeOf));
+    final timeZone = reminders.any((note) => note.reminderResetsChecklist)
+        ? await _timeZone()
+        : null;
+    changes.addAll(
+      reminders.map((note) => _reminderChangeOf(note, timeZone: timeZone)),
+    );
 
     return changes;
   }
@@ -227,10 +233,29 @@ class SyncService {
     );
   }
 
-  SyncReminderChange _reminderChangeOf(NoteRow note) => SyncReminderChange(
+  /// Null when the phone doesn't tell; the server keeps the one it has.
+  Future<String?> _timeZone() async {
+    try {
+      return (await FlutterTimezone.getLocalTimezone()).identifier;
+    } catch (error) {
+      AppLogger.instance.warn(
+        LogTags.sync,
+        'Reading the time zone failed',
+        error: error,
+      );
+      return null;
+    }
+  }
+
+  SyncReminderChange _reminderChangeOf(
+    NoteRow note, {
+    String? timeZone,
+  }) => SyncReminderChange(
     id: note.id,
     remindAt: note.reminderAt,
     recurrence: ReminderRecurrence.fromString(note.reminderRecurrence),
+    resetsChecklist: note.reminderResetsChecklist,
+    timeZone: note.reminderResetsChecklist ? timeZone : null,
     baseVersion: note.reminderVersion,
   );
 
@@ -454,7 +479,8 @@ class SyncService {
         final pending = _reminderChangeOf(row);
         final settled =
             pending.remindAt == change.remindAt &&
-            pending.recurrence == change.recurrence;
+            pending.recurrence == change.recurrence &&
+            pending.resetsChecklist == change.resetsChecklist;
         await _db.writeNote(
           result.id,
           NotesCompanion(
@@ -490,6 +516,7 @@ class SyncService {
   ) async => NotesCompanion(
     reminderAt: Value(reminder?.remindAt),
     reminderRecurrence: Value(reminder?.recurrence.name),
+    reminderResetsChecklist: Value(reminder?.resetsChecklist ?? false),
     reminderVersion: Value(reminder?.version),
     isReminderSynced: const Value(true),
     reminderSlot: reminder == null
@@ -579,6 +606,7 @@ class SyncService {
         _alwaysAppliedOf(note).copyWith(
           reminderAt: serverReminder.reminderAt,
           reminderRecurrence: serverReminder.reminderRecurrence,
+          reminderResetsChecklist: serverReminder.reminderResetsChecklist,
           reminderVersion: serverReminder.reminderVersion,
           isReminderSynced: serverReminder.isReminderSynced,
           reminderSlot: serverReminder.reminderSlot,
@@ -610,6 +638,7 @@ class SyncService {
             syncedState: Value(note.state),
             reminderAt: serverReminder.reminderAt,
             reminderRecurrence: serverReminder.reminderRecurrence,
+            reminderResetsChecklist: serverReminder.reminderResetsChecklist,
             reminderVersion: serverReminder.reminderVersion,
             isReminderSynced: serverReminder.isReminderSynced,
             reminderSlot: serverReminder.reminderSlot,

@@ -86,13 +86,16 @@ abstract class NoteReminder with _$NoteReminder {
   const factory NoteReminder({
     required String remindAt,
     @Default(ReminderRecurrence.none) ReminderRecurrence recurrence,
+    // The server unticks the note's checklist each time it is due.
+    @Default(false) bool resetsChecklist,
     @Default(0) int version,
   }) = _NoteReminder;
 
   bool sameIntentAs(NoteReminder? other) =>
       other != null &&
       other.remindAt == remindAt &&
-      other.recurrence == recurrence;
+      other.recurrence == recurrence &&
+      other.resetsChecklist == resetsChecklist;
 }
 
 bool hasTitleText(String title) => title.trim().isNotEmpty;

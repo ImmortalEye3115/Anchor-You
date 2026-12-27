@@ -31,11 +31,15 @@ typedef ReminderChoice = ({NoteReminder? reminder});
 Future<ReminderChoice?> showReminderSheet(
   BuildContext context, {
   NoteReminder? reminder,
+  bool canResetChecklist = false,
 }) {
   return showAnchorSheet<ReminderChoice>(
     context,
     semanticLabel: context.l10n.reminderTitle,
-    builder: (_) => _ReminderSheet(reminder: reminder),
+    builder: (_) => _ReminderSheet(
+      reminder: reminder,
+      canResetChecklist: canResetChecklist,
+    ),
   );
 }
 
@@ -48,9 +52,15 @@ const _presetIcons = {
 };
 
 class _ReminderSheet extends StatefulWidget {
-  const _ReminderSheet({required this.reminder});
+  const _ReminderSheet({
+    required this.reminder,
+    required this.canResetChecklist,
+  });
 
   final NoteReminder? reminder;
+
+  /// Whether the note has a checklist that this person can edit.
+  final bool canResetChecklist;
 
   @override
   State<_ReminderSheet> createState() => _ReminderSheetState();
@@ -61,6 +71,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
   DateTime? _at;
   late ReminderRecurrence _repeat;
   ReminderRecurrence _lastRepeat = ReminderRecurrence.weekly;
+  late bool _resetsChecklist = widget.reminder?.resetsChecklist ?? false;
   bool _isCustomTime = false;
   _Picker? _openPicker;
   late DateTime _month;
@@ -78,6 +89,10 @@ class _ReminderSheetState extends State<_ReminderSheet> {
         _at != null && !_presets.any((p) => isSameMinute(p.at, _at!));
     _month = DateTime((_at ?? now).year, (_at ?? now).month);
   }
+
+  bool get _canReset =>
+      _repeat.repeats &&
+      (widget.canResetChecklist || (widget.reminder?.resetsChecklist ?? false));
 
   void _pickPreset(ReminderPreset preset) {
     setState(() {
@@ -348,6 +363,16 @@ class _ReminderSheetState extends State<_ReminderSheet> {
                             ),
                           ),
                         ),
+                        Reveal(
+                          visible: _canReset,
+                          child: SwitchRow(
+                            icon: LucideIcons.listRestart,
+                            label: l10n.reminderResetChecklists,
+                            value: _resetsChecklist,
+                            onChanged: (on) =>
+                                setState(() => _resetsChecklist = on),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -374,6 +399,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
                       reminder: NoteReminder(
                         remindAt: toWallClock(_at!),
                         recurrence: _repeat,
+                        resetsChecklist: _canReset && _resetsChecklist,
                         version: widget.reminder?.version ?? 0,
                       ),
                     ))

@@ -170,6 +170,13 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                           onTap: () => _openFolder(NoteFolder.notes),
                         ),
                         _Item(
+                          key: _key('reminders'),
+                          icon: LucideIcons.bell,
+                          label: context.l10n.navReminders,
+                          isCurrent: current == 'reminders',
+                          onTap: () => _openFolder(NoteFolder.reminders),
+                        ),
+                        _Item(
                           key: _key('archive'),
                           icon: LucideIcons.archive,
                           label: context.l10n.navArchive,

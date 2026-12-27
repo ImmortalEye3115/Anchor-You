@@ -40,6 +40,7 @@ class NoteCard extends StatefulWidget {
     required this.tags,
     this.lock = CardLock.none,
     this.onRelock,
+    this.showsLockedReminder = false,
     this.layout = CardLayout.masonry,
     this.isSelecting = false,
     this.isSelected = false,
@@ -57,6 +58,8 @@ class NoteCard extends StatefulWidget {
   final VoidCallback? onRelock;
   final CardLayout layout;
   final bool isSelecting;
+  /// Whether a locked note tells when its reminder is due.
+  final bool showsLockedReminder;
   final bool isSelected;
 
   final int index;
@@ -110,6 +113,8 @@ class _NoteCardState extends State<NoteCard>
         ? [
             l10n.lockedNote,
             if (lock == CardLock.titled && note.hasTitle) note.title,
+            if (widget.showsLockedReminder && reminder != null)
+              reminderSpokenLabel(reminder, l10n),
           ].join('. ')
         : [
       displayTitleOf(note.title, l10n),
@@ -141,7 +146,11 @@ class _NoteCardState extends State<NoteCard>
           key: CardRegistry.keyFor(note.id),
           child: NoteCardContent(
             note: lock.isFrosted
-                ? coveredNote(note, showsTitle: lock == CardLock.titled)
+                ? coveredNote(
+                    note,
+                    showsTitle: lock == CardLock.titled,
+                    showsReminder: widget.showsLockedReminder,
+                  )
                 : note,
             tags: lock.isFrosted ? const [] : widget.tags,
             lock: lock,

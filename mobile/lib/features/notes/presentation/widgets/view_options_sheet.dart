@@ -8,14 +8,19 @@ import '../../../../core/widgets/segmented_control.dart';
 import '../../../../l10n/l10n.dart';
 import '../notes_view_options.dart';
 
-Future<void> showViewOptionsSheet(BuildContext context) => showAnchorSheet(
+Future<void> showViewOptionsSheet(
+  BuildContext context, {
+  bool canSort = true,
+}) => showAnchorSheet(
   context,
   semanticLabel: context.l10n.listViewOptions,
-  builder: (_) => const _ViewOptionsSheet(),
+  builder: (_) => _ViewOptionsSheet(canSort: canSort),
 );
 
 class _ViewOptionsSheet extends ConsumerWidget {
-  const _ViewOptionsSheet();
+  const _ViewOptionsSheet({required this.canSort});
+
+  final bool canSort;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,46 +75,48 @@ class _ViewOptionsSheet extends ConsumerWidget {
                   ],
                 ),
               ),
-              Section(
-                label: l10n.viewSortBy,
-                child: GroupedList(
-                  semanticLabel: l10n.viewSortBy,
-                  children: [
-                    sortTile(
-                      SortOption.dateModified,
-                      LucideIcons.pencilLine,
-                      l10n.viewDateEdited,
-                    ),
-                    sortTile(
-                      SortOption.dateCreated,
-                      LucideIcons.calendarPlus,
-                      l10n.viewDateCreated,
-                    ),
-                    sortTile(
-                      SortOption.title,
-                      LucideIcons.aLargeSmall,
-                      l10n.viewTitle,
-                    ),
-                  ],
+              if (canSort) ...[
+                Section(
+                  label: l10n.viewSortBy,
+                  child: GroupedList(
+                    semanticLabel: l10n.viewSortBy,
+                    children: [
+                      sortTile(
+                        SortOption.dateModified,
+                        LucideIcons.pencilLine,
+                        l10n.viewDateEdited,
+                      ),
+                      sortTile(
+                        SortOption.dateCreated,
+                        LucideIcons.calendarPlus,
+                        l10n.viewDateCreated,
+                      ),
+                      sortTile(
+                        SortOption.title,
+                        LucideIcons.aLargeSmall,
+                        l10n.viewTitle,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Section(
-                label: l10n.viewOrder,
-                child: SegmentedControl<bool>(
-                  semanticLabel: l10n.viewOrder,
-                  value: options.isAscending,
-                  onChanged: notifier.setSortDirection,
-                  segments: byTitle
-                      ? [
-                          Segment(value: true, label: l10n.viewAtoZ),
-                          Segment(value: false, label: l10n.viewZtoA),
-                        ]
-                      : [
-                          Segment(value: false, label: l10n.viewNewestFirst),
-                          Segment(value: true, label: l10n.viewOldestFirst),
-                        ],
+                Section(
+                  label: l10n.viewOrder,
+                  child: SegmentedControl<bool>(
+                    semanticLabel: l10n.viewOrder,
+                    value: options.isAscending,
+                    onChanged: notifier.setSortDirection,
+                    segments: byTitle
+                        ? [
+                            Segment(value: true, label: l10n.viewAtoZ),
+                            Segment(value: false, label: l10n.viewZtoA),
+                          ]
+                        : [
+                            Segment(value: false, label: l10n.viewNewestFirst),
+                            Segment(value: true, label: l10n.viewOldestFirst),
+                          ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

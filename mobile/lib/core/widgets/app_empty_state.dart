@@ -6,7 +6,15 @@ import '../theme/app_typography.dart';
 import '../theme/context_extensions.dart';
 import '../theme/tokens/anchor_tokens.dart';
 
-enum EmptyStateKind { notes, search, archive, trash, history, loadFailed }
+enum EmptyStateKind {
+  notes,
+  search,
+  reminders,
+  archive,
+  trash,
+  history,
+  loadFailed,
+}
 
 class EmptyStateIllustration extends StatelessWidget {
   const EmptyStateIllustration({super.key, this.kind = EmptyStateKind.notes});
@@ -136,6 +144,31 @@ class _IllustrationPainter extends CustomPainter {
         canvas
           ..drawCircle(const Offset(72, 54), 9, pen)
           ..drawLine(const Offset(79, 61), const Offset(85, 67), pen);
+      case EmptyStateKind.reminders:
+        canvas
+          ..drawPath(
+            Path()
+              ..moveTo(65, 53)
+              ..arcToPoint(
+                const Offset(79, 53),
+                radius: const Radius.circular(7),
+              )
+              ..cubicTo(79, 60, 82, 62, 82, 62)
+              ..lineTo(62, 62)
+              ..cubicTo(62, 62, 65, 60, 65, 53)
+              ..close(),
+            pen,
+          )
+          ..drawPath(
+            Path()
+              ..moveTo(70, 67)
+              ..arcToPoint(
+                const Offset(74, 67),
+                radius: const Radius.circular(2.4),
+                clockwise: false,
+              ),
+            pen,
+          );
       case EmptyStateKind.archive:
         canvas
           ..drawRect(const Rect.fromLTWH(60, 46, 24, 6), pen)

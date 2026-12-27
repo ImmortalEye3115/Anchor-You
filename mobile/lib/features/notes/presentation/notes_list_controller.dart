@@ -8,6 +8,7 @@ import '../../../core/storage/preferences_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../locked_notes/locked_notes.dart';
 import '../../reminders/data/reminder_permissions.dart';
+import '../../reminders/domain/reminder_schedule.dart';
 import '../../tags/presentation/tags_controller.dart';
 import '../domain/note.dart';
 import '../domain/note_blocks.dart';
@@ -17,7 +18,16 @@ import 'notes_view_options.dart';
 
 part 'notes_list_controller.g.dart';
 
-enum NoteGroupKind { all, pinned, others, archived }
+enum NoteGroupKind {
+  all,
+  pinned,
+  others,
+  archived,
+  overdue,
+  today,
+  thisWeek,
+  later,
+}
 
 class NoteGroup {
   const NoteGroup(
@@ -40,6 +50,10 @@ class NoteGroup {
     NoteGroupKind.pinned => l10n.groupPinned,
     NoteGroupKind.others => l10n.groupOthers,
     NoteGroupKind.archived => l10n.groupArchived,
+    NoteGroupKind.overdue => l10n.groupOverdue,
+    NoteGroupKind.today => l10n.commonToday,
+    NoteGroupKind.thisWeek => l10n.groupThisWeek,
+    NoteGroupKind.later => l10n.groupLater,
   };
 }
 
@@ -75,6 +89,7 @@ VisibleNotes visibleNotes(Ref ref) {
   final folder = ref.watch(noteFolderProvider);
   final source = switch (folder) {
     NoteFolder.notes => ref.watch(notesProvider),
+    NoteFolder.reminders => ref.watch(allActiveNotesProvider),
     NoteFolder.archive => ref.watch(archivedNotesProvider),
     NoteFolder.trash => ref.watch(trashedNotesProvider),
   };
@@ -98,6 +113,16 @@ VisibleNotes visibleNotes(Ref ref) {
         ? isInTitle && note.lockOptionsBy(lockTags).isSearchable
         : isInTitle || searchText.of(note).contains(words);
   }
+  if (folder == NoteFolder.reminders) {
+    ref.watch(_everyMinuteProvider);
+    final groups = reminderGroups(notes.where(matches), now: DateTime.now());
+    return VisibleNotes(
+      notes: [for (final group in groups) ...group.notes],
+      groups: groups,
+      isLoaded: source.hasValue,
+    );
+  }
+
   final comparator = noteComparator(options);
   final visible = [
     for (final note in notes)
@@ -147,6 +172,54 @@ VisibleNotes visibleNotes(Ref ref) {
     listsArchived: true,
     isArchivedOpen: isOpen,
   );
+}
+
+/// So that notes move on to Today and Overdue by themselves.
+final _everyMinuteProvider = StreamProvider.autoDispose<int>(
+  (ref) => Stream.periodic(const Duration(minutes: 1), (count) => count),
+);
+
+/// The notes with a reminder, soonest first. The week is the next six days.
+List<NoteGroup> reminderGroups(Iterable<Note> notes, {required DateTime now}) {
+  final due = [
+    for (final note in notes)
+      if (note.reminder case final reminder?)
+        (
+          note: note,
+          next: nextOccurrence(reminder, from: now),
+          at:
+              nextOccurrence(reminder, from: now) ??
+              parseWallClock(reminder.remindAt) ??
+              now,
+        ),
+  ]..sort((a, b) {
+      final order = a.at.compareTo(b.at);
+      return order != 0 ? order : a.note.id.compareTo(b.note.id);
+    });
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
+  final inAWeek = DateTime(now.year, now.month, now.day + 7);
+  NoteGroupKind kindOf(DateTime? next) {
+    if (next == null) return NoteGroupKind.overdue;
+    if (next.isBefore(tomorrow)) return NoteGroupKind.today;
+    return next.isBefore(inAWeek)
+        ? NoteGroupKind.thisWeek
+        : NoteGroupKind.later;
+  }
+
+  return [
+    for (final kind in const [
+      NoteGroupKind.overdue,
+      NoteGroupKind.today,
+      NoteGroupKind.thisWeek,
+      NoteGroupKind.later,
+    ])
+      if ([
+            for (final item in due)
+              if (kindOf(item.next) == kind) item.note,
+          ]
+          case final found when found.isNotEmpty)
+        NoteGroup(kind, found),
+  ];
 }
 
 /// The tags whose page shows its archived notes.

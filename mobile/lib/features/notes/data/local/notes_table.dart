@@ -29,6 +29,8 @@ class Notes extends Table {
   // A local wall clock ("YYYY-MM-DDTHH:mm"), not an instant.
   TextColumn get reminderAt => text().nullable()();
   TextColumn get reminderRecurrence => text().nullable()();
+  BoolColumn get reminderResetsChecklist =>
+      boolean().withDefault(const Constant(false))();
   IntColumn get reminderVersion => integer().nullable()();
   BoolColumn get isReminderSynced =>
       boolean().withDefault(const Constant(true))();

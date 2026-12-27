@@ -5,17 +5,20 @@ import 'note_actions.dart';
 
 enum NoteFolder {
   notes,
+  reminders,
   archive,
   trash;
 
   String titleIn(AppLocalizations l10n) => switch (this) {
     NoteFolder.notes => l10n.navNotes,
+    NoteFolder.reminders => l10n.navReminders,
     NoteFolder.archive => l10n.navArchive,
     NoteFolder.trash => l10n.navTrash,
   };
 
   String searchHintIn(AppLocalizations l10n) => switch (this) {
     NoteFolder.notes => l10n.searchNotes,
+    NoteFolder.reminders => l10n.searchReminders,
     NoteFolder.archive => l10n.searchArchive,
     NoteFolder.trash => l10n.searchTrash,
   };
@@ -24,6 +27,12 @@ enum NoteFolder {
     NoteFolder.notes => const [
       NoteAction.tag,
       NoteAction.pin,
+      NoteAction.lock,
+      NoteAction.archive,
+      NoteAction.trash,
+    ],
+    NoteFolder.reminders => const [
+      NoteAction.removeReminder,
       NoteAction.lock,
       NoteAction.archive,
       NoteAction.trash,

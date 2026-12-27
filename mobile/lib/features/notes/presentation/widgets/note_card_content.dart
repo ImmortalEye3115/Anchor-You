@@ -206,6 +206,25 @@ class NoteCardContent extends StatelessWidget {
                                 child: title,
                               )
                             : null,
+                        reminder: note.reminder == null
+                            ? null
+                            : Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  12,
+                                  0,
+                                  12,
+                                  density.space12,
+                                ),
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  heightFactor: 1,
+                                  child: ReminderChip(
+                                    reminder: note.reminder!,
+                                    appearance: appearance,
+                                    isSmall: true,
+                                  ),
+                                ),
+                              ),
                         child: body,
                       )
                     : body,

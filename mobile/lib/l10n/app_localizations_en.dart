@@ -1151,6 +1151,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderRepeat => 'Repeat';
 
   @override
+  String get reminderResetChecklists => 'Reset checklists each time';
+
+  @override
   String get reminderRemove => 'Remove';
 
   @override
@@ -1641,6 +1644,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navArchive => 'Archive';
 
   @override
+  String get navReminders => 'Reminders';
+
+  @override
   String get navTrash => 'Trash';
 
   @override
@@ -1719,6 +1725,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchArchive => 'Search archive';
 
   @override
+  String get searchReminders => 'Search reminders';
+
+  @override
   String get searchTrash => 'Search trash';
 
   @override
@@ -1732,6 +1741,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionShare => 'Share';
+
+  @override
+  String get sendCopy => 'Send a copy';
+
+  @override
+  String get sendCopyText => 'Text';
+
+  @override
+  String get sendCopyTextFile => 'Text file (.txt)';
+
+  @override
+  String get sendCopyMarkdown => 'Markdown (.md)';
+
+  @override
+  String get sendCopyPdf => 'PDF';
+
+  @override
+  String get sendCopyFailed => 'Couldn’t make a copy of this note';
+
+  @override
+  String get sendCopyMissingFiles =>
+      'Some pictures or audio aren’t on this phone. Connect to the internet and try again.';
 
   @override
   String get actionHistory => 'Version history';
@@ -2001,6 +2032,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get archiveEmptyHelp =>
       'Archive notes you want to keep but don’t need to see every day.';
+
+  @override
+  String get remindersEmptyTitle => 'No reminders';
+
+  @override
+  String get remindersEmptyHelp =>
+      'Use the bell in a note to be reminded of it. It shows up here, soonest first.';
 
   @override
   String get trashEmptyStateTitle => 'Trash is empty';
@@ -2699,6 +2737,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupArchived => 'Archived';
 
   @override
+  String get groupOverdue => 'Overdue';
+
+  @override
+  String get groupThisWeek => 'This week';
+
+  @override
+  String get groupLater => 'Later';
+
+  @override
   String get noteMarkdownOpen => 'Edit as Markdown';
 
   @override
@@ -2896,6 +2943,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderRemoved => 'Reminder removed';
+
+  @override
+  String remindersRemoved(int count) {
+    return '$count reminders removed';
+  }
 
   @override
   String get versionRestored => 'Version restored';

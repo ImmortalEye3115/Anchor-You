@@ -1604,6 +1604,10 @@
   "@reminderRepeat": {
     "description": "Switch in the reminder sheet that makes the reminder ring again and again."
   },
+  "reminderResetChecklists": "Reset checklists each time",
+  "@reminderResetChecklists": {
+    "description": "Switch under Repeat: every time the reminder is due, the note’s checklist is unticked."
+  },
   "reminderRemove": "Remove",
   "@reminderRemove": {
     "description": "Button in the reminder sheet that deletes the note’s reminder."
@@ -2260,6 +2264,10 @@
   "@navArchive": {
     "description": "Noun: the side menu item and list title for archived notes."
   },
+  "navReminders": "Reminders",
+  "@navReminders": {
+    "description": "The page that lists the notes with a reminder."
+  },
   "navTrash": "Trash",
   "@navTrash": {
     "description": "Noun: the side menu item and list title for deleted notes."
@@ -2382,6 +2390,10 @@
   "@searchArchive": {
     "description": "Hint inside the empty search field on the Archive list."
   },
+  "searchReminders": "Search reminders",
+  "@searchReminders": {
+    "description": "Placeholder of the search field on the Reminders page."
+  },
   "searchTrash": "Search trash",
   "@searchTrash": {
     "description": "Hint inside the empty search field on the Trash list."
@@ -2401,6 +2413,34 @@
   "actionShare": "Share",
   "@actionShare": {
     "description": "Verb: opens sharing for a note or a picture; also the title of the share sheet."
+  },
+  "sendCopy": "Send a copy",
+  "@sendCopy": {
+    "description": "Menu item: shares the note as text or as a file."
+  },
+  "sendCopyText": "Text",
+  "@sendCopyText": {
+    "description": "Send a copy: the note as plain text."
+  },
+  "sendCopyTextFile": "Text file (.txt)",
+  "@sendCopyTextFile": {
+    "description": "Send a copy: the note as a text file."
+  },
+  "sendCopyMarkdown": "Markdown (.md)",
+  "@sendCopyMarkdown": {
+    "description": "Send a copy: the note as a Markdown file."
+  },
+  "sendCopyPdf": "PDF",
+  "@sendCopyPdf": {
+    "description": "Send a copy: the note as a PDF file."
+  },
+  "sendCopyFailed": "Couldn’t make a copy of this note",
+  "@sendCopyFailed": {
+    "description": "Error when the copy of a note could not be made."
+  },
+  "sendCopyMissingFiles": "Some pictures or audio aren’t on this phone. Connect to the internet and try again.",
+  "@sendCopyMissingFiles": {
+    "description": "Error when a copy needs files that were not downloaded yet."
   },
   "actionHistory": "Version history",
   "@actionHistory": {
@@ -2685,6 +2725,14 @@
   "archiveEmptyHelp": "Archive notes you want to keep but don’t need to see every day.",
   "@archiveEmptyHelp": {
     "description": "Empty-screen help in the archive, where “Archive” is a verb."
+  },
+  "remindersEmptyTitle": "No reminders",
+  "@remindersEmptyTitle": {
+    "description": "Title of the Reminders page when no note has one."
+  },
+  "remindersEmptyHelp": "Use the bell in a note to be reminded of it. It shows up here, soonest first.",
+  "@remindersEmptyHelp": {
+    "description": "Text of the Reminders page when no note has one."
   },
   "trashEmptyStateTitle": "Trash is empty",
   "@trashEmptyStateTitle": {
@@ -3663,6 +3711,18 @@
   "@groupArchived": {
     "description": "Heading of the archived notes listed below the others in search results and on a tag's page, with their count. On a tag's page it can be tapped to show or hide them."
   },
+  "groupOverdue": "Overdue",
+  "@groupOverdue": {
+    "description": "Heading over the notes whose reminder has passed."
+  },
+  "groupThisWeek": "This week",
+  "@groupThisWeek": {
+    "description": "Heading over the notes whose reminder is due in the next six days."
+  },
+  "groupLater": "Later",
+  "@groupLater": {
+    "description": "Heading over the notes whose reminder is due after this week."
+  },
   "noteMarkdownOpen": "Edit as Markdown",
   "@noteMarkdownOpen": {
     "description": "Button that shows a note's text as raw Markdown."
@@ -3903,6 +3963,16 @@
   "reminderRemoved": "Reminder removed",
   "@reminderRemoved": {
     "description": "Toast after a note’s reminder was removed, with an Undo button."
+  },
+  "remindersRemoved": "{count} reminders removed",
+  "@remindersRemoved": {
+    "description": "Toast after the reminders of several notes were removed, with an Undo button.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   },
   "versionRestored": "Version restored",
   "@versionRestored": {

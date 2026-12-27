@@ -40,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> close() => _closing ??= super.close();
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -120,6 +120,13 @@ class AppDatabase extends _$AppDatabase {
         await update(
           notes,
         ).write(NotesCompanion.custom(createdAt: notes.updatedAt));
+        await (update(syncState)..where((tbl) => tbl.cursor.isNotNull())).write(
+          const SyncStateCompanion(cursor: Value(null)),
+        );
+      }
+      if (from < 13) {
+        await migrator.addColumn(notes, notes.reminderResetsChecklist);
+        // A reminder may have been set to do this in the browser already.
         await (update(syncState)..where((tbl) => tbl.cursor.isNotNull())).write(
           const SyncStateCompanion(cursor: Value(null)),
         );

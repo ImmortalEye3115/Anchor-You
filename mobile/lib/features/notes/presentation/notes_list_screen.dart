@@ -252,7 +252,11 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
                 ? LucideIcons.rows3
                 : LucideIcons.layoutGrid,
             label: context.l10n.listViewOptions,
-            onPressed: () => showViewOptionsSheet(context),
+            onPressed: () => showViewOptionsSheet(
+              context,
+              // Reminders go by when they are due.
+              canSort: folder != NoteFolder.reminders,
+            ),
           ),
       ],
     ];
@@ -273,6 +277,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
             : CardLock.closed,
         onRelock: () =>
             ref.read(unlockedNotesProvider.notifier).relock(note.id),
+        showsLockedReminder: folder == NoteFolder.reminders,
         layout: layout,
         isSelecting: isSelecting,
         isSelected: selectedIds.contains(note.id),
@@ -335,6 +340,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
             ...visible.map((n) => n.id),
             ...visible.map((n) => n.isPinned),
             ...visible.map((n) => n.isArchived),
+            ...shown.groups.map((group) => (group.kind, group.notes.length)),
           ]),
           contentKey: _scrollKey,
           cardBuilder: card,
@@ -467,6 +473,11 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
       );
     }
     return switch (folder) {
+      NoteFolder.reminders => AppEmptyState(
+        kind: EmptyStateKind.reminders,
+        title: l10n.remindersEmptyTitle,
+        message: l10n.remindersEmptyHelp,
+      ),
       NoteFolder.archive => AppEmptyState(
         kind: EmptyStateKind.archive,
         title: l10n.archiveEmptyTitle,

@@ -2002,6 +2002,12 @@ abstract class AppLocalizations {
   /// **'Repeat'**
   String get reminderRepeat;
 
+  /// Switch under Repeat: every time the reminder is due, the note’s checklist is unticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset checklists each time'**
+  String get reminderResetChecklists;
+
   /// Button in the reminder sheet that deletes the note’s reminder.
   ///
   /// In en, this message translates to:
@@ -2650,6 +2656,12 @@ abstract class AppLocalizations {
   /// **'Archive'**
   String get navArchive;
 
+  /// The page that lists the notes with a reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get navReminders;
+
   /// Noun: the side menu item and list title for deleted notes.
   ///
   /// In en, this message translates to:
@@ -2746,6 +2758,12 @@ abstract class AppLocalizations {
   /// **'Search archive'**
   String get searchArchive;
 
+  /// Placeholder of the search field on the Reminders page.
+  ///
+  /// In en, this message translates to:
+  /// **'Search reminders'**
+  String get searchReminders;
+
   /// Hint inside the empty search field on the Trash list.
   ///
   /// In en, this message translates to:
@@ -2775,6 +2793,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get actionShare;
+
+  /// Menu item: shares the note as text or as a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a copy'**
+  String get sendCopy;
+
+  /// Send a copy: the note as plain text.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get sendCopyText;
+
+  /// Send a copy: the note as a text file.
+  ///
+  /// In en, this message translates to:
+  /// **'Text file (.txt)'**
+  String get sendCopyTextFile;
+
+  /// Send a copy: the note as a Markdown file.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown (.md)'**
+  String get sendCopyMarkdown;
+
+  /// Send a copy: the note as a PDF file.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get sendCopyPdf;
+
+  /// Error when the copy of a note could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t make a copy of this note'**
+  String get sendCopyFailed;
+
+  /// Error when a copy needs files that were not downloaded yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Some pictures or audio aren’t on this phone. Connect to the internet and try again.'**
+  String get sendCopyMissingFiles;
 
   /// Menu item and button that open a note’s earlier versions; also that page’s title.
   ///
@@ -3015,6 +3075,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Archive notes you want to keep but don’t need to see every day.'**
   String get archiveEmptyHelp;
+
+  /// Title of the Reminders page when no note has one.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminders'**
+  String get remindersEmptyTitle;
+
+  /// Text of the Reminders page when no note has one.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the bell in a note to be reminded of it. It shows up here, soonest first.'**
+  String get remindersEmptyHelp;
 
   /// Empty-screen title when the trash has no notes.
   ///
@@ -4132,6 +4204,24 @@ abstract class AppLocalizations {
   /// **'Archived'**
   String get groupArchived;
 
+  /// Heading over the notes whose reminder has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get groupOverdue;
+
+  /// Heading over the notes whose reminder is due in the next six days.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get groupThisWeek;
+
+  /// Heading over the notes whose reminder is due after this week.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get groupLater;
+
   /// Button that shows a note's text as raw Markdown.
   ///
   /// In en, this message translates to:
@@ -4455,6 +4545,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reminder removed'**
   String get reminderRemoved;
+
+  /// Toast after the reminders of several notes were removed, with an Undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} reminders removed'**
+  String remindersRemoved(int count);
 
   /// Toast after an earlier version of the note was restored, with an Undo button.
   ///

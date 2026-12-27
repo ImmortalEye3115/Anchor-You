@@ -146,7 +146,12 @@ class _GroupHeader extends StatelessWidget {
       icon: switch (group.kind) {
         NoteGroupKind.pinned => LucideIcons.pin,
         NoteGroupKind.archived => LucideIcons.archive,
-        NoteGroupKind.all || NoteGroupKind.others => null,
+        NoteGroupKind.overdue => LucideIcons.bellRing,
+        NoteGroupKind.all ||
+        NoteGroupKind.others ||
+        NoteGroupKind.today ||
+        NoteGroupKind.thisWeek ||
+        NoteGroupKind.later => null,
       },
       count: group.notes.length,
       padding: padding,

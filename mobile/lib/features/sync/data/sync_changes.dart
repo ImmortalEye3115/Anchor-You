@@ -193,11 +193,17 @@ class SyncReminderChange extends SyncChange {
     required super.id,
     required this.remindAt,
     required this.recurrence,
+    this.resetsChecklist = false,
+    this.timeZone,
     this.baseVersion,
   });
 
   final String? remindAt;
   final ReminderRecurrence recurrence;
+  final bool resetsChecklist;
+
+  /// Where the clock of [remindAt] is, for the server to reset on time.
+  final String? timeZone;
   final int? baseVersion;
 
   @override
@@ -212,6 +218,8 @@ class SyncReminderChange extends SyncChange {
     'id': id,
     'remindAt': remindAt,
     'recurrence': recurrence.name,
+    'resetsChecklist': resetsChecklist,
+    'timeZone': ?timeZone,
     if (baseVersion != null) 'baseVersion': baseVersion,
   };
 }

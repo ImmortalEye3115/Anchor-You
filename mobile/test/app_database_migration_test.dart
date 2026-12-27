@@ -41,7 +41,7 @@ void main() {
         await dropColumns(db, [
           ..._reminderColumns,
           ..._syncedCopyColumns,
-          ..._createdAtColumns,
+          ..._newestColumns,
         ]);
         await db.customStatement('PRAGMA user_version = 8');
       });
@@ -94,7 +94,7 @@ void main() {
       await dropColumns(db, [
         ..._reminderColumns,
         ..._syncedCopyColumns,
-        ..._createdAtColumns,
+        ..._newestColumns,
       ]);
       await db.customStatement('PRAGMA user_version = 9');
     });
@@ -121,7 +121,7 @@ void main() {
         await db
             .into(db.syncState)
             .insert(const SyncStateCompanion(cursor: Value('cursor-42')));
-        await dropColumns(db, [..._syncedCopyColumns, ..._createdAtColumns]);
+        await dropColumns(db, [..._syncedCopyColumns, ..._newestColumns]);
         await db.customStatement('PRAGMA user_version = 10');
       });
 
@@ -168,7 +168,7 @@ void main() {
                 isSynced: const Value(true),
               ),
             );
-        await dropColumns(db, [..._syncedCopyColumns, ..._createdAtColumns]);
+        await dropColumns(db, [..._syncedCopyColumns, ..._newestColumns]);
         await db.customStatement('PRAGMA user_version = 10');
       });
 
@@ -197,7 +197,7 @@ void main() {
       await dropColumns(db, [
         ..._reminderColumns,
         ..._syncedCopyColumns,
-        ..._createdAtColumns,
+        ..._newestColumns,
       ]);
       await db.customStatement('PRAGMA user_version = 9');
     });
@@ -223,7 +223,7 @@ void main() {
       await db
           .into(db.syncState)
           .insert(const SyncStateCompanion(cursor: Value('cursor-42')));
-      await dropColumns(db, _createdAtColumns);
+      await dropColumns(db, _newestColumns);
       await db.customStatement('PRAGMA user_version = 11');
     });
 
@@ -233,9 +233,37 @@ void main() {
       expect((await db.select(db.syncState).getSingle()).cursor, isNull);
     });
   });
+
+  test('a database from before checklist resets keeps its reminders and '
+      'downloads the feed again', () async {
+    await withDatabase((db) async {
+      await db
+          .into(db.notes)
+          .insert(
+            NotesCompanion.insert(
+              id: 'n1',
+              title: 'Groceries',
+              reminderAt: const Value('2026-12-29T09:00'),
+              reminderRecurrence: const Value('weekly'),
+            ),
+          );
+      await db
+          .into(db.syncState)
+          .insert(const SyncStateCompanion(cursor: Value('cursor-42')));
+      await dropColumns(db, ['reminder_resets_checklist']);
+      await db.customStatement('PRAGMA user_version = 12');
+    });
+
+    await withDatabase((db) async {
+      final note = await db.select(db.notes).getSingle();
+      expect(note.reminderAt, '2026-12-29T09:00');
+      expect(note.reminderResetsChecklist, isFalse);
+      expect((await db.select(db.syncState).getSingle()).cursor, isNull);
+    });
+  });
 }
 
-const _createdAtColumns = ['created_at'];
+const _newestColumns = ['created_at', 'reminder_resets_checklist'];
 
 const _syncedCopyColumns = [
   'synced_title',

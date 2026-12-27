@@ -50,6 +50,7 @@ import 'note_actions.dart';
 import 'note_editor_controller.dart';
 import 'note_labels.dart';
 import 'note_morph_route.dart';
+import 'send_note_copy.dart';
 import 'widgets/add_sheet.dart';
 import 'widgets/background_sheet.dart';
 import 'widgets/note_attachments_strip.dart';
@@ -326,7 +327,13 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
   Future<void> _showReminder() async {
     if (!_draft.isActive) return;
     final previousReminder = _draft.note?.reminder;
-    final choice = await showReminderSheet(context, reminder: previousReminder);
+    final choice = await showReminderSheet(
+      context,
+      reminder: previousReminder,
+      canResetChecklist:
+          !_isReadOnly &&
+          hasChecklist(_content.content ?? _draft.initialContent),
+    );
     if (choice == null || !mounted) return;
     final reminder = choice.reminder;
     final repo = ref.read(notesRepositoryProvider);
@@ -407,6 +414,14 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
         if (options != null && mounted) await _lock(note, options);
       case NoteAction.share:
         await showShareSheet(context, noteId: note.id);
+      case NoteAction.sendCopy:
+        await sendNoteCopy(
+          context,
+          ref,
+          noteId: note.id,
+          title: _draft.title.text,
+          content: _content.content ?? _draft.initialContent,
+        );
       case NoteAction.history:
         await _openHistory();
       case NoteAction.uncheckAll:
@@ -427,7 +442,10 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
           beforeChange: _draft.flushOnLeave,
           afterChange: _leaveDeleted,
         );
-      case NoteAction.tag || NoteAction.restore || NoteAction.deleteForever:
+      case NoteAction.tag ||
+          NoteAction.removeReminder ||
+          NoteAction.restore ||
+          NoteAction.deleteForever:
         break;
     }
   }

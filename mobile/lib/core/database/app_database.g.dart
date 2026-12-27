@@ -240,6 +240,21 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, NoteRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reminderResetsChecklistMeta = const VerificationMeta(
+    'reminderResetsChecklist',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderResetsChecklist = GeneratedColumn<bool>(
+    'reminder_resets_checklist',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_resets_checklist" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _isReminderSyncedMeta = const VerificationMeta(
     'isReminderSynced',
   );
@@ -355,6 +370,7 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, NoteRow> {
     reminderAt,
     reminderRecurrence,
     reminderVersion,
+    reminderResetsChecklist,
     isReminderSynced,
     reminderSlot,
     permission,
@@ -518,6 +534,15 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, NoteRow> {
         ),
       );
     }
+    if (data.containsKey('reminder_resets_checklist')) {
+      context.handle(
+        _reminderResetsChecklistMeta,
+        reminderResetsChecklist.isAcceptableOrUnknown(
+          data['reminder_resets_checklist']!,
+          _reminderResetsChecklistMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_reminder_synced')) {
       context.handle(
         _isReminderSyncedMeta,
@@ -673,6 +698,10 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, NoteRow> {
         DriftSqlType.int,
         data['${effectivePrefix}reminder_version'],
       ),
+      reminderResetsChecklist: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_resets_checklist'],
+      )!,
       isReminderSynced: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_reminder_synced'],
@@ -735,6 +764,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
   final String? reminderAt;
   final String? reminderRecurrence;
   final int? reminderVersion;
+  final bool reminderResetsChecklist;
   final bool isReminderSynced;
   final int? reminderSlot;
   final String permission;
@@ -764,6 +794,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
     this.reminderAt,
     this.reminderRecurrence,
     this.reminderVersion,
+    required this.reminderResetsChecklist,
     required this.isReminderSynced,
     this.reminderSlot,
     required this.permission,
@@ -820,6 +851,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
     if (!nullToAbsent || reminderVersion != null) {
       map['reminder_version'] = Variable<int>(reminderVersion);
     }
+    map['reminder_resets_checklist'] = Variable<bool>(reminderResetsChecklist);
     map['is_reminder_synced'] = Variable<bool>(isReminderSynced);
     if (!nullToAbsent || reminderSlot != null) {
       map['reminder_slot'] = Variable<int>(reminderSlot);
@@ -889,6 +921,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
       reminderVersion: reminderVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(reminderVersion),
+      reminderResetsChecklist: Value(reminderResetsChecklist),
       isReminderSynced: Value(isReminderSynced),
       reminderSlot: reminderSlot == null && nullToAbsent
           ? const Value.absent()
@@ -940,6 +973,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
         json['reminderRecurrence'],
       ),
       reminderVersion: serializer.fromJson<int?>(json['reminderVersion']),
+      reminderResetsChecklist: serializer.fromJson<bool>(json['reminderResetsChecklist']),
       isReminderSynced: serializer.fromJson<bool>(json['isReminderSynced']),
       reminderSlot: serializer.fromJson<int?>(json['reminderSlot']),
       permission: serializer.fromJson<String>(json['permission']),
@@ -976,6 +1010,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
       'reminderAt': serializer.toJson<String?>(reminderAt),
       'reminderRecurrence': serializer.toJson<String?>(reminderRecurrence),
       'reminderVersion': serializer.toJson<int?>(reminderVersion),
+      'reminderResetsChecklist': serializer.toJson<bool>(reminderResetsChecklist),
       'isReminderSynced': serializer.toJson<bool>(isReminderSynced),
       'reminderSlot': serializer.toJson<int?>(reminderSlot),
       'permission': serializer.toJson<String>(permission),
@@ -1008,6 +1043,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
     Value<String?> reminderAt = const Value.absent(),
     Value<String?> reminderRecurrence = const Value.absent(),
     Value<int?> reminderVersion = const Value.absent(),
+    bool? reminderResetsChecklist,
     bool? isReminderSynced,
     Value<int?> reminderSlot = const Value.absent(),
     String? permission,
@@ -1045,6 +1081,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
     reminderVersion: reminderVersion.present
         ? reminderVersion.value
         : this.reminderVersion,
+    reminderResetsChecklist: reminderResetsChecklist ?? this.reminderResetsChecklist,
     isReminderSynced: isReminderSynced ?? this.isReminderSynced,
     reminderSlot: reminderSlot.present ? reminderSlot.value : this.reminderSlot,
     permission: permission ?? this.permission,
@@ -1100,6 +1137,9 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
       reminderVersion: data.reminderVersion.present
           ? data.reminderVersion.value
           : this.reminderVersion,
+      reminderResetsChecklist: data.reminderResetsChecklist.present
+          ? data.reminderResetsChecklist.value
+          : this.reminderResetsChecklist,
       isReminderSynced: data.isReminderSynced.present
           ? data.isReminderSynced.value
           : this.isReminderSynced,
@@ -1148,6 +1188,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
           ..write('reminderAt: $reminderAt, ')
           ..write('reminderRecurrence: $reminderRecurrence, ')
           ..write('reminderVersion: $reminderVersion, ')
+          ..write('reminderResetsChecklist: $reminderResetsChecklist, ')
           ..write('isReminderSynced: $isReminderSynced, ')
           ..write('reminderSlot: $reminderSlot, ')
           ..write('permission: $permission, ')
@@ -1182,6 +1223,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
     reminderAt,
     reminderRecurrence,
     reminderVersion,
+    reminderResetsChecklist,
     isReminderSynced,
     reminderSlot,
     permission,
@@ -1215,6 +1257,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
           other.reminderAt == this.reminderAt &&
           other.reminderRecurrence == this.reminderRecurrence &&
           other.reminderVersion == this.reminderVersion &&
+          other.reminderResetsChecklist == this.reminderResetsChecklist &&
           other.isReminderSynced == this.isReminderSynced &&
           other.reminderSlot == this.reminderSlot &&
           other.permission == this.permission &&
@@ -1246,6 +1289,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
   final Value<String?> reminderAt;
   final Value<String?> reminderRecurrence;
   final Value<int?> reminderVersion;
+  final Value<bool> reminderResetsChecklist;
   final Value<bool> isReminderSynced;
   final Value<int?> reminderSlot;
   final Value<String> permission;
@@ -1276,6 +1320,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     this.reminderAt = const Value.absent(),
     this.reminderRecurrence = const Value.absent(),
     this.reminderVersion = const Value.absent(),
+    this.reminderResetsChecklist = const Value.absent(),
     this.isReminderSynced = const Value.absent(),
     this.reminderSlot = const Value.absent(),
     this.permission = const Value.absent(),
@@ -1307,6 +1352,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     this.reminderAt = const Value.absent(),
     this.reminderRecurrence = const Value.absent(),
     this.reminderVersion = const Value.absent(),
+    this.reminderResetsChecklist = const Value.absent(),
     this.isReminderSynced = const Value.absent(),
     this.reminderSlot = const Value.absent(),
     this.permission = const Value.absent(),
@@ -1339,6 +1385,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     Expression<String>? reminderAt,
     Expression<String>? reminderRecurrence,
     Expression<int>? reminderVersion,
+    Expression<bool>? reminderResetsChecklist,
     Expression<bool>? isReminderSynced,
     Expression<int>? reminderSlot,
     Expression<String>? permission,
@@ -1370,6 +1417,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
       if (reminderAt != null) 'reminder_at': reminderAt,
       if (reminderRecurrence != null) 'reminder_recurrence': reminderRecurrence,
       if (reminderVersion != null) 'reminder_version': reminderVersion,
+      if (reminderResetsChecklist != null) 'reminder_resets_checklist': reminderResetsChecklist,
       if (isReminderSynced != null) 'is_reminder_synced': isReminderSynced,
       if (reminderSlot != null) 'reminder_slot': reminderSlot,
       if (permission != null) 'permission': permission,
@@ -1404,6 +1452,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     Value<String?>? reminderAt,
     Value<String?>? reminderRecurrence,
     Value<int?>? reminderVersion,
+    Value<bool>? reminderResetsChecklist,
     Value<bool>? isReminderSynced,
     Value<int?>? reminderSlot,
     Value<String>? permission,
@@ -1435,6 +1484,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
       reminderAt: reminderAt ?? this.reminderAt,
       reminderRecurrence: reminderRecurrence ?? this.reminderRecurrence,
       reminderVersion: reminderVersion ?? this.reminderVersion,
+      reminderResetsChecklist: reminderResetsChecklist ?? this.reminderResetsChecklist,
       isReminderSynced: isReminderSynced ?? this.isReminderSynced,
       reminderSlot: reminderSlot ?? this.reminderSlot,
       permission: permission ?? this.permission,
@@ -1510,6 +1560,9 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     if (reminderVersion.present) {
       map['reminder_version'] = Variable<int>(reminderVersion.value);
     }
+    if (reminderResetsChecklist.present) {
+      map['reminder_resets_checklist'] = Variable<bool>(reminderResetsChecklist.value);
+    }
     if (isReminderSynced.present) {
       map['is_reminder_synced'] = Variable<bool>(isReminderSynced.value);
     }
@@ -1565,6 +1618,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
           ..write('reminderAt: $reminderAt, ')
           ..write('reminderRecurrence: $reminderRecurrence, ')
           ..write('reminderVersion: $reminderVersion, ')
+          ..write('reminderResetsChecklist: $reminderResetsChecklist, ')
           ..write('isReminderSynced: $isReminderSynced, ')
           ..write('reminderSlot: $reminderSlot, ')
           ..write('permission: $permission, ')
@@ -4484,6 +4538,7 @@ typedef $$NotesTableCreateCompanionBuilder =
       Value<String?> reminderAt,
       Value<String?> reminderRecurrence,
       Value<int?> reminderVersion,
+      Value<bool> reminderResetsChecklist,
       Value<bool> isReminderSynced,
       Value<int?> reminderSlot,
       Value<String> permission,
@@ -4516,6 +4571,7 @@ typedef $$NotesTableUpdateCompanionBuilder =
       Value<String?> reminderAt,
       Value<String?> reminderRecurrence,
       Value<int?> reminderVersion,
+      Value<bool> reminderResetsChecklist,
       Value<bool> isReminderSynced,
       Value<int?> reminderSlot,
       Value<String> permission,
@@ -4632,6 +4688,11 @@ class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
 
   ColumnFilters<int> get reminderVersion => $composableBuilder(
     column: $table.reminderVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderResetsChecklist => $composableBuilder(
+    column: $table.reminderResetsChecklist,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4785,6 +4846,11 @@ class $$NotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get reminderResetsChecklist => $composableBuilder(
+    column: $table.reminderResetsChecklist,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isReminderSynced => $composableBuilder(
     column: $table.isReminderSynced,
     builder: (column) => ColumnOrderings(column),
@@ -4915,6 +4981,11 @@ class $$NotesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get reminderResetsChecklist => $composableBuilder(
+    column: $table.reminderResetsChecklist,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isReminderSynced => $composableBuilder(
     column: $table.isReminderSynced,
     builder: (column) => column,
@@ -5002,6 +5073,7 @@ class $$NotesTableTableManager
                 Value<String?> reminderAt = const Value.absent(),
                 Value<String?> reminderRecurrence = const Value.absent(),
                 Value<int?> reminderVersion = const Value.absent(),
+                Value<bool> reminderResetsChecklist = const Value.absent(),
                 Value<bool> isReminderSynced = const Value.absent(),
                 Value<int?> reminderSlot = const Value.absent(),
                 Value<String> permission = const Value.absent(),
@@ -5032,6 +5104,7 @@ class $$NotesTableTableManager
                 reminderAt: reminderAt,
                 reminderRecurrence: reminderRecurrence,
                 reminderVersion: reminderVersion,
+                reminderResetsChecklist: reminderResetsChecklist,
                 isReminderSynced: isReminderSynced,
                 reminderSlot: reminderSlot,
                 permission: permission,
@@ -5064,6 +5137,7 @@ class $$NotesTableTableManager
                 Value<String?> reminderAt = const Value.absent(),
                 Value<String?> reminderRecurrence = const Value.absent(),
                 Value<int?> reminderVersion = const Value.absent(),
+                Value<bool> reminderResetsChecklist = const Value.absent(),
                 Value<bool> isReminderSynced = const Value.absent(),
                 Value<int?> reminderSlot = const Value.absent(),
                 Value<String> permission = const Value.absent(),
@@ -5094,6 +5168,7 @@ class $$NotesTableTableManager
                 reminderAt: reminderAt,
                 reminderRecurrence: reminderRecurrence,
                 reminderVersion: reminderVersion,
+                reminderResetsChecklist: reminderResetsChecklist,
                 isReminderSynced: isReminderSynced,
                 reminderSlot: reminderSlot,
                 permission: permission,

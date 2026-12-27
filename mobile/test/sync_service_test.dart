@@ -7,6 +7,7 @@ import 'package:anchor/features/sync/data/sync_service.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -1257,6 +1258,7 @@ void main() {
       String? reminderAt,
       String? recurrence,
       int? reminderVersion,
+      bool resetsChecklist = false,
       bool isReminderSynced = true,
       bool isSynced = true,
       int? version,
@@ -1273,6 +1275,7 @@ void main() {
               reminderAt: Value(reminderAt),
               reminderRecurrence: Value(recurrence),
               reminderVersion: Value(reminderVersion),
+              reminderResetsChecklist: Value(resetsChecklist),
               isReminderSynced: Value(isReminderSynced),
               reminderSlot: Value(slot),
             ),
@@ -1302,8 +1305,55 @@ void main() {
         'id': 'n1',
         'remindAt': '2026-09-04T09:00',
         'recurrence': 'daily',
+        'resetsChecklist': false,
         'baseVersion': 3,
       });
+    });
+
+    test('sends the time zone with a reminder that resets checklists, and '
+        'keeps the choice of the server', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('flutter_timezone');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            ..setMockMethodCallHandler(
+              channel,
+              (_) async => {'identifier': 'Australia/Sydney'},
+            );
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await insertNote(
+        'n1',
+        reminderAt: '2026-09-04T09:00',
+        recurrence: 'weekly',
+        resetsChecklist: true,
+        isReminderSynced: false,
+        version: 1,
+      );
+      stub([
+        response(
+          results: [
+            {
+              'type': 'reminder',
+              'id': 'n1',
+              'status': 'conflict',
+              'serverCopy': {
+                'remindAt': '2026-09-05T09:00',
+                'recurrence': 'daily',
+                'resetsChecklist': true,
+                'version': 7,
+              },
+            },
+          ],
+        ),
+      ]);
+
+      await service.run();
+
+      expect(changesOf(0).single, containsPair('resetsChecklist', true));
+      expect(changesOf(0).single, containsPair('timeZone', 'Australia/Sydney'));
+      final row = await noteRow('n1');
+      expect(row.reminderAt, '2026-09-05T09:00');
+      expect(row.reminderResetsChecklist, isTrue);
     });
 
     test('sends a clear as a null remindAt', () async {

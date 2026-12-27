@@ -5,6 +5,12 @@ import 'note_media.dart';
 /// Lists go four levels deep.
 const int maxListIndent = 3;
 
+/// Whether a stored note has any checklist item.
+bool hasChecklist(String? content) =>
+    _checklistItem.hasMatch(content ?? '');
+
+final _checklistItem = RegExp(r'"list":"(?:un)?checked"');
+
 bool isChecklistValue(Object? list) => list == 'checked' || list == 'unchecked';
 
 enum BlockType { paragraph, h1, h2, h3, quote, code, bullet, ordered, check }

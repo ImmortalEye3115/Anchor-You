@@ -106,6 +106,60 @@ void main() {
     return container.read(visibleNotesProvider);
   }
 
+  test('Reminders lists the notes by when they are next due', () {
+    // A Monday.
+    final now = DateTime(2026, 12, 28, 10);
+    Note note(
+      String id,
+      String at, [
+      ReminderRecurrence recurrence = ReminderRecurrence.none,
+    ]) => Note(
+      id: id,
+      title: id,
+      reminder: NoteReminder(remindAt: at, recurrence: recurrence),
+    );
+
+    final groups = reminderGroups([
+      note('in a week', '2027-01-04T00:00'),
+      note('sunday', '2027-01-03T23:59'),
+      note('tonight', '2026-12-28T20:00'),
+      note('missed', '2026-12-28T09:59'),
+      note('daily at nine', '2026-01-01T09:00', ReminderRecurrence.daily),
+      note('daily at noon', '2026-01-01T12:00', ReminderRecurrence.daily),
+      const Note(id: 'none', title: 'none'),
+    ], now: now);
+
+    expect(
+      [
+        for (final group in groups)
+          (group.kind, [for (final note in group.notes) note.id].join(', ')),
+      ],
+      [
+        (NoteGroupKind.overdue, 'missed'),
+        (NoteGroupKind.today, 'daily at noon, tonight'),
+        (NoteGroupKind.thisWeek, 'daily at nine, sunday'),
+        (NoteGroupKind.later, 'in a week'),
+      ],
+    );
+  });
+
+  test('Reminders leaves out the notes without one', () async {
+    final container = containerWith(
+      active: [
+        ...notes,
+        const Note(
+          id: 'r1',
+          title: 'Bins',
+          reminder: NoteReminder(remindAt: '2020-01-01T09:00'),
+        ),
+      ],
+    );
+    container.read(noteFolderProvider.notifier).go(NoteFolder.reminders);
+    final shown = await visibleIn(container);
+    expect(shown.notes.map((n) => n.id), ['r1']);
+    expect(shown.groups.single.kind, NoteGroupKind.overdue);
+  });
+
   test('Notes puts pinned notes first, under their own heading', () async {
     final shown = await visibleIn(containerWith());
 

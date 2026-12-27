@@ -81,6 +81,7 @@ class SyncServerReminder {
   const SyncServerReminder({
     required this.remindAt,
     required this.recurrence,
+    required this.resetsChecklist,
     required this.version,
   });
 
@@ -91,12 +92,14 @@ class SyncServerReminder {
     return SyncServerReminder(
       remindAt: remindAt,
       recurrence: ReminderRecurrence.fromString(json['recurrence'] as String?),
+      resetsChecklist: json['resetsChecklist'] as bool? ?? false,
       version: json['version'] as int? ?? 1,
     );
   }
 
   final String remindAt;
   final ReminderRecurrence recurrence;
+  final bool resetsChecklist;
   final int version;
 }
 

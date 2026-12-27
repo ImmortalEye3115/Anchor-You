@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$NoteReminder {
 
- String get remindAt; ReminderRecurrence get recurrence; int get version;
+ String get remindAt; ReminderRecurrence get recurrence; bool get resetsChecklist; int get version;
 /// Create a copy of NoteReminder
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $NoteReminderCopyWith<NoteReminder> get copyWith => _$NoteReminderCopyWithImpl<N
 @override
 bool operator ==(Object other) {
   final _this = this as NoteReminder;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NoteReminder&&(identical(other.remindAt, _this.remindAt) || other.remindAt == _this.remindAt)&&(identical(other.recurrence, _this.recurrence) || other.recurrence == _this.recurrence)&&(identical(other.version, _this.version) || other.version == _this.version));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NoteReminder&&(identical(other.remindAt, _this.remindAt) || other.remindAt == _this.remindAt)&&(identical(other.recurrence, _this.recurrence) || other.recurrence == _this.recurrence)&&(identical(other.resetsChecklist, _this.resetsChecklist) || other.resetsChecklist == _this.resetsChecklist)&&(identical(other.version, _this.version) || other.version == _this.version));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NoteReminder;
-  return Object.hash(runtimeType,_this.remindAt,_this.recurrence,_this.version);
+  return Object.hash(runtimeType,_this.remindAt,_this.recurrence,_this.resetsChecklist,_this.version);
 }
 
 @override
 String toString() {
   final _this = this as NoteReminder;
-  return 'NoteReminder(remindAt: ${_this.remindAt}, recurrence: ${_this.recurrence}, version: ${_this.version})';
+  return 'NoteReminder(remindAt: ${_this.remindAt}, recurrence: ${_this.recurrence}, resetsChecklist: ${_this.resetsChecklist}, version: ${_this.version})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $NoteReminderCopyWith<$Res>  {
   factory $NoteReminderCopyWith(NoteReminder value, $Res Function(NoteReminder) _then) = _$NoteReminderCopyWithImpl;
 @useResult
 $Res call({
- String remindAt, ReminderRecurrence recurrence, int version
+ String remindAt, ReminderRecurrence recurrence, bool resetsChecklist, int version
 });
 
 
@@ -68,11 +68,12 @@ class _$NoteReminderCopyWithImpl<$Res>
 
 /// Create a copy of NoteReminder
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? remindAt = null,Object? recurrence = null,Object? version = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? remindAt = null,Object? recurrence = null,Object? resetsChecklist = null,Object? version = null,}) {
   return _then(NoteReminder(
 remindAt: null == remindAt ? _self.remindAt : remindAt // ignore: cast_nullable_to_non_nullable
 as String,recurrence: null == recurrence ? _self.recurrence : recurrence // ignore: cast_nullable_to_non_nullable
-as ReminderRecurrence,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as ReminderRecurrence,resetsChecklist: null == resetsChecklist ? _self.resetsChecklist : resetsChecklist // ignore: cast_nullable_to_non_nullable
+as bool,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -158,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String remindAt,  ReminderRecurrence recurrence,  int version)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String remindAt,  ReminderRecurrence recurrence,  bool resetsChecklist,  int version)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NoteReminder() when $default != null:
-return $default(_that.remindAt,_that.recurrence,_that.version);case _:
+return $default(_that.remindAt,_that.recurrence,_that.resetsChecklist,_that.version);case _:
   return orElse();
 
 }
@@ -179,10 +180,10 @@ return $default(_that.remindAt,_that.recurrence,_that.version);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String remindAt,  ReminderRecurrence recurrence,  int version)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String remindAt,  ReminderRecurrence recurrence,  bool resetsChecklist,  int version)  $default,) {final _that = this;
 switch (_that) {
 case _NoteReminder():
-return $default(_that.remindAt,_that.recurrence,_that.version);case _:
+return $default(_that.remindAt,_that.recurrence,_that.resetsChecklist,_that.version);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +200,10 @@ return $default(_that.remindAt,_that.recurrence,_that.version);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String remindAt,  ReminderRecurrence recurrence,  int version)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String remindAt,  ReminderRecurrence recurrence,  bool resetsChecklist,  int version)?  $default,) {final _that = this;
 switch (_that) {
 case _NoteReminder() when $default != null:
-return $default(_that.remindAt,_that.recurrence,_that.version);case _:
+return $default(_that.remindAt,_that.recurrence,_that.resetsChecklist,_that.version);case _:
   return null;
 
 }
@@ -214,11 +215,12 @@ return $default(_that.remindAt,_that.recurrence,_that.version);case _:
 
 
 class _NoteReminder extends NoteReminder {
-  const _NoteReminder({required this.remindAt, this.recurrence = ReminderRecurrence.none, this.version = 0}): super._();
+  const _NoteReminder({required this.remindAt, this.recurrence = ReminderRecurrence.none, this.resetsChecklist = false, this.version = 0}): super._();
   
 
 @override final  String remindAt;
 @override@JsonKey() final  ReminderRecurrence recurrence;
+@override@JsonKey() final  bool resetsChecklist;
 @override@JsonKey() final  int version;
 
 /// Create a copy of NoteReminder
@@ -231,18 +233,18 @@ _$NoteReminderCopyWith<_NoteReminder> get copyWith => __$NoteReminderCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NoteReminder&&(identical(other.remindAt, remindAt) || other.remindAt == remindAt)&&(identical(other.recurrence, recurrence) || other.recurrence == recurrence)&&(identical(other.version, version) || other.version == version));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NoteReminder&&(identical(other.remindAt, remindAt) || other.remindAt == remindAt)&&(identical(other.recurrence, recurrence) || other.recurrence == recurrence)&&(identical(other.resetsChecklist, resetsChecklist) || other.resetsChecklist == resetsChecklist)&&(identical(other.version, version) || other.version == version));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,remindAt,recurrence,version);
+    return Object.hash(runtimeType,remindAt,recurrence,resetsChecklist,version);
 }
 
 @override
 String toString() {
-    return 'NoteReminder(remindAt: $remindAt, recurrence: $recurrence, version: $version)';
+    return 'NoteReminder(remindAt: $remindAt, recurrence: $recurrence, resetsChecklist: $resetsChecklist, version: $version)';
 }
 
 
@@ -253,7 +255,7 @@ abstract mixin class _$NoteReminderCopyWith<$Res> implements $NoteReminderCopyWi
   factory _$NoteReminderCopyWith(_NoteReminder value, $Res Function(_NoteReminder) _then) = __$NoteReminderCopyWithImpl;
 @override @useResult
 $Res call({
- String remindAt, ReminderRecurrence recurrence, int version
+ String remindAt, ReminderRecurrence recurrence, bool resetsChecklist, int version
 });
 
 
@@ -270,11 +272,12 @@ class __$NoteReminderCopyWithImpl<$Res>
 
 /// Create a copy of NoteReminder
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? remindAt = null,Object? recurrence = null,Object? version = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? remindAt = null,Object? recurrence = null,Object? resetsChecklist = null,Object? version = null,}) {
   return _then(_NoteReminder(
 remindAt: null == remindAt ? _self.remindAt : remindAt // ignore: cast_nullable_to_non_nullable
 as String,recurrence: null == recurrence ? _self.recurrence : recurrence // ignore: cast_nullable_to_non_nullable
-as ReminderRecurrence,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as ReminderRecurrence,resetsChecklist: null == resetsChecklist ? _self.resetsChecklist : resetsChecklist // ignore: cast_nullable_to_non_nullable
+as bool,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

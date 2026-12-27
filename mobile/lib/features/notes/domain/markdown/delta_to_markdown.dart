@@ -6,7 +6,13 @@ import '../note_media.dart';
 /// Quill ops as Markdown. Mirrors the server's delta-to-markdown.ts, but keeps
 /// code spans, rules, images and bare links as typed, so a note can go to
 /// Markdown and back without losing text.
-String deltaToMarkdown(List<dynamic> ops) {
+///
+/// [referenceTo] gives what to write for a file in the text instead of its
+/// stored line.
+String deltaToMarkdown(
+  List<dynamic> ops, {
+  String Function(NoteMedia media)? referenceTo,
+}) {
   final lines = _linesOf(ops);
   final out = <String>[];
   final counters = <int, int>{};
@@ -24,9 +30,10 @@ String deltaToMarkdown(List<dynamic> ops) {
       continue;
     }
     final line = lines[i++];
-    if (mediaOfLine(line.runs, line.attributes) != null) {
+    if (mediaOfLine(line.runs, line.attributes) case final media?) {
       counters.clear();
-      out.add('${_indentUnit * line.indent}${line.text}');
+      final text = referenceTo?.call(media) ?? line.text;
+      out.add('${_indentUnit * line.indent}$text');
       continue;
     }
     final prefix = _prefixOf(line, counters);

@@ -42,6 +42,12 @@ Future<NoteAction?> showNoteMoreSheet(
           detail: shareCount > 0 ? l10n.peopleCount(shareCount) : null,
           showChevron: true,
         ),
+      SheetChoice(
+        value: NoteAction.sendCopy,
+        icon: LucideIcons.send,
+        label: l10n.sendCopy,
+        showChevron: true,
+      ),
       if (canSeeHistory)
         SheetChoice(
           value: NoteAction.history,

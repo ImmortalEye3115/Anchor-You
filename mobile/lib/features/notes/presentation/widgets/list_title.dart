@@ -34,7 +34,7 @@ String? listTitleLine(
   return switch (folder) {
     NoteFolder.archive => l10n.listArchiveLine,
     NoteFolder.trash => l10n.listTrashLine(trashDays),
-    NoteFolder.notes => null,
+    NoteFolder.notes || NoteFolder.reminders => null,
   };
 }
 

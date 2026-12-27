@@ -25,6 +25,8 @@ enum NoteAction {
   lock,
   lockOptions,
   share,
+  sendCopy,
+  removeReminder,
   history,
   uncheckAll,
   deleteChecked,
@@ -55,6 +57,11 @@ enum NoteAction {
     NoteAction.lock => (icon: LucideIcons.lock, label: l10n.actionLock),
     NoteAction.lockOptions => (icon: LucideIcons.lock, label: l10n.lockOptions),
     NoteAction.share => (icon: LucideIcons.userPlus, label: l10n.actionShare),
+    NoteAction.sendCopy => (icon: LucideIcons.send, label: l10n.sendCopy),
+    NoteAction.removeReminder => (
+      icon: LucideIcons.bellOff,
+      label: l10n.reminderRemove,
+    ),
     NoteAction.history => (
       icon: LucideIcons.history,
       label: l10n.actionHistory,
@@ -100,8 +107,8 @@ class NoteActions {
 
   NotesRepository get _repo => ref.read(notesRepositoryProvider);
 
-  /// Lock options, share, history and the checklist actions do nothing here; an open note
-  /// handles them itself.
+  /// Lock options, share, send a copy, history and the checklist actions do
+  /// nothing here; an open note handles them itself.
   Future<void> run(
     NoteAction action,
     List<Note> notes, {
@@ -117,6 +124,9 @@ class NoteActions {
         await removeLock(notes, beforeChange: beforeChange);
       case NoteAction.lock:
         await lock(notes, beforeChange: beforeChange);
+      case NoteAction.removeReminder:
+        await beforeChange?.call();
+        await removeReminders(notes);
       case NoteAction.archive:
         await archive(notes, beforeChange: beforeChange);
       case NoteAction.unarchive:
@@ -131,6 +141,7 @@ class NoteActions {
         await deleteForever(notes, beforeChange: beforeChange);
       case NoteAction.lockOptions ||
           NoteAction.share ||
+          NoteAction.sendCopy ||
           NoteAction.history ||
           NoteAction.uncheckAll ||
           NoteAction.deleteChecked:
@@ -162,6 +173,29 @@ class NoteActions {
       onAction: () async {
         await repo.setPinned(wasPinned, true);
         await repo.setPinned(wasUnpinned, false);
+      },
+    );
+  }
+
+  Future<void> removeReminders(List<Note> notes) async {
+    if (notes.isEmpty) return;
+    final l10n = context.l10n;
+    final repo = _repo;
+    final before = {for (final note in notes) note.id: note.reminder};
+    for (final id in before.keys) {
+      await repo.setReminder(id, null);
+    }
+    if (!context.mounted) return;
+    AppSnackbar.show(
+      context,
+      before.length == 1
+          ? l10n.reminderRemoved
+          : l10n.remindersRemoved(before.length),
+      actionLabel: l10n.commonUndo,
+      onAction: () async {
+        for (final MapEntry(key: id, value: reminder) in before.entries) {
+          await repo.setReminder(id, reminder);
+        }
       },
     );
   }

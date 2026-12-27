@@ -353,6 +353,9 @@ class NotesRepository {
         NotesCompanion(
           reminderAt: drift.Value(reminder?.remindAt),
           reminderRecurrence: drift.Value(reminder?.recurrence.name),
+          reminderResetsChecklist: drift.Value(
+            reminder?.resetsChecklist ?? false,
+          ),
           isReminderSynced: const drift.Value(false),
           reminderSlot: slot == null
               ? const drift.Value.absent()
@@ -542,6 +545,7 @@ class NotesRepository {
           : NoteReminder(
               remindAt: row.reminderAt!,
               recurrence: ReminderRecurrence.fromString(row.reminderRecurrence),
+              resetsChecklist: row.reminderResetsChecklist,
               version: row.reminderVersion ?? 0,
             ),
     );

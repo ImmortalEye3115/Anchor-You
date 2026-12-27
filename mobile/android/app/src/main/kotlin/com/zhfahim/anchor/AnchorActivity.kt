@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import com.zhfahim.anchor.audio.WaveformPlugin
+import com.zhfahim.anchor.copies.NoteCopyPlugin
 import com.zhfahim.anchor.photos.PhotoConverterPlugin
 import com.zhfahim.anchor.security.ScreenLockPlugin
 import com.zhfahim.anchor.share.ShareFolderPlugin
@@ -37,6 +38,7 @@ class AnchorActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.plugins.add(PhotoConverterPlugin())
         flutterEngine.plugins.add(WaveformPlugin())
+        flutterEngine.plugins.add(NoteCopyPlugin())
         flutterEngine.plugins.add(ShareFolderPlugin(listens = true))
         flutterEngine.plugins.add(WallpaperColorPlugin())
         flutterEngine.plugins.add(ScreenLockPlugin())
