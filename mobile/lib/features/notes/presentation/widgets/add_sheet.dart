@@ -83,7 +83,11 @@ class _AddSheet extends StatefulWidget {
 
 class _AddSheetState extends State<_AddSheet> {
   final _recorder = AudioRecorder();
-  final _player = AudioPlayer();
+
+  /// Made when there is a recording to listen to: a player that is closed
+  /// straight after it was made throws.
+  AudioPlayer? _madePlayer;
+  AudioPlayer get _player => _madePlayer ??= AudioPlayer();
   _Stage _stage = _Stage.pick;
   StreamSubscription<Amplitude>? _levels;
   StreamSubscription<Duration>? _position;
@@ -113,7 +117,7 @@ class _AddSheetState extends State<_AddSheet> {
       stopped.whenComplete(() => File(unattached).delete()).ignore();
     }
     _recorder.dispose();
-    _player.dispose();
+    _madePlayer?.dispose();
     super.dispose();
   }
 
@@ -246,7 +250,7 @@ class _AddSheetState extends State<_AddSheet> {
   }
 
   Future<void> _discardRecording() async {
-    await _player.stop();
+    await _madePlayer?.stop();
     await _position?.cancel();
     await _playing?.cancel();
     final file = _file;
@@ -262,7 +266,7 @@ class _AddSheetState extends State<_AddSheet> {
     final file = _file;
     if (file == null) return;
     _file = null;
-    unawaited(_player.stop());
+    unawaited(_madePlayer?.stop());
     Navigator.of(context).pop<AddedFile>((
       path: file,
       mime: 'audio/mp4',
