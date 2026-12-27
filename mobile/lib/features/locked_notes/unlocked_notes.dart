@@ -58,12 +58,10 @@ class UnlockedNotes extends Notifier<Set<String>> {
     _onScreen.clear();
     // Timers may stand still while the app is away, so the clock decides.
     final lifecycle = AppLifecycleListener(onResume: used);
-    ref
-      ..listen(lockAfterProvider, (_, _) => _check())
-      ..onDispose(() {
-        lifecycle.dispose();
-        _timer?.cancel();
-      });
+    ref.onDispose(() {
+      lifecycle.dispose();
+      _timer?.cancel();
+    });
     return const {};
   }
 
@@ -73,18 +71,18 @@ class UnlockedNotes extends Notifier<Set<String>> {
   void unlock(String noteId) {
     _usedAt = clock();
     state = {...state, noteId};
-    _check();
+    checkTime();
   }
 
   void relock(String noteId) {
     if (!state.contains(noteId)) return;
     state = {...state}..remove(noteId);
-    _check();
+    checkTime();
   }
 
   void relockAll() {
     if (state.isNotEmpty) state = const {};
-    _check();
+    checkTime();
   }
 
   /// Someone is using the app: the wait before it locks starts again.
@@ -92,7 +90,7 @@ class UnlockedNotes extends Notifier<Set<String>> {
     if (state.isEmpty) return;
     // Coming back after the time was over is not use of what was open.
     if (_left() > Duration.zero) _usedAt = clock();
-    if (_left() <= Duration.zero || ref.read(isLockingSoonProvider)) _check();
+    if (_left() <= Duration.zero || ref.read(isLockingSoonProvider)) checkTime();
   }
 
   /// A locked note that is on screen stays out of screenshots.
@@ -111,7 +109,8 @@ class UnlockedNotes extends Notifier<Set<String>> {
   Duration _left() =>
       ref.read(lockAfterProvider) - clock().difference(_usedAt);
 
-  void _check() {
+  /// Locks everything when the time is over, and warns before.
+  void checkTime() {
     _timer?.cancel();
     _timer = null;
     if (state.isEmpty) return _setSoon(false);
@@ -119,7 +118,7 @@ class UnlockedNotes extends Notifier<Set<String>> {
     if (left <= Duration.zero) return relockAll();
     final isSoon = left <= warningTime;
     _setSoon(isSoon);
-    _timer = Timer(isSoon ? left : left - warningTime, _check);
+    _timer = Timer(isSoon ? left : left - warningTime, checkTime);
   }
 
   void _setSoon(bool isSoon) {

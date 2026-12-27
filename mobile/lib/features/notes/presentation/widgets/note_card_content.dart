@@ -81,10 +81,9 @@ class NoteCardContent extends StatelessWidget {
             Padding(
               padding: EdgeInsets.only(right: checkInset),
               // Only keeps the space for a title that is over the frost.
-              child: Opacity(
-                opacity: lock == CardLock.titled ? 0 : 1,
-                child: title,
-              ),
+              child: lock == CardLock.titled
+                  ? Opacity(opacity: 0, child: title)
+                  : title,
             ),
           CardBody(
             content: note.content,

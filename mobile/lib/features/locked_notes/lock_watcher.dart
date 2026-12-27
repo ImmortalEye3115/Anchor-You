@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,7 +30,9 @@ class _LockWatcherState extends ConsumerState<LockWatcher> {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
     // Fetches the account's choices before the first note is locked.
-    ref.listenManual(lockDefaultsProvider, (_, _) {});
+    ref
+      ..listenManual(lockDefaultsProvider, (_, _) {})
+      ..listenManual(lockAfterProvider, (_, _) => _unlocked.checkTime());
   }
 
   @override
@@ -73,15 +77,12 @@ class _LockingSoonNotice extends StatelessWidget {
     final colors = context.anchor;
     final l10n = context.l10n;
     final media = MediaQuery.of(context);
+    final inset = math.max(media.viewInsets.bottom, media.viewPadding.bottom);
     final style = AppTypography.secondary.copyWith(color: colors.appPage);
     return Positioned(
       left: AnchorTokens.space16,
       right: AnchorTokens.space16,
-      bottom:
-          (media.viewInsets.bottom > 0
-              ? media.viewInsets.bottom
-              : media.viewPadding.bottom) +
-          AnchorTokens.space16,
+      bottom: inset + AnchorTokens.space16,
       child: Center(
         child: Semantics(
           liveRegion: true,
