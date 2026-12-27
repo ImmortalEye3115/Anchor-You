@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { NotesService } from '../notes/services/notes.service';
+import { ChecklistResetsService } from '../notes/services/checklist-resets.service';
 import { TagsService } from '../tags/tags.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncMaintenanceService } from '../sync/sync-maintenance.service';
@@ -14,7 +15,19 @@ export class TasksService {
     private readonly tagsService: TagsService,
     private readonly prisma: PrismaService,
     private readonly syncMaintenance: SyncMaintenanceService,
+    private readonly checklistResets: ChecklistResetsService,
   ) {}
+
+  // Reminders count in minutes. A slow run must not meet the next one.
+  @Cron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
+  async handleChecklistResets() {
+    try {
+      const count = await this.checklistResets.resetDue();
+      if (count) this.logger.log(`Reset the checklists of ${count} notes.`);
+    } catch (error) {
+      this.logger.error('Checklist resets failed:', error);
+    }
+  }
 
   // Run daily at 2:00 AM to clean up expired refresh tokens
   @Cron(CronExpression.EVERY_DAY_AT_2AM)

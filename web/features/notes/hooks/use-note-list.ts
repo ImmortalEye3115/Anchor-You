@@ -52,9 +52,12 @@ export function useNoteList(
   notes: Note[],
   {
     pinnedFirst = false,
+    order,
     archived,
   }: {
     pinnedFirst?: boolean;
+    /** Puts the found notes in an order of the page's own. Keep it stable. */
+    order?: (notes: Note[]) => Note[];
     archived?: {
       notes: Note[];
       isSearchOnly: boolean;
@@ -100,10 +103,10 @@ export function useNoteList(
           : null,
     [locks, lockedFound],
   );
-  const visible = React.useMemo(
-    () => findAndSort(notes, term, sortBy, sortOrder, findLocked),
-    [notes, term, sortBy, sortOrder, findLocked],
-  );
+  const visible = React.useMemo(() => {
+    const found = findAndSort(notes, term, sortBy, sortOrder, findLocked);
+    return order ? order(found) : found;
+  }, [notes, term, sortBy, sortOrder, findLocked, order]);
   const isSearching = term !== "";
   const hasArchived = !!archived && (isSearching || !archived.isSearchOnly);
   const archivedNotes = (hasArchived && archived?.notes) || NO_NOTES;

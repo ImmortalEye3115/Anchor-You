@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing } from "lucide-react";
+import { Bell, BellRing, Repeat } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { isReminderPast, reminderLabel } from "../reminder";
@@ -54,7 +54,13 @@ export function ReminderChip({
         className,
       )}
     >
-      {late ? <BellRing aria-hidden /> : <Bell aria-hidden />}
+      {late ? (
+        <BellRing aria-hidden />
+      ) : reminder.recurrence === "none" ? (
+        <Bell aria-hidden />
+      ) : (
+        <Repeat aria-hidden />
+      )}
       <span className="truncate">
         {late && <span className="sr-only">Late: </span>}
         {reminderLabel(reminder)}

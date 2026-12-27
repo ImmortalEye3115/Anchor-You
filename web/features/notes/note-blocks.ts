@@ -1,4 +1,4 @@
-import { mediaLabel, mediaOfLine } from "./note-media";
+import { mediaLabel, mediaOfLine, type NoteMedia } from "./note-media";
 import { orderedPreviewMarker, parseStoredContent } from "./quill";
 import { deltaToLines, indentOf } from "./quill-lines";
 
@@ -32,8 +32,8 @@ export interface NoteBlock {
   done?: boolean;
   /** An ordered item's marker: “1.”, “a.”, “i.”. */
   marker?: string;
-  /** A picture or audio, named in its text. */
-  isMedia?: boolean;
+  /** The picture or audio this is; its text only names it. */
+  media?: NoteMedia;
 }
 
 const HEADERS: Record<number, BlockType> = { 1: "h1", 2: "h2", 3: "h3" };
@@ -75,7 +75,7 @@ export function deltaToBlocks(content: string | null | undefined): NoteBlock[] {
         type: "p",
         level,
         runs: [{ text: mediaLabel(media) }],
-        isMedia: true,
+        media,
       });
       continue;
     }

@@ -1272,7 +1272,11 @@ describe('SyncApplyService', () => {
       ]);
       expect(reminderUpdateMany).toHaveBeenCalledWith({
         where: { userId: USER, noteId: NOTE_ID, version: 3 },
-        data: { remindAt: '2026-09-09T07:00', recurrence: 'daily', version: 4 },
+        data: expect.objectContaining({
+          remindAt: '2026-09-09T07:00',
+          recurrence: 'daily',
+          version: 4,
+        }) as unknown,
       });
     });
 

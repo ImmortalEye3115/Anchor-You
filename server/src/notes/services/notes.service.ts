@@ -16,6 +16,7 @@ import { NoteAccessService } from './note-access.service';
 import { NoteAttachmentsService } from './note-attachments.service';
 import { NoteSharesService } from './note-shares.service';
 import { transformNote } from '../utils/note-transformer.util';
+import { reminderWrite } from '../utils/reminder-schedule.util';
 import { ownedTagIds, reconcileUserTags } from '../utils/note-tags.util';
 import { setNoteArchive } from '../utils/note-archive.util';
 import {
@@ -792,23 +793,13 @@ export class NotesService {
       return { changed: true, row: null };
     }
 
-    const recurrence = reminder.recurrence ?? ReminderRecurrence.none;
-    if (
-      prior &&
-      prior.remindAt === reminder.remindAt &&
-      prior.recurrence === recurrence
-    ) {
-      return { changed: false, row: prior };
-    }
+    const data = reminderWrite(prior, reminder);
+    if (!data) return { changed: false, row: prior };
 
     const row = await tx.noteReminder.upsert({
       where: key,
-      create: { userId, noteId, remindAt: reminder.remindAt, recurrence },
-      update: {
-        remindAt: reminder.remindAt,
-        recurrence,
-        version: { increment: 1 },
-      },
+      create: { userId, noteId, ...data },
+      update: { ...data, version: { increment: 1 } },
     });
     return { changed: true, row };
   }
@@ -819,6 +810,7 @@ interface ReminderWrite {
   row: {
     remindAt: string;
     recurrence: ReminderRecurrence;
+    resetsChecklist: boolean;
     version: number;
   } | null;
 }

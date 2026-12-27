@@ -4,6 +4,7 @@ import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
+  Bell,
   ChevronsUpDown,
   CloudOff,
   Ellipsis,
@@ -69,6 +70,7 @@ interface SidebarProps {
 
 const PAGES = [
   { href: "/notes", label: "Notes", icon: NotebookPen },
+  { href: "/reminders", label: "Reminders", icon: Bell },
   { href: "/archive", label: "Archive", icon: Archive },
   { href: "/trash", label: "Trash", icon: Trash2 },
 ] as const;

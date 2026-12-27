@@ -53,6 +53,7 @@ describe('sync reminders', () => {
     expect(entry?.reminder).toEqual<ReminderOnWire>({
       remindAt: AT,
       recurrence: 'none',
+      resetsChecklist: false,
       version: 1,
     });
 

@@ -77,6 +77,10 @@ export function isChecklistLine(line: DeltaLine): boolean {
   return list === "checked" || list === "unchecked";
 }
 
+/** Whether a stored note has any checklist item. */
+export const hasChecklist = (content: string | null | undefined): boolean =>
+  /"list":"(?:un)?checked"/.test(content ?? "");
+
 export function isCheckedLine(line: DeltaLine): boolean {
   return line.newlineOp.attributes?.list === "checked";
 }

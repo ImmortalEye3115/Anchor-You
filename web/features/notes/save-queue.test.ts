@@ -162,6 +162,19 @@ describe("reminderUpdate", () => {
     expect(reminderUpdate(reminder, null)).toEqual({
       remindAt: "2026-09-04T09:00",
       recurrence: "none",
+      resetsChecklist: false,
+    });
+  });
+
+  it("sends a change of the checklist resets, with the time zone", () => {
+    const weekly = { ...reminder, recurrence: "weekly" as const };
+    expect(
+      reminderUpdate({ ...weekly, resetsChecklist: true }, weekly),
+    ).toEqual({
+      remindAt: weekly.remindAt,
+      recurrence: "weekly",
+      resetsChecklist: true,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   });
 
@@ -189,7 +202,11 @@ describe("draftUpdate", () => {
       isPinned: true,
       background: "color_teal",
       tagIds: ["t1"],
-      reminder: { remindAt: "2026-09-04T09:00", recurrence: "none" },
+      reminder: {
+        remindAt: "2026-09-04T09:00",
+        recurrence: "none",
+        resetsChecklist: false,
+      },
       baseVersion: 3,
     });
   });
@@ -200,7 +217,11 @@ describe("draftUpdate", () => {
     ).toEqual({
       isPinned: true,
       tagIds: ["t1"],
-      reminder: { remindAt: "2026-09-04T09:00", recurrence: "none" },
+      reminder: {
+        remindAt: "2026-09-04T09:00",
+        recurrence: "none",
+        resetsChecklist: false,
+      },
     });
   });
 });
@@ -330,7 +351,11 @@ describe("flushUpdate", () => {
     expect(
       flushUpdate({ ...base, reminder }, base, null, { isViewer: false }),
     ).toEqual({
-      reminder: { remindAt: "2026-09-04T09:00", recurrence: "none" },
+      reminder: {
+        remindAt: "2026-09-04T09:00",
+        recurrence: "none",
+        resetsChecklist: false,
+      },
     });
   });
 });

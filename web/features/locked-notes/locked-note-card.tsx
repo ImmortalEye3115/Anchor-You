@@ -3,6 +3,7 @@
 import { Check, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ReminderChip } from "@/features/notes/components/reminder-chip";
 import { hasTitle } from "@/features/notes/title";
 import type { Note } from "@/features/notes/types";
 import { cn } from "@/lib/utils";
@@ -15,12 +16,14 @@ import { askToUnlock, checkIdleTime, useLocksStore } from "./store";
 export function LockedNoteCard({
   note,
   showsTitle,
+  showsReminder,
   picking,
   picked,
   onPick,
 }: {
   note: Note;
   showsTitle: boolean;
+  showsReminder?: boolean;
   picking?: boolean;
   picked?: boolean;
   onPick?: (noteId: string, range: boolean) => void;
@@ -80,6 +83,11 @@ export function LockedNoteCard({
           <div>Aaaaaaa aaaa aaaaaaaa</div>
           <div>Aaaaa aaaaaaa</div>
         </div>
+        {showsReminder && note.reminder && (
+          <div className="nc-foot">
+            <ReminderChip noteId={note.id} reminder={note.reminder} size="sm" />
+          </div>
+        )}
       </div>
       <span className="nc-lock" aria-hidden>
         <Lock />

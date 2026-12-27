@@ -36,11 +36,7 @@ import {
 } from "../../note-media";
 import { deltaToFullPlainText, isContentBlank } from "../../quill";
 import { isReminderPast, reminderLabel } from "../../reminder";
-import type {
-  NoteAttachment,
-  NoteReminder,
-  ReminderRecurrence,
-} from "../../types";
+import type { NoteAttachment, NoteReminder, ReminderChoice } from "../../types";
 import {
   AttachmentStrip,
   type AttachmentStripHandle,
@@ -71,6 +67,7 @@ interface NoteEditorContentProps {
   readOnly: boolean;
   tagsLocked: boolean;
   canSetReminder: boolean;
+  canResetChecklist: boolean;
   readOnlyBar?: React.ReactNode;
   title: string;
   content: string;
@@ -95,9 +92,7 @@ interface NoteEditorContentProps {
   onContentChange: (content: string) => void;
   onTagsChange: (tagIds: string[]) => void;
   onCreateTag: (name: string) => Promise<Tag | undefined>;
-  onReminder: (
-    reminder: { remindAt: string; recurrence: ReminderRecurrence } | null,
-  ) => void;
+  onReminder: (reminder: ReminderChoice | null) => void;
   onReadOnlyAttempt?: () => void;
 }
 
@@ -646,6 +641,7 @@ function TagRow(props: NoteEditorContentProps) {
           <ReminderPopoverContent
             align="start"
             reminder={props.reminder}
+            canResetChecklist={props.canResetChecklist}
             onReminder={props.onReminder}
             onClose={() => setReminderOpen(false)}
           />

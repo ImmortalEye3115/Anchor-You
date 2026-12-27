@@ -1,4 +1,4 @@
-import type { NoteReminder, ReminderRecurrence } from "./types";
+import type { Note, NoteReminder, ReminderRecurrence } from "./types";
 
 /** One word, for the repeat toggles and the chip on a note card. */
 const recurrenceShortLabels: Record<ReminderRecurrence, string> = {
@@ -272,4 +272,61 @@ export function reminderSummary(
         : recurrenceLabel(at, recurrence),
     ok: true,
   };
+}
+
+/** When a reminder is next due; for one that has passed, when it was. */
+const dueAt = (reminder: NoteReminder, now: Date): number =>
+  (
+    nextOccurrence(reminder, now) ?? parseWallClock(reminder.remindAt)
+  )?.getTime() ?? Number.POSITIVE_INFINITY;
+
+export interface ReminderGroup {
+  key: "overdue" | "today" | "week" | "later";
+  label: string;
+  notes: Note[];
+}
+
+/** The notes with a reminder, soonest first. The week is the next six days. */
+export function reminderGroups(
+  notes: Note[],
+  now = new Date(),
+): ReminderGroup[] {
+  const tomorrow = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+  );
+  const inAWeek = addDays(tomorrow, 6);
+  const due = notes
+    .flatMap((note) =>
+      note.reminder
+        ? [
+            {
+              note,
+              at: dueAt(note.reminder, now),
+              isPast: isReminderPast(note.reminder, now),
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => a.at - b.at);
+  const keyOf = ({ at, isPast }: (typeof due)[number]) => {
+    if (isPast) return "overdue";
+    if (at < tomorrow.getTime()) return "today";
+    return at < inAWeek.getTime() ? "week" : "later";
+  };
+  return (
+    [
+      ["overdue", "Overdue"],
+      ["today", "Today"],
+      ["week", "This week"],
+      ["later", "Later"],
+    ] as const
+  )
+    .map(([key, label]) => ({
+      key,
+      label,
+      notes: due.filter((item) => keyOf(item) === key).map(({ note }) => note),
+    }))
+    .filter((group) => group.notes.length > 0);
 }

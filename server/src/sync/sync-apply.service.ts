@@ -5,7 +5,6 @@ import type { Note, Prisma } from 'src/generated/prisma/client';
 import {
   NoteSharePermission,
   NoteState,
-  ReminderRecurrence,
   SyncOp,
 } from 'src/generated/prisma/enums';
 import { NoteAccessService } from '../notes/services/note-access.service';
@@ -16,6 +15,7 @@ import {
   noteContentChanged,
 } from '../notes/utils/note-versioning.util';
 import { transformNote } from '../notes/utils/note-transformer.util';
+import { reminderWrite } from '../notes/utils/reminder-schedule.util';
 import { ownedTagIds, reconcileUserTags } from '../notes/utils/note-tags.util';
 import { setNoteArchive } from '../notes/utils/note-archive.util';
 import {
@@ -588,16 +588,17 @@ export class SyncApplyService {
     const key = { userId_noteId: { userId, noteId: change.id } };
     const prior = await this.prisma.noteReminder.findUnique({ where: key });
     const remindAt = change.remindAt ?? null;
-    const recurrence = change.recurrence ?? ReminderRecurrence.none;
+    const data =
+      remindAt === null ? null : reminderWrite(prior, { ...change, remindAt });
 
     if (!prior) {
-      if (remindAt === null) {
+      if (data === null) {
         return { ...base, status: 'applied' };
       }
       // A baseVersion here names a row another device has since cleared.
       const created = await this.prisma.$transaction(async (tx) => {
         const row = await tx.noteReminder.create({
-          data: { userId, noteId: change.id, remindAt, recurrence },
+          data: { userId, noteId: change.id, ...data },
         });
         await this.syncEmitter.emit(tx, [
           reminderEmission(userId, change.id, true),
@@ -607,11 +608,7 @@ export class SyncApplyService {
       return { ...base, status: 'applied', version: created.version };
     }
 
-    if (
-      remindAt !== null &&
-      prior.remindAt === remindAt &&
-      prior.recurrence === recurrence
-    ) {
+    if (remindAt !== null && data === null) {
       return { ...base, status: 'applied', version: prior.version };
     }
 
@@ -625,7 +622,7 @@ export class SyncApplyService {
     }
 
     return await this.prisma.$transaction(async (tx) => {
-      if (remindAt === null) {
+      if (data === null) {
         const { count } = await tx.noteReminder.deleteMany({
           where: { userId, noteId: change.id, version: prior.version },
         });
@@ -640,7 +637,7 @@ export class SyncApplyService {
 
       const { count } = await tx.noteReminder.updateMany({
         where: { userId, noteId: change.id, version: prior.version },
-        data: { remindAt, recurrence, version: prior.version + 1 },
+        data: { ...data, version: prior.version + 1 },
       });
       if (count !== 1) {
         return await this.reminderRaceLost(tx, key, base);

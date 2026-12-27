@@ -1,6 +1,11 @@
 import Delta from "quill-delta";
 import { HIGHLIGHTS } from "@/lib/design/tokens";
-import { mediaOfLine, parseMediaLine } from "./note-media";
+import {
+  mediaLine,
+  mediaOfLine,
+  type NoteMedia,
+  parseMediaLine,
+} from "./note-media";
 import {
   parseStoredContent,
   type QuillDelta,
@@ -51,7 +56,11 @@ const isCodeLine = (line: DeltaLine) =>
 const listIndent = (line: DeltaLine) =>
   Math.max(0, Math.min(indentOf(line), MAX_LIST_INDENT));
 
-export function deltaToMarkdown(ops: QuillOp[]): string {
+export function deltaToMarkdown(
+  ops: QuillOp[],
+  /** What to write for a file in the text; its stored line if missing. */
+  referenceTo: (media: NoteMedia) => string = mediaLine,
+): string {
   const lines = deltaToLines(ops);
   const out: string[] = [];
   const counters = new Map<number, number>();
@@ -70,9 +79,10 @@ export function deltaToMarkdown(ops: QuillOp[]): string {
       continue;
     }
     const line = lines[i++];
-    if (mediaOfLine(line)) {
+    const media = mediaOfLine(line);
+    if (media) {
       counters.clear();
-      out.push(INDENT.repeat(listIndent(line)) + getLineText(line));
+      out.push(INDENT.repeat(listIndent(line)) + referenceTo(media));
       continue;
     }
     const prefix = prefixOf(line, counters);

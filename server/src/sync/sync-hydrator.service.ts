@@ -45,6 +45,7 @@ interface NoteRow {
   reminders: Array<{
     remindAt: string;
     recurrence: ReminderRecurrence;
+    resetsChecklist: boolean;
     version: number;
   }>;
   tags: Array<{ id: string; userId: string }>;

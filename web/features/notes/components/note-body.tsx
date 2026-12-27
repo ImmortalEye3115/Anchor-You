@@ -21,6 +21,7 @@ interface NoteBodyProps {
   blocks: NoteBlock[];
   variant?: "card" | "full";
   maxRows?: number;
+  keepsEmptyLines?: boolean;
   className?: string;
   ref?: React.Ref<HTMLDivElement>;
 }
@@ -45,6 +46,7 @@ export function NoteBody({
   blocks,
   variant = "full",
   maxRows = Number.POSITIVE_INFINITY,
+  keepsEmptyLines = false,
   className,
   ref,
 }: NoteBodyProps) {
@@ -52,8 +54,10 @@ export function NoteBody({
   // Cards show the note's pictures on their own.
   const shown = blocks.filter(
     (b) =>
-      !(card && b.isMedia) &&
-      ((b.type === "code" && !card) || b.runs.some((r) => r.text.trim())),
+      !(card && b.media) &&
+      (keepsEmptyLines ||
+        (b.type === "code" && !card) ||
+        b.runs.some((r) => r.text.trim())),
   );
   let rows: Row[] = card ? foldTickedItems(shown) : shown;
   const truncated = rows.length > maxRows;

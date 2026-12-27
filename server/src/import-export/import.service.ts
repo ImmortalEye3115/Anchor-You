@@ -27,7 +27,7 @@ import {
   attachmentsEmissions,
 } from '../sync/sync-emitter.service';
 import { IMPORT_ALLOWED_BACKGROUNDS } from './constants/import.constants';
-import { SyncReminderRecurrence } from '../sync/dto/sync-request.dto';
+import { reminderWrite } from '../notes/utils/reminder-schedule.util';
 import {
   ImportNoteItemDto,
   ImportNoteResult,
@@ -199,15 +199,10 @@ export class ImportService {
           });
         }
 
-        if (item.reminder) {
+        const reminder = item.reminder && reminderWrite(null, item.reminder);
+        if (reminder) {
           await tx.noteReminder.create({
-            data: {
-              userId,
-              noteId: note.id,
-              remindAt: item.reminder.remindAt,
-              recurrence:
-                item.reminder.recurrence ?? SyncReminderRecurrence.none,
-            },
+            data: { userId, noteId: note.id, ...reminder },
           });
         }
 

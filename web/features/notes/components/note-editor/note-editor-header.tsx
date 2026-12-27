@@ -7,6 +7,7 @@ import {
   Bell,
   BellRing,
   Check,
+  ChevronRight,
   CircleAlert,
   CloudOff,
   Ellipsis,
@@ -19,6 +20,7 @@ import {
   Palette,
   Pin,
   PinOff,
+  Send,
   Trash2,
   UserPlus,
 } from "lucide-react";
@@ -47,10 +49,12 @@ import { useSyncStatus } from "@/features/sync";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { cn } from "@/lib/utils";
 import type { ChecklistActions } from "../../hooks/use-checklist-actions";
+import type { CopyFormat } from "../../note-copy";
 import { isReminderPast, reminderLabel } from "../../reminder";
-import type { NoteReminder, ReminderRecurrence } from "../../types";
+import type { NoteReminder, ReminderChoice } from "../../types";
 import { BackgroundPicker } from "../background-picker";
 import { ReminderPopoverContent } from "../reminder-picker";
+import { SendCopyMenu } from "../send-copy-menu";
 
 export type SaveState = "new" | "saving" | "saved" | "offline" | "failed";
 
@@ -61,6 +65,7 @@ interface NoteEditorHeaderProps {
   trashed?: boolean;
   readOnly?: boolean;
   canSetReminder: boolean;
+  canResetChecklist: boolean;
   saved: boolean;
   isOwner: boolean;
   canViewHistory: boolean;
@@ -81,10 +86,9 @@ interface NoteEditorHeaderProps {
   onTogglePin: () => void;
   onBackground: (background: string | null) => void;
   onPreviewBackground: (background: string | null | false) => void;
-  onReminder: (
-    reminder: { remindAt: string; recurrence: ReminderRecurrence } | null,
-  ) => void;
+  onReminder: (reminder: ReminderChoice | null) => void;
   onShare: () => void;
+  onSendCopy: (format: CopyFormat) => void;
   onHistory: () => void;
   onArchive: () => void;
   onUnarchive: () => void;
@@ -95,7 +99,7 @@ interface NoteEditorHeaderProps {
 
 export function NoteEditorHeader(props: NoteEditorHeaderProps) {
   const [reminderOpen, setReminderOpen] = React.useState(false);
-  const [showsLockOptions, setShowsLockOptions] = React.useState(false);
+  const [submenu, setSubmenu] = React.useState<"lock" | "copy" | null>(null);
   const roving = useRovingFocus<HTMLDivElement>();
   const [startedUnsaved] = React.useState(!props.saved);
   const afterSave = startedUnsaved && "after-save";
@@ -196,6 +200,7 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
               <ReminderPopoverContent
                 align="end"
                 reminder={props.reminder}
+                canResetChecklist={props.canResetChecklist}
                 onReminder={props.onReminder}
                 onClose={() => setReminderOpen(false)}
               />
@@ -228,9 +233,7 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
             </Tip>
           )}
           {props.saved && (
-            <DropdownMenu
-              onOpenChange={(open) => open && setShowsLockOptions(false)}
-            >
+            <DropdownMenu onOpenChange={(open) => open && setSubmenu(null)}>
               <Tip label="More">
                 <DropdownMenuTrigger asChild>
                   <IconButton label="More" className={cn(afterSave)}>
@@ -249,11 +252,16 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                   next();
                 }}
               >
-                {showsLockOptions ? (
+                {submenu === "copy" ? (
+                  <SendCopyMenu
+                    onSend={props.onSendCopy}
+                    onBack={() => setSubmenu(null)}
+                  />
+                ) : submenu === "lock" ? (
                   <LockOptionsMenu
                     lock={props.lock}
                     onLock={props.onLock}
-                    onBack={() => setShowsLockOptions(false)}
+                    onBack={() => setSubmenu(null)}
                   />
                 ) : (
                   <>
@@ -268,8 +276,18 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                           Share
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuSeparator />
                     </div>
+                    <DropdownMenuItem
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        setSubmenu("copy");
+                      }}
+                    >
+                      <Send />
+                      Send a copy
+                      <ChevronRight className="ml-auto" />
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="md:hidden" />
                     {props.canViewHistory && (
                       <DropdownMenuItem
                         onSelect={() => {
@@ -284,7 +302,7 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                       lock={props.lock}
                       onLock={props.onLock}
                       onRemoveLock={props.onRemoveLock}
-                      onShowOptions={() => setShowsLockOptions(true)}
+                      onShowOptions={() => setSubmenu("lock")}
                     />
                     {props.isArchived ? (
                       <DropdownMenuItem onSelect={props.onUnarchive}>

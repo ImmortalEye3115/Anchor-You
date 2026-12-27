@@ -223,7 +223,13 @@ export class ExportService {
           archives: { where: { userId }, select: { userId: true } },
           reminders: {
             where: { userId },
-            select: { userId: true, remindAt: true, recurrence: true },
+            select: {
+              userId: true,
+              remindAt: true,
+              recurrence: true,
+              resetsChecklist: true,
+              timeZone: true,
+            },
           },
         },
         orderBy: { id: 'asc' },

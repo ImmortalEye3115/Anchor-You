@@ -33,7 +33,12 @@ export interface ExportManifestNote {
   updatedAt: string;
   sharedBy?: { name: string; email: string };
   attachments: ExportManifestAttachment[];
-  reminder?: { remindAt: string; recurrence: string };
+  reminder?: {
+    remindAt: string;
+    recurrence: string;
+    resetsChecklist?: boolean;
+    timeZone?: string;
+  };
 }
 
 export interface ExportManifestV1 {
@@ -60,7 +65,13 @@ export interface ExportNoteRow {
   tags: { id: string; userId: string }[];
   pins: { userId: string }[];
   archives: { userId: string }[];
-  reminders?: { userId: string; remindAt: string; recurrence: string }[];
+  reminders?: {
+    userId: string;
+    remindAt: string;
+    recurrence: string;
+    resetsChecklist: boolean;
+    timeZone: string | null;
+  }[];
   attachments: {
     id: string;
     type: string;
@@ -123,6 +134,9 @@ export function buildManifestNote(
     entry.reminder = {
       remindAt: reminder.remindAt,
       recurrence: reminder.recurrence,
+      ...(reminder.resetsChecklist && reminder.timeZone
+        ? { resetsChecklist: true, timeZone: reminder.timeZone }
+        : {}),
     };
   }
 

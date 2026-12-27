@@ -26,7 +26,8 @@ interface ViewOptionsProps {
   sortBy: SortBy;
   sortOrder: SortOrder;
   onLayout: (layout: ViewMode) => void;
-  onSort: (sortBy: SortBy, sortOrder: SortOrder) => void;
+  /** Missing where the notes have an order of their own. */
+  onSort?: (sortBy: SortBy, sortOrder: SortOrder) => void;
 }
 
 const ORDER_OPTIONS: Record<SortBy, [SortOrder, string][]> = {
@@ -87,22 +88,26 @@ export function ViewOptions({
             ]}
           />
         </div>
-        <div>
-          <h2 className={headingClass} id="sort-by">
-            Sort by
-          </h2>
-          <SortChoices sortBy={sortBy} onSort={onSort} />
-        </div>
-        <SegmentedControl
-          full
-          aria-label="Order"
-          value={sortOrder}
-          onValueChange={(order) => onSort(sortBy, order)}
-          options={ORDER_OPTIONS[sortBy].map(([value, label]) => ({
-            value,
-            label,
-          }))}
-        />
+        {onSort && (
+          <>
+            <div>
+              <h2 className={headingClass} id="sort-by">
+                Sort by
+              </h2>
+              <SortChoices sortBy={sortBy} onSort={onSort} />
+            </div>
+            <SegmentedControl
+              full
+              aria-label="Order"
+              value={sortOrder}
+              onValueChange={(order) => onSort(sortBy, order)}
+              options={ORDER_OPTIONS[sortBy].map(([value, label]) => ({
+                value,
+                label,
+              }))}
+            />
+          </>
+        )}
       </PopoverContent>
     </Popover>
   );
@@ -117,7 +122,7 @@ const SORT_CHOICES = [
 function SortChoices({
   sortBy,
   onSort,
-}: Pick<ViewOptionsProps, "sortBy" | "onSort">) {
+}: Required<Pick<ViewOptionsProps, "sortBy" | "onSort">>) {
   const roving = useRovingFocus<HTMLDivElement>({
     orientation: "both",
     selectsOnMove: true,

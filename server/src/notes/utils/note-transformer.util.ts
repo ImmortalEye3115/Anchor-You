@@ -10,6 +10,7 @@ export type NotePermission = 'owner' | NoteSharePermission;
 export interface TransformedReminder {
   remindAt: string;
   recurrence: ReminderRecurrence;
+  resetsChecklist: boolean;
   version: number;
 }
 
@@ -60,6 +61,7 @@ interface NoteWithIncludes {
   reminders?: Array<{
     remindAt: string;
     recurrence: ReminderRecurrence;
+    resetsChecklist: boolean;
     version: number;
   }>;
   tags?: Array<{ id: string; userId: string }>;
@@ -145,7 +147,15 @@ export function transformNote(
   }
 
   if (reminders) {
-    transformed.reminder = reminders[0] ?? null;
+    const [reminder] = reminders;
+    transformed.reminder = reminder
+      ? {
+          remindAt: reminder.remindAt,
+          recurrence: reminder.recurrence,
+          resetsChecklist: reminder.resetsChecklist,
+          version: reminder.version,
+        }
+      : null;
   }
 
   return transformed;

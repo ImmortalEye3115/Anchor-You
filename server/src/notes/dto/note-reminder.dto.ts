@@ -1,4 +1,10 @@
-import { IsEnum, IsOptional, Matches } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsOptional,
+  IsTimeZone,
+  Matches,
+} from 'class-validator';
 import {
   REMINDER_WALL_CLOCK,
   SyncReminderRecurrence,
@@ -11,4 +17,12 @@ export class NoteReminderDto {
   @IsEnum(SyncReminderRecurrence)
   @IsOptional()
   recurrence?: SyncReminderRecurrence;
+
+  @IsBoolean()
+  @IsOptional()
+  resetsChecklist?: boolean;
+
+  @IsTimeZone()
+  @IsOptional()
+  timeZone?: string;
 }

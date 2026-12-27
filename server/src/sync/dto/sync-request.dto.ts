@@ -12,6 +12,7 @@ import {
   Max,
   Min,
   ValidateNested,
+  IsTimeZone,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
@@ -167,6 +168,15 @@ export class SyncReminderChangeDto extends SyncChangeBaseDto {
   @IsEnum(SyncReminderRecurrence)
   @IsOptional()
   recurrence?: SyncReminderRecurrence;
+
+  // Older apps send neither; what is stored then stays.
+  @IsBoolean()
+  @IsOptional()
+  resetsChecklist?: boolean;
+
+  @IsTimeZone()
+  @IsOptional()
+  timeZone?: string;
 }
 
 export type SyncChange =

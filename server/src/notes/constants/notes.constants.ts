@@ -77,6 +77,7 @@ export const noteReminderInclude = (userId: string) =>
       select: {
         remindAt: true,
         recurrence: true,
+        resetsChecklist: true,
         version: true,
       },
     },

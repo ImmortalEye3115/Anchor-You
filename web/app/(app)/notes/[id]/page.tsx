@@ -37,6 +37,8 @@ import {
 import type { RichTextEditorHandle } from "@/features/notes/components/editor";
 import { useRefreshNotes } from "@/features/notes/hooks/use-refresh-notes";
 import { canBeMarkdown } from "@/features/notes/note-markdown";
+import { hasChecklist } from "@/features/notes/quill-lines";
+import { sendCopy } from "@/features/notes/send-copy";
 import {
   createTag,
   nextTagColor,
@@ -262,6 +264,7 @@ function NoteEditor({
     saveFailure?.httpStatus === 403 || saveFailure?.httpStatus === 404;
   const readOnly = editor.isReadOnly || saveRefused;
   const canSetReminder = !trashed && !saveRefused;
+  const canResetChecklist = !readOnly && hasChecklist(editor.content);
   const saveState: SaveState =
     saveFailure && !saveFailure.retryable && !saveRefused
       ? "failed"
@@ -340,6 +343,7 @@ function NoteEditor({
             isOwner={isOwner}
             canViewHistory={!isViewer}
             canSetReminder={canSetReminder}
+            canResetChecklist={canResetChecklist}
             isPinned={editor.isPinned}
             isArchived={editor.isArchived}
             lock={lock}
@@ -360,6 +364,14 @@ function NoteEditor({
             onPreviewBackground={setPreviewBackground}
             onReminder={editor.changeReminder}
             onShare={() => setShareDialogOpen(true)}
+            onSendCopy={(format) =>
+              sendCopy(format, {
+                id: noteId,
+                title: editor.title,
+                content: editor.content,
+                files: queryClient.getQueryData(["attachments", noteId]),
+              })
+            }
             onHistory={openHistory}
             onArchive={actions.archive}
             onUnarchive={actions.unarchive}
@@ -372,6 +384,7 @@ function NoteEditor({
             readOnly={readOnly}
             tagsLocked={trashed || saveRefused}
             canSetReminder={canSetReminder}
+            canResetChecklist={canResetChecklist}
             readOnlyBar={readOnlyBar}
             title={editor.title}
             content={editor.content}

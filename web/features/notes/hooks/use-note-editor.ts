@@ -33,7 +33,7 @@ import type {
   CreateNoteDto,
   Note,
   NoteReminder,
-  ReminderRecurrence,
+  ReminderChoice,
 } from "../types";
 import { useRefreshNotes } from "./use-refresh-notes";
 
@@ -671,9 +671,7 @@ export function useNoteEditor({
     setWaiting(noteId, isSaveStuck && hasUnsavedChanges ? 1 : 0);
   }, [setWaiting, noteId, isSaveStuck, hasUnsavedChanges]);
 
-  const changeReminder = (
-    next: { remindAt: string; recurrence: ReminderRecurrence } | null,
-  ) => {
+  const changeReminder = (next: ReminderChoice | null) => {
     setReminder(next ? { ...next, version: reminder?.version ?? 0 } : null);
     if (next || !reminder) return;
     const removed = reminder;

@@ -30,6 +30,7 @@ export const toSyncReminderPayload = (
 ): SyncReminderPayload => ({
   remindAt: reminder.remindAt,
   recurrence: reminder.recurrence,
+  resetsChecklist: reminder.resetsChecklist,
   version: reminder.version,
 });
 

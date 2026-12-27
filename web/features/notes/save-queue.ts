@@ -125,14 +125,26 @@ export function sameReminder(
   a: NoteReminder | null,
   b: NoteReminder | null,
 ): boolean {
-  return a?.remindAt === b?.remindAt && a?.recurrence === b?.recurrence;
+  return (
+    a?.remindAt === b?.remindAt &&
+    a?.recurrence === b?.recurrence &&
+    !!a?.resetsChecklist === !!b?.resetsChecklist
+  );
 }
 
 export function toReminderInput(
   reminder: NoteReminder | null,
 ): NoteReminderInput | null {
   if (!reminder) return null;
-  return { remindAt: reminder.remindAt, recurrence: reminder.recurrence };
+  const { remindAt, recurrence, resetsChecklist = false } = reminder;
+  return {
+    remindAt,
+    recurrence,
+    resetsChecklist,
+    ...(resetsChecklist
+      ? { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+      : {}),
+  };
 }
 
 /** The reminder to send; nothing at all keeps the one the server holds. */

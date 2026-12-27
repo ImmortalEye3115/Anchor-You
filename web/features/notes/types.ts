@@ -39,8 +39,13 @@ export type ReminderRecurrence =
 export interface NoteReminder {
   remindAt: string;
   recurrence: ReminderRecurrence;
+  /** Unticks the note's checklist each time it is due. */
+  resetsChecklist?: boolean;
   version: number;
 }
+
+/** What the reminder menu saves. */
+export type ReminderChoice = Omit<NoteReminder, "version">;
 
 export interface Note {
   id: string;
@@ -133,4 +138,7 @@ export interface UpdateNoteDto {
 export interface NoteReminderInput {
   remindAt: string;
   recurrence?: ReminderRecurrence;
+  resetsChecklist?: boolean;
+  /** Where the clock of remindAt is, so the server knows when it is due. */
+  timeZone?: string;
 }

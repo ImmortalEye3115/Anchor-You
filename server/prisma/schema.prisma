@@ -120,6 +120,10 @@ model NoteReminder {
   noteId     String
   remindAt   String // local wall clock, "YYYY-MM-DDTHH:mm"
   recurrence ReminderRecurrence @default(none)
+  // Unticks the note's checklist each time it is due.
+  resetsChecklist Boolean @default(false)
+  timeZone     String? // Where remindAt's clock is, for the resets.
+  resetThrough String? // Wall clock up to which its times are dealt with.
   version    Int                @default(1)
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt

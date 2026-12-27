@@ -14,12 +14,14 @@ export function NoteListActions({
   placeholder,
   autoFocus,
   onSearchFocus,
+  canSort = true,
   children,
 }: {
   list: NoteList;
   placeholder: string;
   autoFocus?: boolean;
   onSearchFocus?: () => void;
+  canSort?: boolean;
   children?: React.ReactNode;
 }) {
   return (
@@ -38,7 +40,7 @@ export function NoteListActions({
         sortBy={list.sortBy}
         sortOrder={list.sortOrder}
         onLayout={list.setLayout}
-        onSort={list.setSort}
+        onSort={canSort ? list.setSort : undefined}
       />
       <TopBarButton
         icon={<CircleCheck aria-hidden />}

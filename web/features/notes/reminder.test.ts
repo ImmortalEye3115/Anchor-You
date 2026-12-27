@@ -5,11 +5,12 @@ import {
   parseTimeInput,
   parseWallClock,
   presetReminders,
+  reminderGroups,
   reminderLabel,
   reminderSummary,
   toWallClock,
 } from "./reminder";
-import type { NoteReminder } from "./types";
+import type { Note, NoteReminder } from "./types";
 
 const reminder = (overrides: Partial<NoteReminder> = {}): NoteReminder => ({
   remindAt: "2026-09-04T09:00",
@@ -281,5 +282,44 @@ describe("reminderSummary", () => {
       ok: false,
       past: true,
     });
+  });
+});
+
+describe("reminderGroups", () => {
+  // A Monday.
+  const now = new Date(2026, 11, 28, 10, 0);
+  const note = (
+    id: string,
+    remindAt: string,
+    recurrence: NoteReminder["recurrence"] = "none",
+  ) =>
+    ({ id, reminder: { remindAt, recurrence, version: 1 } }) as unknown as Note;
+
+  it("groups by when each is next due, soonest first", () => {
+    const groups = reminderGroups(
+      [
+        note("in-a-week", "2027-01-04T00:00"),
+        note("sunday", "2027-01-03T23:59"),
+        note("tonight", "2026-12-28T20:00"),
+        note("missed", "2026-12-28T09:59"),
+        note("daily-at-nine", "2026-01-01T09:00", "daily"),
+        note("daily-at-noon", "2026-01-01T12:00", "daily"),
+        note("long-missed", "2025-05-01T09:00"),
+        { id: "none" } as Note,
+      ],
+      now,
+    );
+    expect(
+      groups.map(({ key, notes }) => [key, notes.map((n) => n.id)]),
+    ).toEqual([
+      ["overdue", ["long-missed", "missed"]],
+      ["today", ["daily-at-noon", "tonight"]],
+      ["week", ["daily-at-nine", "sunday"]],
+      ["later", ["in-a-week"]],
+    ]);
+  });
+
+  it("leaves out empty groups", () => {
+    expect(reminderGroups([], now)).toEqual([]);
   });
 });

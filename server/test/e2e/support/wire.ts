@@ -104,6 +104,7 @@ export interface SyncTagOnWire {
 export interface ReminderOnWire {
   remindAt: string;
   recurrence: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+  resetsChecklist: boolean;
   version: number;
 }
 

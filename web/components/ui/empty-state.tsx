@@ -3,7 +3,12 @@ import type * as React from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type EmptyIllustrationKind = "notes" | "search" | "archive" | "trash";
+type EmptyIllustrationKind =
+  | "notes"
+  | "search"
+  | "archive"
+  | "trash"
+  | "reminders";
 
 function EmptyIllustration({
   kind,
@@ -80,6 +85,12 @@ function EmptyIllustration({
           <path d="M60 46h24v6H60zM62 52h20v14H62z" {...strokeProps} />
           <path d="M69 57h6" {...strokeProps} />
         </>
+      )}
+      {kind === "reminders" && (
+        <path
+          d="M72 45a7 7 0 0 1 7 7c0 7 3 9 3 9H62s3-2 3-9a7 7 0 0 1 7-7M70 66a2.4 2.4 0 0 0 4 0"
+          {...strokeProps}
+        />
       )}
       {kind === "trash" && (
         <path

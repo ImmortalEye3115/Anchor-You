@@ -9,6 +9,7 @@ import { NoteAttachmentsService } from './services/note-attachments.service';
 import { NoteAttachmentsController } from './controllers/note-attachments.controller';
 import { NoteHistoryService } from './services/note-history.service';
 import { NoteRevisionsController } from './controllers/note-revisions.controller';
+import { ChecklistResetsService } from './services/checklist-resets.service';
 import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
 import { LocksModule } from '../locks/locks.module';
@@ -34,6 +35,7 @@ import { SyncModule } from '../sync/sync.module';
     NoteAccessService,
     NoteAttachmentsService,
     NoteHistoryService,
+    ChecklistResetsService,
   ],
   exports: [
     NotesService,
@@ -41,6 +43,7 @@ import { SyncModule } from '../sync/sync.module';
     NoteAccessService,
     NoteAttachmentsService,
     NoteHistoryService,
+    ChecklistResetsService,
   ],
 })
 export class NotesModule {}

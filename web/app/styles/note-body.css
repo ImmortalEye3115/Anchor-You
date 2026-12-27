@@ -144,6 +144,9 @@
   border-radius: 1px;
 }
 .doc .num .mk {
+  /* The place of the text's first line, in this smaller size. */
+  top: calc(0.1em / 0.9);
+  height: calc(1.7em / 0.9);
   place-items: center end;
   padding-right: 3px;
   font-size: 0.9em;

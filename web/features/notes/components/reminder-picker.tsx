@@ -7,6 +7,7 @@ import {
   CalendarRange,
   Check,
   Clock,
+  ListRestart,
   Repeat,
   Sun,
   X,
@@ -32,17 +33,20 @@ import {
   reminderSummary,
   toWallClock,
 } from "../reminder";
-import type { NoteReminder, ReminderRecurrence } from "../types";
+import type {
+  NoteReminder,
+  ReminderChoice,
+  ReminderRecurrence,
+} from "../types";
 
 type Choice = "later" | "tomorrow" | "week" | "custom";
 type Repeating = Exclude<ReminderRecurrence, "none">;
 
 interface ReminderPickerProps {
   reminder: NoteReminder | null;
-  onSave: (reminder: {
-    remindAt: string;
-    recurrence: ReminderRecurrence;
-  }) => void;
+  /** Whether the note has a checklist that this person can edit. */
+  canResetChecklist?: boolean;
+  onSave: (reminder: ReminderChoice) => void;
   onRemove?: () => void;
   onClose?: () => void;
   now?: Date;
@@ -71,6 +75,7 @@ const withTime = (d: Date, hours: number, minutes: number) => {
 
 function ReminderPicker({
   reminder,
+  canResetChecklist = false,
   onSave,
   onRemove,
   onClose,
@@ -98,7 +103,12 @@ function ReminderPicker({
   );
   const [typedTime, setTypedTime] = React.useState("");
   const summary = reminderSummary(when, repeat, now);
+  const [resetsChecklist, setResetsChecklist] = React.useState(
+    !!reminder?.resetsChecklist,
+  );
+  const canReset = canResetChecklist || !!reminder?.resetsChecklist;
   const repeatId = React.useId();
+  const resetId = React.useId();
   const timePillRef = React.useRef<HTMLButtonElement>(null);
   const whenChoices = useRovingFocus<HTMLDivElement>({
     orientation: "both",
@@ -318,6 +328,19 @@ function ReminderPicker({
             />
           </div>
         )}
+        {repeat !== "none" && canReset && (
+          <div className="flex min-h-10.5 items-center gap-3 text-ui [&>svg]:size-4.25 [&>svg]:text-muted-foreground">
+            <ListRestart aria-hidden />
+            <label htmlFor={resetId} className="flex-1 cursor-pointer">
+              Reset checklists each time
+            </label>
+            <Switch
+              id={resetId}
+              checked={resetsChecklist}
+              onCheckedChange={setResetsChecklist}
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-2 pt-0.5 max-md:sticky max-md:bottom-0 max-md:z-1 max-md:-mx-3.5 max-md:-mb-3.5 max-md:bg-background max-md:px-3.5 max-md:pt-2.5 max-md:pb-3.5">
@@ -331,7 +354,12 @@ function ReminderPicker({
           className="ml-auto min-w-21 justify-center"
           disabled={!summary.ok}
           onClick={() =>
-            when && onSave({ remindAt: toWallClock(when), recurrence: repeat })
+            when &&
+            onSave({
+              remindAt: toWallClock(when),
+              recurrence: repeat,
+              resetsChecklist: repeat !== "none" && canReset && resetsChecklist,
+            })
           }
         >
           Save
@@ -434,20 +462,21 @@ function TimeList({
 export function ReminderPopoverContent({
   align,
   reminder,
+  canResetChecklist,
   onReminder,
   onClose,
 }: {
   align: "start" | "end";
   reminder: NoteReminder | null;
-  onReminder: (
-    reminder: { remindAt: string; recurrence: ReminderRecurrence } | null,
-  ) => void;
+  canResetChecklist: boolean;
+  onReminder: (reminder: ReminderChoice | null) => void;
   onClose: () => void;
 }) {
   return (
     <PopoverContent align={align} className="overflow-hidden bg-background p-0">
       <ReminderPicker
         reminder={reminder}
+        canResetChecklist={canResetChecklist}
         onClose={onClose}
         onSave={(next) => {
           onClose();
