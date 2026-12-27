@@ -3,8 +3,9 @@
 import { ChevronRight } from "lucide-react";
 import * as React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { HiddenNoteCard } from "@/features/hidden-notes/hidden-note-card";
-import { useIsHidden, useTagMap } from "@/features/tags/hooks";
+import { LockedNoteCard } from "@/features/locked-notes/locked-note-card";
+import { useLocksStore } from "@/features/locked-notes/store";
+import { useLockReader, useTagMap } from "@/features/tags/hooks";
 import { useDelayedFlag } from "@/lib/hooks/use-delayed-flag";
 import { cn } from "@/lib/utils";
 import { useCardColumns } from "../hooks/use-card-columns";
@@ -48,7 +49,9 @@ export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
   ) => {
     const isList = layout === "list";
     const tagMap = useTagMap();
-    const isHidden = useIsHidden();
+    const locks = useLockReader();
+    const unlocked = useLocksStore((s) => s.unlocked);
+    const relock = useLocksStore((s) => s.relock);
     const boardRef = React.useRef<HTMLDivElement>(null);
     const rulerRef = React.useRef<HTMLDivElement>(null);
     const boardId = React.useId();
@@ -117,10 +120,12 @@ export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
                 >
                   {group.notes.map((note) =>
                     // Unknown until the tags are here: draw no card at all.
-                    !isHidden ? null : isHidden(note) ? (
-                      <HiddenNoteCard
+                    !locks ? null : locks.isLocked(note) &&
+                      (note.isWithheld || !unlocked.has(note.id)) ? (
+                      <LockedNoteCard
                         key={note.id}
                         note={note}
+                        showsTitle={locks.showsTitle(note)}
                         picking={picking}
                         picked={picked.has(note.id)}
                         onPick={onPick}
@@ -137,6 +142,7 @@ export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
                         onShare={onShare}
                         renderActions={renderActions}
                         dateLabel={dateLabel?.(note)}
+                        onRelock={locks.isLocked(note) ? relock : undefined}
                       />
                     ),
                   )}

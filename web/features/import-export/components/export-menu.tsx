@@ -9,6 +9,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
+import { useAuthStore } from "@/features/auth/store";
+import { askForPassword } from "@/features/locked-notes/store";
 import { downloadExport } from "../api";
 import type { ExportFormat } from "../types";
 
@@ -27,13 +29,24 @@ const CHOICES = [
   },
 ] as const;
 
-function startExport(format: ExportFormat) {
-  void toast
-    .promise(downloadExport(format), {
+async function startExport(format: ExportFormat) {
+  const hasPassword = useAuthStore.getState().user?.hasPassword !== false;
+  const unlockToken = hasPassword
+    ? await askForPassword({
+        title: "Confirm it’s you",
+        description: "The export has all your notes, including locked ones.",
+        confirmLabel: "Export",
+      })
+    : undefined;
+  if (unlockToken === null) return;
+  await toast
+    .promise(downloadExport(format, unlockToken), {
       loading: "Preparing your export…",
-      success: "Export downloaded",
+      success: hasPassword
+        ? "Export downloaded"
+        : "Export downloaded, without your locked notes",
       error: "Couldn’t export your notes",
-      retry: () => startExport(format),
+      retry: () => void startExport(format),
     })
     .catch(() => {});
 }
@@ -53,7 +66,7 @@ export function ExportMenu() {
           <DropdownMenuItem
             key={choice.format}
             className="items-start py-2 [&>svg]:mt-0.5"
-            onSelect={() => startExport(choice.format)}
+            onSelect={() => void startExport(choice.format)}
           >
             <choice.icon />
             <span className="grid gap-0.5 whitespace-normal leading-[1.35]">

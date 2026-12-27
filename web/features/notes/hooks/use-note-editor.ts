@@ -193,6 +193,12 @@ export function useNoteEditor({
     [queue],
   );
 
+  /** Tags that were changed on the server without a save from here. */
+  const applyServerTags = useCallback((tagIds: string[]) => {
+    setSelectedTagIds(tagIds);
+    setLastSaved((saved) => (saved ? { ...saved, tagIds } : saved));
+  }, []);
+
   // Viewers can't change the text, so the server's copy always wins.
   const applyServerText = useCallback(
     (serverNote: Note) => {
@@ -687,6 +693,7 @@ export function useNoteEditor({
   };
 
   return {
+    applyServerTags,
     noteId,
     isNew,
     note,

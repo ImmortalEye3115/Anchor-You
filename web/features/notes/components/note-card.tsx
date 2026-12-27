@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ImageOff, Paperclip, Users } from "lucide-react";
+import { Check, ImageOff, LockOpen, Paperclip, Users } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -32,6 +32,8 @@ interface NoteCardProps {
   onShare?: (note: Note) => void;
   renderActions?: (note: Note) => React.ReactNode;
   dateLabel?: string;
+  /** For a locked note that is open: locks it again. */
+  onRelock?: (noteId: string) => void;
 }
 
 const ROW_LIMIT: Record<CardLayout, number> = { list: 2, grid: 4, masonry: 6 };
@@ -80,6 +82,7 @@ export const NoteCard = React.memo(function NoteCard({
   onShare,
   renderActions,
   dateLabel,
+  onRelock,
 }: NoteCardProps) {
   const blocks = cardBlocks(note);
   const hasHighlights = blocks.some((block) =>
@@ -197,7 +200,9 @@ export const NoteCard = React.memo(function NoteCard({
             onPick?.(note.id, e.shiftKey);
             return;
           }
-          sessionStorage.setItem(`note-${note.id}`, JSON.stringify(note));
+          // The browser keeps this on disk, so nothing locked goes in.
+          if (!onRelock)
+            sessionStorage.setItem(`note-${note.id}`, JSON.stringify(note));
           if (cardRef.current) rememberCard(note.id, cardRef.current);
         }}
         onKeyDown={(e) => {
@@ -207,6 +212,21 @@ export const NoteCard = React.memo(function NoteCard({
           }
         }}
       />
+      {onRelock && (
+        <Tip label="Relock this note">
+          <button
+            type="button"
+            className="nc-unlocked"
+            aria-label={`Relock ${label}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRelock(note.id);
+            }}
+          >
+            <LockOpen aria-hidden />
+          </button>
+        </Tip>
+      )}
       {onPick && (
         <button
           type="button"

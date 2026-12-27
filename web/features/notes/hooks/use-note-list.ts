@@ -1,14 +1,16 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
+import { searchLockedTitles } from "@/features/locked-notes/api";
 import {
   type SortBy,
   type SortOrder,
   usePreferencesStore,
   type ViewMode,
 } from "@/features/preferences";
-import { useIsHidden } from "@/features/tags/hooks";
+import { useLockReader } from "@/features/tags/hooks";
 import { useFlip } from "@/lib/use-flip";
 import { deltaToFullPlainText } from "../quill";
 import { compareNotes } from "../sort";
@@ -35,13 +37,12 @@ function findAndSort(
   term: string,
   sortBy: SortBy,
   sortOrder: SortOrder,
-  isHidden: ((note: Note) => boolean) | undefined,
+  /** Whether a search finds a locked note; null for one that isn't. */
+  findLocked: (note: Note) => boolean | null,
 ) {
-  // A search that finds a hidden note would tell what is in it.
   const found = term
     ? notes.filter(
-        (note) =>
-          isHidden && !isHidden(note) && searchTextOf(note).includes(term),
+        (note) => findLocked(note) ?? searchTextOf(note).includes(term),
       )
     : notes;
   return [...found].sort(compareNotes(sortBy, sortOrder));
@@ -65,7 +66,7 @@ export function useNoteList(
 ) {
   const { viewMode, sortBy, sortOrder } = usePreferencesStore((s) => s.notes);
   const setNotesPreference = usePreferencesStore((s) => s.setNotesPreference);
-  const isHidden = useIsHidden();
+  const locks = useLockReader();
   const boardRef = React.useRef<HTMLDivElement>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const flip = useFlip(boardRef);
@@ -79,16 +80,36 @@ export function useNoteList(
   const lastPick = React.useRef<string | null>(null);
 
   const term = searchedQuery.trim().toLowerCase();
+  // The server looks through titles that this page wasn't given.
+  const { data: lockedFound } = useQuery({
+    queryKey: ["locked-search", term],
+    queryFn: () => searchLockedTitles(term),
+    enabled:
+      term !== "" &&
+      [...notes, ...(archived?.notes ?? [])].some(
+        (note) => locks?.isLocked(note) && locks.isSearchable(note),
+      ),
+  });
+  // A locked note is never found by its text, which would tell what is in it.
+  const findLocked = React.useCallback(
+    (note: Note) =>
+      !locks
+        ? false
+        : locks.isLocked(note)
+          ? !!lockedFound?.includes(note.id)
+          : null,
+    [locks, lockedFound],
+  );
   const visible = React.useMemo(
-    () => findAndSort(notes, term, sortBy, sortOrder, isHidden),
-    [notes, term, sortBy, sortOrder, isHidden],
+    () => findAndSort(notes, term, sortBy, sortOrder, findLocked),
+    [notes, term, sortBy, sortOrder, findLocked],
   );
   const isSearching = term !== "";
   const hasArchived = !!archived && (isSearching || !archived.isSearchOnly);
   const archivedNotes = (hasArchived && archived?.notes) || NO_NOTES;
   const archivedVisible = React.useMemo(
-    () => findAndSort(archivedNotes, term, sortBy, sortOrder, isHidden),
-    [archivedNotes, term, sortBy, sortOrder, isHidden],
+    () => findAndSort(archivedNotes, term, sortBy, sortOrder, findLocked),
+    [archivedNotes, term, sortBy, sortOrder, findLocked],
   );
   const isArchivedFoldable = hasArchived && !!archived?.canFold && !isSearching;
   const isArchivedOpen =

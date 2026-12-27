@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from './oidc/oidc-config.service';
@@ -22,6 +23,8 @@ import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { VerifyPasswordDto } from './dto/verify-password.dto';
+import { isBrowserRequest, UnlockTokenService } from './unlock-token.service';
 import { generateApiToken } from './utils/generate-api-token';
 import { deleteFileIfExists } from '../common/utils/file-system.util';
 import { StorageConfig } from '../config/configuration';
@@ -44,6 +47,7 @@ export class AuthService {
     private settingsService: SettingsService,
     private oidcConfigService: OidcConfigService,
     private userDeletionService: UserDeletionService,
+    private unlockTokens: UnlockTokenService,
     @Inject(StorageConfig.KEY)
     private storageConfig: ConfigType<typeof StorageConfig>,
   ) {}
@@ -246,10 +250,27 @@ export class AuthService {
     }
   }
 
-  async getApiToken(userId: string) {
+  /**
+   * Whether the person at a browser typed their password for something of the
+   * whole account. Other apps ask in their own way, and an account without a
+   * password has none to ask for.
+   */
+  private isConfirmed(
+    request: Request,
+    userId: string,
+    password: string | null,
+  ): boolean {
+    return (
+      !password ||
+      !isBrowserRequest(request) ||
+      this.unlockTokens.read(request, userId).isAccountOpen
+    );
+  }
+
+  async getApiToken(userId: string, request: Request) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, status: true, apiToken: true },
+      select: { id: true, status: true, apiToken: true, password: true },
     });
 
     if (!user) {
@@ -258,6 +279,11 @@ export class AuthService {
 
     if (user.status !== UserStatus.active) {
       throw new ForbiddenException('Account pending approval');
+    }
+
+    // The token reads every note, locked ones too.
+    if (user.apiToken && !this.isConfirmed(request, userId, user.password)) {
+      return { apiToken: null, isWithheld: true };
     }
 
     return { apiToken: user.apiToken };
@@ -285,10 +311,10 @@ export class AuthService {
     return { apiToken: null };
   }
 
-  async regenerateApiToken(userId: string) {
+  async regenerateApiToken(userId: string, request: Request) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, password: true },
     });
 
     if (!user) {
@@ -297,6 +323,10 @@ export class AuthService {
 
     if (user.status !== UserStatus.active) {
       throw new ForbiddenException('Account pending approval');
+    }
+
+    if (!this.isConfirmed(request, userId, user.password)) {
+      throw new ForbiddenException('Confirm your password first');
     }
 
     const apiToken = await this.generateUniqueApiToken();
@@ -362,7 +392,10 @@ export class AuthService {
   }
 
   /** For opening a hidden note: proves the password without a new session. */
-  async verifyPassword(userId: string, password: string) {
+  async verifyPassword(
+    userId: string,
+    { password, noteId }: VerifyPasswordDto,
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { password: true },
@@ -372,7 +405,11 @@ export class AuthService {
       throw new ForbiddenException('Current password is incorrect');
     }
 
-    return { message: 'Password is correct' };
+    return {
+      unlockToken: noteId
+        ? this.unlockTokens.forNote(userId, noteId)
+        : this.unlockTokens.forAccount(userId),
+    };
   }
 
   async deleteAccount(userId: string, password?: string) {

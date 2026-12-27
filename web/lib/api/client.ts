@@ -9,6 +9,7 @@ import {
 } from "@/features/auth/store";
 import type { RefreshTokenResponse } from "@/features/auth/types";
 import { fitsKeepalive, isPageClosing } from "@/lib/page-close";
+import { addUnlockTokens } from "./unlock-tokens";
 
 let refreshPromise: Promise<boolean> | null = null;
 
@@ -78,6 +79,7 @@ export const api = ky.create({
         if (token) {
           request.headers.set("Authorization", `Bearer ${token}`);
         }
+        addUnlockTokens(request.headers, request.method, request.url);
         // keepalive: the page is closing.
         if (isPageClosing() && fitsKeepalive(options.body))
           return new Request(request, { keepalive: true });

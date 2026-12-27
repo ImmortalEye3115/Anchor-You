@@ -9,14 +9,16 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth";
 import {
-  HiddenNoteGate,
-  hideNotes,
-  unhideNotes,
-  useHiddenNotesStore,
-} from "@/features/hidden-notes";
+  LockedNoteGate,
+  type LockOptions,
+  lockNotes,
+  removeLocks,
+  useLocksStore,
+} from "@/features/locked-notes";
 import {
   deletionDate,
   EditorSkeleton,
+  getNote,
   getNoteShares,
   HistoryView,
   type Note,
@@ -38,7 +40,7 @@ import {
   createTag,
   nextTagColor,
   type Tag,
-  useIsHidden,
+  useLockReader,
   useTags,
 } from "@/features/tags";
 import { useDelayedFlag } from "@/lib/hooks/use-delayed-flag";
@@ -72,9 +74,9 @@ export default function NoteEditorPage() {
   return editsInPlace ? (
     noteEditor
   ) : (
-    <HiddenNoteGate key={routeId} noteId={routeId}>
+    <LockedNoteGate key={routeId} noteId={routeId}>
       {noteEditor}
-    </HiddenNoteGate>
+    </LockedNoteGate>
   );
 }
 
@@ -140,37 +142,65 @@ function NoteEditor({
     enabled: !isNew && isOwner && shareCount > 0,
   });
 
-  const isHidden = !!useIsHidden()?.({ tagIds: editor.selectedTagIds });
-  const refreshNotes = useRefreshNotes();
-  const toggleHidden = useMutation({
-    mutationFn: async () => {
-      await editor.flushEdits();
-      if (isHidden) return unhideNotes([noteId]);
-      // Else the page would ask for the password while it closes.
-      useHiddenNotesStore.getState().unlock(noteId);
-      await hideNotes([noteId]);
-    },
-    onSuccess: async () => {
-      if (isHidden) {
-        await refreshNotes();
-        await editor.refetchNote();
-        toast.success("Note no longer hidden");
-        return;
+  const locks = useLockReader();
+  const tagged = { tagIds: editor.selectedTagIds };
+  const lock: LockOptions | null = locks?.isLocked(tagged)
+    ? {
+        showTitle: locks.showsTitle(tagged),
+        isSearchable: locks.isSearchable(tagged),
       }
-      // Hiding closes the note, so what was just hidden isn't left on screen.
+    : null;
+  const refreshNotes = useRefreshNotes();
+  const { relock, release, setClosing } = useLocksStore.getState();
+  const takeServerTags = async () => {
+    await refreshNotes();
+    const { tagIds } = await getNote(noteId);
+    if (tagIds) editor.applyServerTags(tagIds);
+  };
+  const lockMutation = useMutation({
+    mutationFn: async (options: LockOptions) => {
+      await editor.flushEdits();
+      // Else the page would ask for the password while it closes.
+      if (!lock) setClosing(noteId, true);
+      return lockNotes([noteId], options);
+    },
+    onSuccess: async (tokens) => {
+      if (lock) return takeServerTags();
+      // Locking closes the note, so what was just locked isn't left on screen.
       actions.goBack();
-      setTimeout(() => useHiddenNotesStore.getState().lock(noteId), 1000);
+      setTimeout(() => setClosing(noteId, false), 1000);
       refreshNotes();
-      toast.success("Note hidden", {
+      toast.success("Note locked", {
         undo: () =>
-          unhideNotes([noteId]).then(refreshNotes, () =>
+          removeLocks([noteId], tokens).then(refreshNotes, () =>
             toast.error("Couldn’t undo that"),
           ),
       });
     },
-    onError: () =>
-      toast.error(isHidden ? "Couldn’t unhide note" : "Couldn’t hide note"),
+    onError: () => {
+      setClosing(noteId, false);
+      toast.error(lock ? "Couldn’t change the lock" : "Couldn’t lock note");
+    },
   });
+  const removeLockMutation = useMutation({
+    mutationFn: async () => {
+      await editor.flushEdits();
+      await removeLocks([noteId]);
+    },
+    onSuccess: async () => {
+      await takeServerTags();
+      release(noteId);
+      toast.success("Lock removed");
+    },
+    onError: () => toast.error("Couldn’t remove the lock"),
+  });
+  const relockThisNote = async () => {
+    await editor.flushEdits();
+    setClosing(noteId, true);
+    actions.goBack();
+    relock(noteId);
+    setTimeout(() => setClosing(noteId, false), 1000);
+  };
 
   const createTagMutation = useMutation({
     mutationFn: (name: string) =>
@@ -310,8 +340,10 @@ function NoteEditor({
             canSetReminder={canSetReminder}
             isPinned={editor.isPinned}
             isArchived={editor.isArchived}
-            isHidden={isHidden}
-            onToggleHidden={() => toggleHidden.mutate()}
+            lock={lock}
+            onLock={lockMutation.mutate}
+            onRemoveLock={removeLockMutation.mutate}
+            onRelock={relockThisNote}
             background={editor.background}
             reminder={editor.reminder}
             sharedWithCount={shareCount}

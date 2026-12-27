@@ -7,14 +7,19 @@ import {
   Post,
   Query,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { NoteHistoryService } from '../services/note-history.service';
 import { ListNoteRevisionsDto } from '../dto/list-note-revisions.dto';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AuthGuard } from '../../auth/auth.guard';
+import { LockGuard, NeedsUnlock } from '../../locks/lock.guard';
+import { LockInterceptor } from '../../locks/lock.interceptor';
 
 @Controller('api/notes/:noteId/revisions')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, LockGuard)
+@UseInterceptors(LockInterceptor)
+@NeedsUnlock()
 export class NoteRevisionsController {
   constructor(private readonly noteHistoryService: NoteHistoryService) {}
 

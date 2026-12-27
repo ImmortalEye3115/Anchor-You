@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { unlockHeaders } from "@/lib/api/unlock-tokens";
 import type {
   ApiTokenResponse,
   AuthResponse,
@@ -46,8 +47,15 @@ export async function changePassword(
     .json<{ message: string }>();
 }
 
-export async function verifyPassword(password: string): Promise<void> {
-  await api.post("api/auth/verify-password", { json: { password } });
+/** Opens [noteId], or everything of the account for a few minutes. */
+export async function verifyPassword(
+  password: string,
+  noteId?: string,
+): Promise<string> {
+  const { unlockToken } = await api
+    .post("api/auth/verify-password", { json: { password, noteId } })
+    .json<{ unlockToken: string }>();
+  return unlockToken;
 }
 
 export async function deleteAccount(password?: string): Promise<void> {
@@ -68,12 +76,24 @@ export async function removeProfileImage(): Promise<User> {
   return api.delete("api/auth/profile/image").json<User>();
 }
 
-export async function getApiToken(): Promise<ApiTokenResponse> {
-  return api.get("api/auth/api-token").json<ApiTokenResponse>();
+export async function getApiToken(
+  unlockToken?: string,
+): Promise<ApiTokenResponse> {
+  return api
+    .get("api/auth/api-token", {
+      headers: unlockHeaders(unlockToken ? [unlockToken] : []),
+    })
+    .json<ApiTokenResponse>();
 }
 
-export async function regenerateApiToken(): Promise<ApiTokenResponse> {
-  return api.post("api/auth/api-token/regenerate").json<ApiTokenResponse>();
+export async function regenerateApiToken(
+  unlockToken?: string,
+): Promise<ApiTokenResponse> {
+  return api
+    .post("api/auth/api-token/regenerate", {
+      headers: unlockHeaders(unlockToken ? [unlockToken] : []),
+    })
+    .json<ApiTokenResponse>();
 }
 
 export async function revokeApiToken(): Promise<ApiTokenResponse> {

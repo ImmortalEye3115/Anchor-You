@@ -10,12 +10,11 @@ import {
   CircleAlert,
   CloudOff,
   Ellipsis,
-  Eye,
-  EyeOff,
   History,
   ListRestart,
   ListX,
   LoaderCircle,
+  LockOpen,
   LogOut,
   Palette,
   Pin,
@@ -38,6 +37,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Tip } from "@/components/ui/tooltip";
+import {
+  LockMenuItems,
+  type LockOptions,
+  LockOptionsMenu,
+} from "@/features/locked-notes";
 import { useSyncStatus } from "@/features/sync";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { cn } from "@/lib/utils";
@@ -61,8 +65,12 @@ interface NoteEditorHeaderProps {
   canViewHistory: boolean;
   isPinned: boolean;
   isArchived: boolean;
-  isHidden: boolean;
-  onToggleHidden: () => void;
+  /** The locked note's choices; null when it isn't locked. */
+  lock: LockOptions | null;
+  onLock: (options: LockOptions) => void;
+  onRemoveLock: () => void;
+  /** Closes the note and locks it again. */
+  onRelock: () => void;
   background: string | null;
   reminder: NoteReminder | null;
   sharedWithCount: number;
@@ -83,6 +91,7 @@ interface NoteEditorHeaderProps {
 
 export function NoteEditorHeader(props: NoteEditorHeaderProps) {
   const [reminderOpen, setReminderOpen] = React.useState(false);
+  const [showsLockOptions, setShowsLockOptions] = React.useState(false);
   const roving = useRovingFocus<HTMLDivElement>();
   const [startedUnsaved] = React.useState(!props.saved);
   const afterSave = startedUnsaved && "after-save";
@@ -121,6 +130,17 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
       )}
       {!props.trashed && (
         <div className="ed-head-r">
+          {props.lock && (
+            <Tip label="Relock this note">
+              <IconButton
+                label="Relock this note"
+                className="text-accent-strong"
+                onClick={props.onRelock}
+              >
+                <LockOpen />
+              </IconButton>
+            </Tip>
+          )}
           {!props.readOnly && (
             <Popover
               onOpenChange={(open) => !open && props.onPreviewBackground(false)}
@@ -191,7 +211,9 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
             </Tip>
           )}
           {props.saved && (
-            <DropdownMenu>
+            <DropdownMenu
+              onOpenChange={(open) => open && setShowsLockOptions(false)}
+            >
               <Tip label="More">
                 <DropdownMenuTrigger asChild>
                   <IconButton label="More" className={cn(afterSave)}>
@@ -210,50 +232,64 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                   next();
                 }}
               >
-                <div className="contents md:hidden">
-                  <DropdownMenuItem onSelect={props.onTogglePin}>
-                    {props.isPinned ? <PinOff /> : <Pin />}
-                    {props.isPinned ? "Unpin" : "Pin"}
-                  </DropdownMenuItem>
-                  {props.isOwner && (
-                    <DropdownMenuItem onSelect={props.onShare}>
-                      <UserPlus />
-                      Share
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                </div>
-                {props.canViewHistory && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      afterMenu.current = props.onHistory;
-                    }}
-                  >
-                    <History />
-                    Version history
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onSelect={props.onToggleHidden}>
-                  {props.isHidden ? <Eye /> : <EyeOff />}
-                  {props.isHidden ? "Unhide" : "Hide"}
-                </DropdownMenuItem>
-                {props.isArchived ? (
-                  <DropdownMenuItem onSelect={props.onUnarchive}>
-                    <ArchiveRestore />
-                    Unarchive
-                  </DropdownMenuItem>
+                {showsLockOptions ? (
+                  <LockOptionsMenu
+                    lock={props.lock}
+                    onLock={props.onLock}
+                    onBack={() => setShowsLockOptions(false)}
+                  />
                 ) : (
-                  <DropdownMenuItem onSelect={props.onArchive}>
-                    <Archive />
-                    Archive
-                  </DropdownMenuItem>
+                  <>
+                    <div className="contents md:hidden">
+                      <DropdownMenuItem onSelect={props.onTogglePin}>
+                        {props.isPinned ? <PinOff /> : <Pin />}
+                        {props.isPinned ? "Unpin" : "Pin"}
+                      </DropdownMenuItem>
+                      {props.isOwner && (
+                        <DropdownMenuItem onSelect={props.onShare}>
+                          <UserPlus />
+                          Share
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
+                    </div>
+                    {props.canViewHistory && (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          afterMenu.current = props.onHistory;
+                        }}
+                      >
+                        <History />
+                        Version history
+                      </DropdownMenuItem>
+                    )}
+                    <LockMenuItems
+                      lock={props.lock}
+                      onLock={props.onLock}
+                      onRemoveLock={props.onRemoveLock}
+                      onShowOptions={() => setShowsLockOptions(true)}
+                    />
+                    {props.isArchived ? (
+                      <DropdownMenuItem onSelect={props.onUnarchive}>
+                        <ArchiveRestore />
+                        Unarchive
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem onSelect={props.onArchive}>
+                        <Archive />
+                        Archive
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    {props.checklist && (
+                      <ChecklistMenuItems {...props.checklist} />
+                    )}
+                    <DropdownMenuItem tone="danger" onSelect={props.onTrash}>
+                      {props.isOwner ? <Trash2 /> : <LogOut />}
+                      {props.isOwner ? "Move to trash" : "Remove from my notes"}
+                    </DropdownMenuItem>
+                  </>
                 )}
-                <DropdownMenuSeparator />
-                {props.checklist && <ChecklistMenuItems {...props.checklist} />}
-                <DropdownMenuItem tone="danger" onSelect={props.onTrash}>
-                  {props.isOwner ? <Trash2 /> : <LogOut />}
-                  {props.isOwner ? "Move to trash" : "Remove from my notes"}
-                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}

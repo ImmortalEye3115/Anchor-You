@@ -5,6 +5,7 @@ import type * as React from "react";
 import { SearchField, TopBarButton } from "@/components/layout/app-page";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RelockButton } from "@/features/locked-notes/relock-button";
 import type { NoteList } from "../hooks/use-note-list";
 import { ViewOptions } from "./view-options";
 
@@ -47,6 +48,7 @@ export function NoteListActions({
         Select
       </TopBarButton>
       {children}
+      <RelockButton />
     </>
   );
 }

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { getTags } from "./api";
 import type { Tag, TagLabel } from "./types";
-import { isHiddenTag } from "./utils";
+import { isLockTag, LOCK_TAG_NAMES } from "./utils";
 
 const NO_TAGS: TagLabel[] = [];
 
@@ -13,11 +13,19 @@ const toLabels = (tags: Tag[]): TagLabel[] =>
   listedTags(tags).map(({ id, name, color }) => ({ id, name, color }));
 
 function listedTags(tags: Tag[]): Tag[] {
-  return tags.filter((tag) => !isHiddenTag(tag));
+  return tags.filter((tag) => !isLockTag(tag));
 }
 
-const hiddenIds = (tags: Tag[]): string[] =>
-  tags.filter(isHiddenTag).map((tag) => tag.id);
+type LockTagIds = Record<keyof typeof LOCK_TAG_NAMES, string | undefined>;
+
+const lockTagIds = (tags: Tag[]): LockTagIds => {
+  const idOf = (name: string) => tags.find((tag) => tag.name === name)?.id;
+  return {
+    lock: idOf(LOCK_TAG_NAMES.lock),
+    showTitle: idOf(LOCK_TAG_NAMES.showTitle),
+    searchable: idOf(LOCK_TAG_NAMES.searchable),
+  };
+};
 
 export function useTags() {
   return useQuery({
@@ -27,21 +35,40 @@ export function useTags() {
   });
 }
 
+type Tagged = { tagIds?: string[] };
+
+export interface LockReader {
+  isLocked: (note: Tagged) => boolean;
+  showsTitle: (note: Tagged) => boolean;
+  isSearchable: (note: Tagged) => boolean;
+}
+
 /**
- * Tells whether a note is hidden; undefined until the tags are here. If they
- * can't be read, any note with a tag might be, so it counts as hidden.
+ * Tells how notes are locked; undefined until the tags are here. If they can't
+ * be read, any note with a tag might be, so it counts as locked.
  */
-export function useIsHidden():
-  | ((note: { tagIds?: string[] }) => boolean)
-  | undefined {
+export function useLockReader(): LockReader | undefined {
   const { data, isError } = useQuery({
     queryKey: ["tags"],
     queryFn: getTags,
-    select: hiddenIds,
+    select: lockTagIds,
   });
   return useMemo(() => {
-    if (data) return (note) => !!note.tagIds?.some((id) => data.includes(id));
-    return isError ? (note) => !!note.tagIds?.length : undefined;
+    if (!data) {
+      if (!isError) return undefined;
+      return {
+        isLocked: (note) => !!note.tagIds?.length,
+        showsTitle: () => false,
+        isSearchable: () => false,
+      };
+    }
+    const has = (id: string | undefined) => (note: Tagged) =>
+      !!id && !!note.tagIds?.includes(id);
+    return {
+      isLocked: has(data.lock),
+      showsTitle: has(data.showTitle),
+      isSearchable: has(data.searchable),
+    };
   }, [data, isError]);
 }
 

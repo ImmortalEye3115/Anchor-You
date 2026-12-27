@@ -1,12 +1,12 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
-  Eye,
-  EyeOff,
   Hash,
+  Lock,
+  LockOpen,
   Pin,
   PinOff,
   Plus,
@@ -31,9 +31,12 @@ import { toast } from "@/components/ui/toast";
 import { Tip } from "@/components/ui/tooltip";
 import {
   askForPassword,
-  hideNotes,
-  unhideNotes,
-} from "@/features/hidden-notes";
+  fetchLockDefaults,
+  type LockOptions,
+  lockNotes,
+  removeLocks,
+  useLocksStore,
+} from "@/features/locked-notes";
 import {
   bulkArchiveNotes,
   bulkDeleteNotes,
@@ -57,7 +60,7 @@ import { useNoteList } from "@/features/notes/hooks/use-note-list";
 import { useRefreshNotes } from "@/features/notes/hooks/use-refresh-notes";
 import { deletedNotesText, deleteNotesWarning } from "@/features/notes/trash";
 import type { Note } from "@/features/notes/types";
-import { tagColorStyle, useIsHidden, useTagMap } from "@/features/tags";
+import { tagColorStyle, useLockReader, useTagMap } from "@/features/tags";
 import { eachLimited } from "@/lib/each";
 import { rememberNewNoteButton } from "@/lib/morph";
 import { plural } from "@/lib/utils";
@@ -75,8 +78,6 @@ const UNDOABLE_ACTIONS = {
     undo: (ids: string[]) => bulkPinNotes(ids, true),
     done: "unpinned",
   },
-  hide: { run: hideNotes, undo: unhideNotes, done: "hidden" },
-  unhide: { run: unhideNotes, undo: hideNotes, done: "no longer hidden" },
   archive: {
     run: (ids: string[]) => bulkArchiveNotes(ids),
     undo: (ids: string[]) => eachLimited(ids, unarchiveNote),
@@ -138,8 +139,9 @@ function NotesView({ tagId }: { tagId: string | null }) {
     list.hasArchived && archived.query.isError && !archived.query.data;
 
   const allPinned = chosen.length > 0 && chosen.every((n) => n.isPinned);
-  const isHidden = useIsHidden();
-  const allHidden = chosen.length > 0 && chosen.every((n) => isHidden?.(n));
+  const locks = useLockReader();
+  const allLocked =
+    chosen.length > 0 && chosen.every((n) => locks?.isLocked(n));
   const allArchived = chosen.length > 0 && chosen.every((n) => n.isArchived);
 
   const noteAction = useMutation({
@@ -204,6 +206,66 @@ function NotesView({ tagId }: { tagId: string | null }) {
         retry: () => noteAction.mutate({ kind, ids }),
       });
     },
+  });
+
+  const queryClient = useQueryClient();
+  const undoLockChange = async (run: () => Promise<unknown>) => {
+    list.prepareCardMotion();
+    await run().catch(() => toast.error("Couldn’t undo that"));
+    refresh();
+  };
+  const lockChosen = useMutation({
+    mutationFn: async () => {
+      const ids = chosen.filter((n) => !locks?.isLocked(n)).map((n) => n.id);
+      const tokens = await lockNotes(ids, await fetchLockDefaults(queryClient));
+      return { ids, tokens };
+    },
+    onSuccess: ({ ids, tokens }) => {
+      refresh();
+      list.stopPicking();
+      toast.success(`${plural(ids.length, "note")} locked`, {
+        undo: () => undoLockChange(() => removeLocks(ids, tokens)),
+      });
+    },
+    onError: () => toast.error("Couldn’t lock the notes"),
+  });
+  const removeChosenLocks = useMutation({
+    mutationFn: async () => {
+      const before = chosen.map((note) => ({
+        id: note.id,
+        showTitle: !!locks?.showsTitle(note),
+        isSearchable: !!locks?.isSearchable(note),
+      }));
+      const token = await askForPassword({
+        title: `Remove ${before.length === 1 ? "lock" : "locks"}`,
+        description: `${plural(before.length, "note")} will open without a password.`,
+        confirmLabel: "Remove lock",
+      });
+      if (!token) return null;
+      await removeLocks(
+        before.map(({ id }) => id),
+        token,
+      );
+      return before;
+    },
+    onSuccess: (before) => {
+      if (!before) return;
+      for (const { id } of before) useLocksStore.getState().release(id);
+      refresh();
+      list.stopPicking();
+      toast.success(`Lock removed from ${plural(before.length, "note")}`, {
+        undo: () =>
+          undoLockChange(() =>
+            eachLimited(
+              before,
+              ({ id, ...options }: { id: string } & LockOptions) =>
+                lockNotes([id], options),
+              1,
+            ),
+          ),
+      });
+    },
+    onError: () => toast.error("Couldn’t remove the lock"),
   });
 
   const deleteChosen = () => {
@@ -432,26 +494,18 @@ function NotesView({ tagId }: { tagId: string | null }) {
                     ids: chosen.filter((n) => !n.isPinned).map((n) => n.id),
                   }),
               },
-          allHidden
+          allLocked
             ? {
-                key: "unhide",
-                label: "Unhide",
-                icon: <Eye aria-hidden />,
-                onClick: async () => {
-                  const ids = chosen.map((n) => n.id);
-                  if (await askForPassword())
-                    noteAction.mutate({ kind: "unhide", ids });
-                },
+                key: "remove-lock",
+                label: "Remove lock",
+                icon: <LockOpen aria-hidden />,
+                onClick: () => removeChosenLocks.mutate(),
               }
             : {
-                key: "hide",
-                label: "Hide",
-                icon: <EyeOff aria-hidden />,
-                onClick: () =>
-                  noteAction.mutate({
-                    kind: "hide",
-                    ids: chosen.filter((n) => !isHidden?.(n)).map((n) => n.id),
-                  }),
+                key: "lock",
+                label: "Lock",
+                icon: <Lock aria-hidden />,
+                onClick: () => lockChosen.mutate(),
               },
           allArchived
             ? {

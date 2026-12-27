@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   UseGuards,
+  UseInterceptors,
   Query,
 } from '@nestjs/common';
 import { NotesService } from '../services/notes.service';
@@ -17,9 +18,12 @@ import { BulkPinDto } from '../dto/bulk-pin.dto';
 import { BulkTagsDto } from '../dto/bulk-tags.dto';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AuthGuard } from '../../auth/auth.guard';
+import { LockGuard } from '../../locks/lock.guard';
+import { LockInterceptor } from '../../locks/lock.interceptor';
 
 @Controller('api/notes')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, LockGuard)
+@UseInterceptors(LockInterceptor)
 export class NotesController {
   constructor(private readonly notesService: NotesService) {}
 

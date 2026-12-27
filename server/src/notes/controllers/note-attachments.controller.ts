@@ -23,9 +23,13 @@ import { ReorderAttachmentsDto } from '../dto/reorder-attachments.dto';
 import { ATTACHMENT_MAX_FILE_SIZE } from '../constants/notes.constants';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AuthGuard } from '../../auth/auth.guard';
+import { LockGuard, NeedsUnlock } from '../../locks/lock.guard';
+import { LockInterceptor } from '../../locks/lock.interceptor';
 
 @Controller('api/notes/:noteId/attachments')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, LockGuard)
+@UseInterceptors(LockInterceptor)
+@NeedsUnlock()
 export class NoteAttachmentsController {
   constructor(
     private readonly noteAttachmentsService: NoteAttachmentsService,

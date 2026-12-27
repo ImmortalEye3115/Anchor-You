@@ -1,6 +1,7 @@
 import { HTTPError } from "ky";
 import { getAccessToken } from "@/features/auth/store";
 import { api, getJson } from "@/lib/api/client";
+import { addUnlockTokens } from "@/lib/api/unlock-tokens";
 import { uploadWithProgress } from "@/lib/api/upload";
 import { fitsKeepalive } from "@/lib/page-close";
 import type { SaveOutcome } from "./save-queue";
@@ -75,13 +76,14 @@ export function flushNoteUpdate(id: string, data: UpdateNoteDto): void {
   const token = getAccessToken();
   const body = JSON.stringify(data);
 
+  const headers = new Headers({ "Content-Type": "application/json" });
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  addUnlockTokens(headers, "PATCH", `/api/notes/${id}`);
+
   void fetch(`/api/notes/${id}`, {
     method: "PATCH",
     keepalive: fitsKeepalive(body),
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers,
     body,
   }).catch(() => {});
 }

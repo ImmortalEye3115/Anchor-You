@@ -4,6 +4,7 @@ import * as path from 'path';
 import { deleteFileIfExists } from '../common/utils/file-system.util';
 import { StorageConfig } from '../config/configuration';
 import { removeNoteAttachmentDir } from '../notes/utils/attachment-storage.util';
+import { preferencesKey } from '../preferences/preferences.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   noteEmissions,
@@ -84,6 +85,9 @@ export class UserDeletionService {
           });
         }
 
+        await tx.settings.deleteMany({
+          where: { key: preferencesKey(userId) },
+        });
         await tx.user.delete({ where: { id: userId } });
 
         return {

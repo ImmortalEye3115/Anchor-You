@@ -3,13 +3,13 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { AuthGuard } from "@/features/auth";
-import { PasswordDialog } from "@/features/hidden-notes/password-dialog";
+import { LocksRuntime } from "@/features/locked-notes/locks-runtime";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <AuthGuard>
       <AppShell>{children}</AppShell>
-      <PasswordDialog />
+      <LocksRuntime />
     </AuthGuard>
   );
 }

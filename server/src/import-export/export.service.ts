@@ -58,9 +58,13 @@ export class ExportService {
     userId: string,
     res: Response,
     format: ExportFormat = 'anchor',
+    /** Leaves out the notes with this tag. */
+    exceptTagId?: string,
   ): Promise<void> {
-    const { manifest, diskPathByAttachmentId } =
-      await this.buildExportManifest(userId);
+    const { manifest, diskPathByAttachmentId } = await this.buildExportManifest(
+      userId,
+      exceptTagId,
+    );
 
     const date = new Date().toISOString().slice(0, 10);
     const filename =
@@ -147,7 +151,10 @@ export class ExportService {
     }
   }
 
-  private async buildExportManifest(userId: string): Promise<{
+  private async buildExportManifest(
+    userId: string,
+    exceptTagId?: string,
+  ): Promise<{
     manifest: ExportManifestV1;
     diskPathByAttachmentId: Map<string, string>;
   }> {
@@ -165,9 +172,13 @@ export class ExportService {
       orderBy: { name: 'asc' },
     });
 
+    const exceptTagged = exceptTagId
+      ? { tags: { none: { id: exceptTagId } } }
+      : {};
     const ownedNotes = await this.fetchNotesPaged(userId, {
       userId,
       state: { in: [NoteState.active, NoteState.trashed] },
+      ...exceptTagged,
     });
 
     const sharedNotes = await this.fetchNotesPaged(userId, {
@@ -176,6 +187,7 @@ export class ExportService {
       sharedWith: {
         some: { sharedWithUserId: userId, isDeleted: false },
       },
+      ...exceptTagged,
     });
 
     const manifest = buildManifest({

@@ -16,6 +16,8 @@ import {
   regenerateApiToken,
   revokeApiToken,
 } from "@/features/auth/api";
+import { useAuthStore } from "@/features/auth/store";
+import { askForPassword } from "@/features/locked-notes";
 import { copyText } from "@/lib/clipboard";
 import { useRetry } from "@/lib/hooks/use-retry";
 import { popIconIn, revealText } from "@/lib/motion";
@@ -35,11 +37,32 @@ export function ApiTokenSection() {
   >(null);
   const tokenQuery = useQuery({
     queryKey: ["api-token"],
-    queryFn: getApiToken,
+    queryFn: () => getApiToken(),
     staleTime: 5 * 60 * 1000,
   });
   const tokenRetry = useRetry(tokenQuery.refetch);
   const token = tokenQuery.data?.apiToken ?? null;
+  const isWithheld = !!tokenQuery.data?.isWithheld;
+  const hasPassword = useAuthStore((s) => s.user?.hasPassword !== false);
+  const confirmIdentity = () =>
+    askForPassword({
+      title: "Confirm it’s you",
+      description:
+        "The API token can read all your notes, including locked ones.",
+      confirmLabel: "Continue",
+    });
+  const reveal = useMutation({
+    mutationFn: async () => {
+      const unlockToken = await confirmIdentity();
+      return unlockToken ? getApiToken(unlockToken) : null;
+    },
+    onSuccess: (res) => {
+      if (!res) return;
+      queryClient.setQueryData(["api-token"], res);
+      setShown(true);
+    },
+    onError: () => toast.error("Couldn’t load your token"),
+  });
   const value = token && (shown ? token : maskToken(token));
   const tokenField = React.useRef<HTMLInputElement>(null);
   const eyeButton = React.useRef<HTMLButtonElement>(null);
@@ -60,13 +83,18 @@ export function ApiTokenSection() {
   }, [shown]);
 
   const generate = useMutation({
-    mutationFn: regenerateApiToken,
+    mutationFn: async () => {
+      if (!hasPassword) return regenerateApiToken();
+      const unlockToken = await confirmIdentity();
+      return unlockToken ? regenerateApiToken(unlockToken) : null;
+    },
     onSuccess: (res) => {
+      if (!res) return;
       queryClient.setQueryData(["api-token"], res);
       setShown(true);
       setConfirming(null);
       toast.success(
-        token
+        token || isWithheld
           ? "API token regenerated. Update it in your apps."
           : "API token generated",
       );
@@ -118,6 +146,21 @@ export function ApiTokenSection() {
         <Row className="grid gap-3" aria-busy="true">
           <Skeleton className="h-field w-full rounded-field" />
           <Skeleton className="h-3 w-2/3" />
+        </Row>
+      ) : isWithheld ? (
+        <Row>
+          <RowText
+            title="Token hidden"
+            text="Enter your password to see, copy or change it."
+          />
+          <Button
+            variant="secondary"
+            onClick={() => reveal.mutate()}
+            busy={reveal.isPending && "Checking…"}
+          >
+            <Eye aria-hidden />
+            Show token
+          </Button>
         </Row>
       ) : token ? (
         <Row className="grid gap-3.5">
@@ -197,7 +240,10 @@ export function ApiTokenSection() {
         busyLabel="Regenerating…"
         variant="primary"
         isPending={generate.isPending}
-        onConfirm={() => generate.mutate()}
+        onConfirm={() => {
+          setConfirming(null);
+          generate.mutate();
+        }}
       />
       <ConfirmationDialog
         open={confirming === "revoke"}

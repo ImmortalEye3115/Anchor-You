@@ -1,5 +1,6 @@
 import { getAccessToken } from "@/features/auth/store";
 import { refreshAccessToken } from "./client";
+import { addUnlockTokens } from "./unlock-tokens";
 
 interface UploadOptions {
   /** 0 to 1 as the file goes up. */
@@ -17,6 +18,11 @@ function send(path: string, body: FormData, options: UploadOptions) {
     xhr.open("POST", `/${path}`);
     const token = getAccessToken();
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    const headers = new Headers();
+    addUnlockTokens(headers, "POST", `/${path}`);
+    headers.forEach((value, name) => {
+      xhr.setRequestHeader(name, value);
+    });
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) options.onProgress?.(e.loaded / e.total);
     };

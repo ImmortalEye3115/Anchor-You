@@ -17,21 +17,24 @@ import { Field, FormAlert } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/input";
 import { verifyPassword } from "@/features/auth/api";
 import { useAuthStore } from "@/features/auth/store";
-import { useHiddenNotesStore } from "./store";
+import { useLocksStore } from "./store";
 
-/** Asks for the account's password before a hidden note opens. */
+/** Asks for the account's password before something locked opens. */
 export function PasswordDialog() {
-  const isOpen = useHiddenNotesStore((s) => !!s.answer);
-  const settle = useHiddenNotesStore((s) => s.settle);
+  const question = useLocksStore((s) => s.question);
+  const settle = useLocksStore((s) => s.settle);
   const hasPassword = useAuthStore((s) => s.user?.hasPassword !== false);
-  const lockAll = useHiddenNotesStore((s) => s.lockAll);
   const [password, setPassword] = React.useState("");
   const [passwordError, setPasswordError] = React.useState<string | null>(null);
   const passwordInput = React.useRef<HTMLInputElement>(null);
+  // Kept while the dialog closes.
+  const [shown, setShown] = React.useState(question);
+  if (question && question !== shown) setShown(question);
+  const isOpen = !!question;
 
   const verify = useMutation({
-    mutationFn: verifyPassword,
-    onSuccess: () => settle(true),
+    mutationFn: (typed: string) => verifyPassword(typed, question?.noteId),
+    onSuccess: settle,
     onError: (e: Error) => {
       const isWrong = e instanceof HTTPError && e.response.status === 403;
       if (isWrong) setPassword("");
@@ -44,9 +47,6 @@ export function PasswordDialog() {
     },
   });
 
-  // Signing out takes this off the page, and locks everything.
-  React.useEffect(() => () => lockAll(), [lockAll]);
-
   React.useEffect(() => {
     if (isOpen) return;
     setPassword("");
@@ -54,7 +54,7 @@ export function PasswordDialog() {
   }, [isOpen]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(next) => !next && settle(false)}>
+    <Dialog open={isOpen} onOpenChange={(next) => !next && settle(null)}>
       <DialogContent showClose={false}>
         <form
           className="contents"
@@ -64,11 +64,8 @@ export function PasswordDialog() {
           }}
         >
           <DialogHeader>
-            <DialogTitle className="pr-0">Unlock hidden note</DialogTitle>
-            <DialogDescription>
-              It stays unlocked for 10 minutes, or until you close or reload
-              this tab.
-            </DialogDescription>
+            <DialogTitle className="pr-0">{shown?.title}</DialogTitle>
+            <DialogDescription>{shown?.description}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             {hasPassword ? (
@@ -87,12 +84,12 @@ export function PasswordDialog() {
             ) : (
               <FormAlert tone="info">
                 You sign in through another service, so there is no password to
-                ask for. Open hidden notes in the mobile app.
+                ask for. Open locked notes in the mobile app.
               </FormAlert>
             )}
           </DialogBody>
           <DialogFooter>
-            <Button type="button" variant="quiet" onClick={() => settle(false)}>
+            <Button type="button" variant="quiet" onClick={() => settle(null)}>
               Cancel
             </Button>
             {hasPassword && (
@@ -101,7 +98,7 @@ export function PasswordDialog() {
                 disabled={!password}
                 busy={verify.isPending && "Checking…"}
               >
-                Unlock
+                {shown?.confirmLabel}
               </Button>
             )}
           </DialogFooter>

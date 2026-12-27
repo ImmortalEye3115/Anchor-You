@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { UnlockTokenService } from './unlock-token.service';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -19,6 +20,11 @@ import { REFRESH_TOKEN_REUSE_WINDOW_MS } from './constants/auth.constants';
  * Covers registration modes, login failure modes, refresh-token rotation,
  * and password changes.
  */
+const unlockTokens = {
+  forAccount: (userId: string) => `account:${userId}`,
+  forNote: (userId: string, noteId: string) => `note:${userId}:${noteId}`,
+} as unknown as UnlockTokenService;
+
 describe('AuthService', () => {
   interface UserRecord {
     id: string;
@@ -217,6 +223,7 @@ describe('AuthService', () => {
       settingsService,
       oidcConfigService,
       userDeletionService as unknown as UserDeletionService,
+      unlockTokens,
       storageConfig,
     );
     vi.clearAllMocks();
@@ -431,22 +438,32 @@ describe('AuthService', () => {
     it('accepts the right password', async () => {
       addUser({ id: 'u1' });
       await expect(
-        service.verifyPassword('u1', 'correct horse'),
-      ).resolves.toEqual({ message: 'Password is correct' });
+        service.verifyPassword('u1', { password: 'correct horse' }),
+      ).resolves.toEqual({ unlockToken: 'account:u1' });
+    });
+
+    it('opens only the note it was asked for', async () => {
+      addUser({ id: 'u1' });
+      await expect(
+        service.verifyPassword('u1', {
+          password: 'correct horse',
+          noteId: 'n1',
+        }),
+      ).resolves.toEqual({ unlockToken: 'note:u1:n1' });
     });
 
     it('refuses a wrong one', async () => {
       addUser({ id: 'u1' });
-      await expect(service.verifyPassword('u1', 'wrong')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.verifyPassword('u1', { password: 'wrong' }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('refuses any when the account has none', async () => {
       addUser({ id: 'u1', password: null });
-      await expect(service.verifyPassword('u1', '')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.verifyPassword('u1', { password: '' }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

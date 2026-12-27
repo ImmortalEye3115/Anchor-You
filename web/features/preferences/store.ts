@@ -21,8 +21,17 @@ interface EditorPreferences {
   foldedChecklistNoteIds: string[];
 }
 
+export type LockAfter = 1 | 5 | 10 | 30;
+
+interface LockPreferences {
+  /** Minutes without anyone using the app. */
+  lockAfter: LockAfter;
+}
+
 interface PreferencesState {
   ui: UIPreferences;
+  locks: LockPreferences;
+  setLockAfter: (minutes: LockAfter) => void;
   notes: NotesPreferences;
   editor: EditorPreferences;
   setUIPreference: <K extends keyof UIPreferences>(
@@ -70,7 +79,10 @@ const updateIdList = (
   return isIncluded ? [...others, id].slice(-max) : others;
 };
 
+const defaultLockPreferences: LockPreferences = { lockAfter: 10 };
+
 const initialState = {
+  locks: defaultLockPreferences,
   ui: defaultUIPreferences,
   notes: defaultNotesPreferences,
   editor: defaultEditorPreferences,
@@ -84,6 +96,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         set((state) => ({
           ui: { ...state.ui, [key]: value },
         })),
+      setLockAfter: (lockAfter) => set({ locks: { lockAfter } }),
       setNotesPreference: (key, value) =>
         set((state) => ({
           notes: { ...state.notes, [key]: value },
@@ -127,6 +140,7 @@ export const usePreferencesStore = create<PreferencesState>()(
           ui: { ...current.ui, ...saved.ui },
           notes: { ...current.notes, ...saved.notes },
           editor: { ...current.editor, ...saved.editor },
+          locks: { ...current.locks, ...saved.locks },
         };
       },
     },

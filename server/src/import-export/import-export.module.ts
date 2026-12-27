@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { LocksModule } from '../locks/locks.module';
 import { SyncModule } from '../sync/sync.module';
 import { NotesModule } from '../notes/notes.module';
 import { ExportController } from './export.controller';
@@ -8,7 +9,7 @@ import { ImportController } from './import.controller';
 import { ImportService } from './import.service';
 
 @Module({
-  imports: [AuthModule, NotesModule, SyncModule],
+  imports: [AuthModule, NotesModule, SyncModule, LocksModule],
   controllers: [ExportController, ImportController],
   providers: [ExportService, ImportService],
 })

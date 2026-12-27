@@ -7,7 +7,10 @@ import {
   Param,
   Delete,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { LockInterceptor } from '../locks/lock.interceptor';
+import { ReservedTagGuard } from '../locks/reserved-tag.guard';
 import { TagsService } from './tags.service';
 import { CreateTagDto } from './dto/create-tag.dto';
 import { UpdateTagDto } from './dto/update-tag.dto';
@@ -15,7 +18,8 @@ import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @Controller('api/tags')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, ReservedTagGuard)
+@UseInterceptors(LockInterceptor)
 export class TagsController {
   constructor(private readonly tagsService: TagsService) {}
 

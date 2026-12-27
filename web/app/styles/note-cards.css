@@ -172,9 +172,45 @@
   margin-left: auto;
   white-space: nowrap;
 }
-.nc-hidden .nc-in {
+.nc-frost {
+  display: grid;
+  gap: 9px;
   filter: blur(9px);
   user-select: none;
+}
+.nc-locked .nc-in > .nc-title {
+  position: relative;
+  z-index: 2;
+}
+.nc-unlocked {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--note) 82%, transparent);
+  transition: background-color var(--duration-hover);
+}
+.nc-unlocked:hover {
+  background: var(--note-surface);
+}
+.nc-unlocked svg {
+  width: 16px;
+  height: 16px;
+}
+.nc-unlocked ~ .nc-pick {
+  right: 41px;
+}
+.nc:has(> .nc-unlocked) .nc-title {
+  padding-right: 52px;
 }
 .nc-lock {
   position: absolute;

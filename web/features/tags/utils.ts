@@ -4,13 +4,19 @@ import { TAG_COLORS } from "@/lib/design/tokens";
 type TagColor = (typeof TAG_COLORS)[number];
 
 /**
- * Notes are hidden by a tag with this name, which no list of tags shows. Must
- * match `hiddenTagName` in the mobile app.
+ * Tags that lock a note and keep the choices for it. No list of tags shows
+ * them. The names must match the server's `LOCK_TAGS` and the mobile app's.
  */
-export const HIDDEN_TAG_NAME = "Hidden (Anchor You)";
+export const LOCK_TAG_NAMES = {
+  lock: "Hidden (Anchor You)",
+  showTitle: "Show title (Anchor You)",
+  searchable: "Searchable (Anchor You)",
+} as const;
 
-export const isHiddenTag = (tag: { name: string }): boolean =>
-  tag.name === HIDDEN_TAG_NAME;
+const lockTagNames: readonly string[] = Object.values(LOCK_TAG_NAMES);
+
+export const isLockTag = (tag: { name: string }): boolean =>
+  lockTagNames.includes(tag.name);
 
 function findTagColor(stored: string | null | undefined): TagColor | undefined {
   if (!stored) return undefined;

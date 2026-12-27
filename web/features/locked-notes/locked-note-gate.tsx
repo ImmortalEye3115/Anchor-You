@@ -7,11 +7,12 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { getNote } from "@/features/notes/api";
 import type { Note } from "@/features/notes/types";
-import { useIsHidden } from "@/features/tags/hooks";
-import { askToUnlock, lockExpired, useHiddenNotesStore } from "./store";
+import { useLockReader } from "@/features/tags/hooks";
+import { canGoBackInApp } from "@/lib/app-history";
+import { askToUnlock, useLocksStore } from "./store";
 
 /** Stands in front of the note, whether a card, a link or a reload opened it. */
-export function HiddenNoteGate({
+export function LockedNoteGate({
   noteId,
   children,
 }: {
@@ -20,7 +21,7 @@ export function HiddenNoteGate({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const isHiddenNote = useIsHidden();
+  const locks = useLockReader();
   const { data: note, isError } = useQuery({
     queryKey: ["notes", noteId],
     queryFn: () => getNote(noteId),
@@ -30,48 +31,45 @@ export function HiddenNoteGate({
         .flatMap(([, data]) => (Array.isArray(data) ? data : []))
         .find((listed) => listed.id === noteId),
   });
-  const isUnlocked = useHiddenNotesStore((s) => s.unlocked.has(noteId));
-  const unlock = useHiddenNotesStore((s) => s.unlock);
+  const isUnlocked = useLocksStore((s) => s.unlocked.has(noteId));
+  const isClosing = useLocksStore((s) => s.closing.has(noteId));
   // A note that can't be read has nothing to guard; its page says why.
-  const isKnown = isError ? !note || !!isHiddenNote : !!note && !!isHiddenNote;
-  const isLocked = isKnown && !!note && !!isHiddenNote?.(note) && !isUnlocked;
-  const isOpen = isKnown && !isLocked;
+  const isKnown = isError ? !note || !!locks : !!note && !!locks;
+  const isLocked =
+    isKnown &&
+    !!note &&
+    (note.isWithheld || !!locks?.isLocked(note)) &&
+    !isUnlocked &&
+    !isClosing;
+  // Unlocked, but the words are still on their way.
+  const isWaiting = isUnlocked && !!note?.isWithheld;
+  const isOpen = isKnown && !isLocked && !isWaiting;
   const [wasOpened, setWasOpened] = React.useState(isOpen);
   if (isOpen && !wasOpened) setWasOpened(true);
 
-  // Using the note keeps it open; its ten minutes start with the last touch.
-  React.useEffect(() => {
-    if (!isUnlocked) return;
-    const keepOpen = () => unlock(noteId);
-    const onVisibility = () => lockExpired();
-    document.addEventListener("keydown", keepOpen, true);
-    document.addEventListener("pointerdown", keepOpen, true);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      document.removeEventListener("keydown", keepOpen, true);
-      document.removeEventListener("pointerdown", keepOpen, true);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [isUnlocked, noteId, unlock]);
-
   const wasAsked = React.useRef(false);
+  const isLockedWhileOpen = isLocked && wasOpened;
   React.useEffect(() => {
     if (!isLocked || wasAsked.current) return;
     wasAsked.current = true;
-    void askToUnlock(noteId);
-  }, [isLocked, noteId]);
+    if (!isLockedWhileOpen) void askToUnlock(noteId);
+    else if (canGoBackInApp()) router.back();
+    else router.replace("/notes");
+  }, [isLocked, isLockedWhileOpen, noteId, router]);
 
   return (
     <>
-      {/* Kept once opened, so nothing being written is lost. */}
+      {/* Kept until the page closes, so nothing being written is lost. */}
       {wasOpened && (
-        <div style={{ display: isOpen ? "contents" : "none" }}>{children}</div>
+        <div style={{ display: isLocked ? "none" : "contents" }}>
+          {children}
+        </div>
       )}
-      {isLocked && (
+      {isLocked && !wasOpened && (
         <div className="grid min-h-[70dvh] place-items-center p-6">
           <div className="grid justify-items-center gap-4 text-center">
             <Lock aria-hidden className="size-10 text-accent-strong" />
-            <h1 className="m-0 text-heading">Hidden note</h1>
+            <h1 className="m-0 text-heading">Locked note</h1>
             <div className="flex gap-2">
               <Button variant="quiet" onClick={() => router.push("/notes")}>
                 <ArrowLeft aria-hidden />

@@ -8,6 +8,7 @@ import {
   DeleteAccountSection,
   EditorSection,
   ImportExportSection,
+  LockedNotesSection,
   PasswordSection,
   ProfileSection,
   Row,
@@ -24,6 +25,7 @@ export default function SettingsPage() {
           <ProfileSection />
           <AppearanceSection />
           <EditorSection />
+          <LockedNotesSection />
           <ApiTokenSection />
           <ImportExportSection />
           <PasswordSection />

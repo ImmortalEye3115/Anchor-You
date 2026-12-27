@@ -7,15 +7,20 @@ import {
   Param,
   Body,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { NoteSharesService } from '../services/note-shares.service';
 import { ShareNoteDto } from '../dto/share-note.dto';
 import { UpdateNoteSharePermissionDto } from '../dto/update-share-permission.dto';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AuthGuard } from '../../auth/auth.guard';
+import { LockGuard, NeedsUnlock } from '../../locks/lock.guard';
+import { LockInterceptor } from '../../locks/lock.interceptor';
 
 @Controller('api/notes')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, LockGuard)
+@UseInterceptors(LockInterceptor)
+@NeedsUnlock()
 export class NoteSharesController {
   constructor(private readonly noteSharesService: NoteSharesService) {}
 

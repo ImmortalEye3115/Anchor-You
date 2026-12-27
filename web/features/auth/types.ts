@@ -24,6 +24,8 @@ export interface RefreshTokenResponse {
 
 export interface ApiTokenResponse {
   apiToken: string | null;
+  /** There is one, but the password comes first. */
+  isWithheld?: boolean;
 }
 
 export interface LoginCredentials {

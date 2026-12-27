@@ -67,6 +67,8 @@ export interface Note {
   imagePreviewIds?: string[];
   reminder?: NoteReminder | null;
   stateChangedAt?: string;
+  /** A locked note the server sent without its text. */
+  isWithheld?: boolean;
 }
 
 // "conflict" holds content the server turned down, which never reached the note.

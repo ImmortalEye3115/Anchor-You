@@ -62,6 +62,11 @@ export function savesSettled(noteId: string): Promise<void> {
   return saveQueues.get(noteId)?.queue.settled() ?? Promise.resolve();
 }
 
+/** Text that has not reached the server yet. */
+export function hasUnsentText(noteId: string): boolean {
+  return !!saveQueues.get(noteId)?.queue.newestDraft();
+}
+
 export function releaseSaveQueue(noteId: string) {
   const entry = saveQueues.get(noteId);
   if (!entry) return;

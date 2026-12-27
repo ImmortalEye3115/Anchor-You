@@ -2,6 +2,7 @@ import { stringifyDelta } from "@/features/notes/quill";
 import { toWallClock } from "@/features/notes/reminder";
 import type { NoteAttachment } from "@/features/notes/types";
 import { api } from "@/lib/api/client";
+import { unlockHeaders } from "@/lib/api/unlock-tokens";
 import type {
   CanonicalNote,
   ExportFormat,
@@ -14,10 +15,12 @@ export const IMPORT_BATCH_SIZE = 25;
 
 export async function downloadExport(
   format: ExportFormat = "anchor",
+  unlockToken?: string,
 ): Promise<void> {
   // Export can take a while for large accounts; disable the 30s default
   const response = await api.get("api/export", {
     searchParams: { format },
+    headers: unlockHeaders(unlockToken ? [unlockToken] : []),
     timeout: false,
   });
   const blob = await response.blob();

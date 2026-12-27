@@ -9,6 +9,7 @@ import { ACCESS_TOKEN_TTL } from './constants/auth.constants';
 import { JwtStrategy } from './jwt.strategy';
 import { TokenResolverService } from './token-resolver.service';
 import { AuthGuard } from './auth.guard';
+import { UnlockTokenService } from './unlock-token.service';
 import { SettingsModule } from '../settings/settings.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { UserDeletionModule } from '../users/user-deletion.module';
@@ -39,6 +40,7 @@ import { OidcUserService } from './oidc/oidc-user.service';
     AuthService,
     JwtStrategy,
     TokenResolverService,
+    UnlockTokenService,
     AuthGuard,
     OidcService,
     OidcConfigService,
@@ -51,6 +53,7 @@ import { OidcUserService } from './oidc/oidc-user.service';
     OidcConfigService,
     JwtModule,
     TokenResolverService,
+    UnlockTokenService,
     AuthGuard,
   ],
 })

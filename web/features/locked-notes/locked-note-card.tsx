@@ -3,37 +3,42 @@
 import { Check, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { hasTitle } from "@/features/notes/title";
 import type { Note } from "@/features/notes/types";
 import { cn } from "@/lib/utils";
-import { askToUnlock, lockExpired, useHiddenNotesStore } from "./store";
+import { askToUnlock, checkIdleTime, useLocksStore } from "./store";
 
 /**
- * A hidden note's card. The words under the frost are made up, so nothing of
- * the note is in the page.
+ * A locked note's card. The words under the frost are made up, so nothing of
+ * the note is in the page but a title that may show.
  */
-export function HiddenNoteCard({
+export function LockedNoteCard({
   note,
+  showsTitle,
   picking,
   picked,
   onPick,
 }: {
   note: Note;
+  showsTitle: boolean;
   picking?: boolean;
   picked?: boolean;
   onPick?: (noteId: string, range: boolean) => void;
 }) {
   const router = useRouter();
   const href = `/notes/${note.id}`;
+  const title = showsTitle && hasTitle(note.title) ? note.title : "";
+  const label = title ? `Locked note: ${title}` : "Locked note";
   return (
     <article
       data-note={note.background ?? ""}
       data-flip={note.id}
-      aria-label="Hidden note"
-      className={cn("nc nc-hidden", picked && "picked")}
+      aria-label={label}
+      className={cn("nc nc-locked", picked && "picked")}
     >
       <Link
         href={href}
-        aria-label="Hidden note"
+        aria-label={label}
         className="nc-link absolute inset-0 z-2 rounded-[inherit] outline-none"
         onClick={async (e) => {
           e.preventDefault();
@@ -42,8 +47,8 @@ export function HiddenNoteCard({
             onPick?.(note.id, e.shiftKey);
             return;
           }
-          lockExpired();
-          const { unlocked } = useHiddenNotesStore.getState();
+          checkIdleTime();
+          const { unlocked } = useLocksStore.getState();
           if (unlocked.has(note.id) || (await askToUnlock(note.id)))
             router.push(href);
         }}
@@ -58,7 +63,7 @@ export function HiddenNoteCard({
         <button
           type="button"
           className="nc-pick"
-          aria-label="Select hidden note"
+          aria-label={`Select ${title || "locked note"}`}
           aria-pressed={!!picked}
           onClick={(e) => {
             e.stopPropagation();
@@ -68,10 +73,13 @@ export function HiddenNoteCard({
           <Check aria-hidden />
         </button>
       )}
-      <div className="nc-in" aria-hidden>
-        <div className="nc-title">Aaaaaaaa</div>
-        <div>Aaaaaaa aaaa aaaaaaaa</div>
-        <div>Aaaaa aaaaaaa</div>
+      <div className="nc-in">
+        {title && <div className="nc-title">{title}</div>}
+        <div className="nc-frost" aria-hidden>
+          {!title && <div className="nc-title">Aaaaaaaa</div>}
+          <div>Aaaaaaa aaaa aaaaaaaa</div>
+          <div>Aaaaa aaaaaaa</div>
+        </div>
       </div>
       <span className="nc-lock" aria-hidden>
         <Lock />

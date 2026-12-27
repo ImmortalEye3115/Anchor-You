@@ -13,8 +13,10 @@ import {
   ParseFilePipe,
   MaxFileSizeValidator,
   FileTypeValidator,
+  Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -69,8 +71,8 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Get('api-token')
-  getApiToken(@CurrentUser() user: User) {
-    return this.authService.getApiToken(user.id);
+  getApiToken(@Req() request: Request, @CurrentUser() user: User) {
+    return this.authService.getApiToken(user.id, request);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -82,8 +84,8 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('api-token/regenerate')
-  regenerateApiToken(@CurrentUser() user: User) {
-    return this.authService.regenerateApiToken(user.id);
+  regenerateApiToken(@Req() request: Request, @CurrentUser() user: User) {
+    return this.authService.regenerateApiToken(user.id, request);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -103,7 +105,7 @@ export class AuthController {
     @CurrentUser() user: User,
     @Body() verifyPasswordDto: VerifyPasswordDto,
   ) {
-    return this.authService.verifyPassword(user.id, verifyPasswordDto.password);
+    return this.authService.verifyPassword(user.id, verifyPasswordDto);
   }
 
   @UseGuards(JwtAuthGuard)

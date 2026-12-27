@@ -19,7 +19,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string }) {
+  async validate(payload: { sub?: string }) {
+    // An unlock token is signed the same way, but names nobody to sign in.
+    if (!payload.sub) {
+      throw new UnauthorizedException('Not a sign-in token');
+    }
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {

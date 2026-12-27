@@ -11,6 +11,7 @@ import { NoteHistoryService } from './services/note-history.service';
 import { NoteRevisionsController } from './controllers/note-revisions.controller';
 import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
+import { LocksModule } from '../locks/locks.module';
 import { SyncModule } from '../sync/sync.module';
 
 @Module({
@@ -19,6 +20,7 @@ import { SyncModule } from '../sync/sync.module';
     AuthModule,
     MulterModule.register({ dest: '/tmp' }),
     SyncModule,
+    LocksModule,
   ],
   controllers: [
     NotesController,
