@@ -18,7 +18,6 @@ import 'package:anchor/features/notes/presentation/widgets/note_attachments_stri
 import 'package:anchor/features/notes/presentation/widgets/note_surface.dart';
 import 'package:anchor/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,21 +26,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _Repository extends Mock implements NoteAttachmentsRepository {}
-
-Future<void> shot(WidgetTester tester, String name) async {
-  final box = tester.allRenderObjects.whereType<RenderRepaintBoundary>().first;
-  final data = (await tester.runAsync(
-    () async => (await box.toImage(
-      pixelRatio: 1.4,
-    )).toByteData(format: ui.ImageByteFormat.png),
-  ))!;
-  final text = base64Encode(data.buffer.asUint8List());
-  for (var i = 0; i < text.length; i += 3000) {
-    final end = i + 3000 > text.length ? text.length : i + 3000;
-    // ignore: avoid_print
-    print('SHOT $name ${text.substring(i, end)}');
-  }
-}
 
 void main() {
   late Directory folder;
@@ -243,7 +227,6 @@ void main() {
     await settle();
     expect(opened, isEmpty);
     expect(find.bySemanticsLabel('Take out of the text'), findsOneWidget);
-    await shot(tester, 'a');
     await tester.tap(find.bySemanticsLabel('Full width'));
     await settle();
     expect(editor.currentState!.getContent(), contains('a-1#full'));
@@ -317,7 +300,6 @@ void main() {
         .single;
     expect(painter.peaks, hasLength(400));
     expect(find.text('0:00'), findsNWidgets(2));
-    await shot(tester, 'b');
   });
 
   testWidgets('a note without files has a button that adds the first', (
