@@ -30,7 +30,7 @@ void main() {
       final image = await recorder.endRecording().toImage(900, 600);
       final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
       final file = File('${dir.path}/a.png')..writeAsBytesSync(png);
-      Map<String, Object> t(String s, [Map<String, Object>? a]) => {'insert': s, if (a != null) 'attributes': a};
+      Map<String, Object> t(String s, [Map<String, Object>? a]) => {'insert': s, 'attributes': ?a};
       const long = 'A longer paragraph that has to wrap over more than one line, to see that the text keeps its place and goes on to the next page where it should. ';
       final content = jsonEncode({'ops': [
         t('Heading one'), t('\n', {'header': 1}),
