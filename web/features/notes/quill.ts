@@ -122,6 +122,7 @@ export const QUILL_FORMATS = [
   "code-block",
   "link",
   "highlight",
+  "media",
 ] as const;
 
 /**
@@ -273,9 +274,25 @@ function clusterLength(
   return 1;
 }
 
+export const isMediaLine = (line: QuillLine | null | undefined): boolean =>
+  !!line?.domNode.classList.contains("ql-media");
+
+/** The only thing selected is one picture or audio. */
+export function isMediaSelected(quill: QuillInstance, range: Range): boolean {
+  return range.length === 1 && isMediaLine(quill.getLine(range.index)[0]);
+}
+
 /** The browser's own delete can split an emoji at a format edge. */
 function deleteCluster(direction: 1 | -1): KeyHandler {
   return function (range) {
+    if (direction < 0 && this.quill.getLine(range.index)[1] === 0) {
+      const [prev] = this.quill.getLine(range.index - 1);
+      if (range.index > 0 && isMediaLine(prev)) {
+        // The first press selects the picture, the next deletes it.
+        this.quill.setSelection(range.index - 1, 1, "user");
+        return false;
+      }
+    }
     const length = clusterLength(this.quill, range.index, direction);
     if (length < 2) return true;
     const start = direction < 0 ? range.index - length : range.index;
@@ -291,6 +308,10 @@ const joinNextLine: KeyHandler = function (range) {
   const [next] = this.quill.getLine(range.index + 1);
   if (!line || !next || line.length() <= 1 || offset < line.length() - 1)
     return true;
+  if (isMediaLine(next)) {
+    this.quill.setSelection(range.index + 1, 1, "user");
+    return false;
+  }
   const formats = {
     ...Object.fromEntries(
       Object.keys(next.formats()).map((key) => [key, null]),
@@ -318,6 +339,14 @@ const deleteEmptyLine: KeyHandler = function (range) {
 };
 
 const splitSelection: KeyHandler = function (range) {
+  if (isMediaSelected(this.quill, range)) {
+    this.quill.updateContents(
+      { ops: [{ retain: range.index + 1 }, { insert: "\n" }] },
+      "user",
+    );
+    this.quill.setSelection(range.index + 1, 0, "silent");
+    return false;
+  }
   const [first] = this.quill.getLine(range.index);
   const [last] = this.quill.getLine(range.index + range.length);
   if (!first || first === last) return true;
@@ -728,6 +757,16 @@ export const QUILL_MODULES = {
           return false;
         },
       },
+      "outdent media": {
+        key: "Tab",
+        shiftKey: true,
+        collapsed: false,
+        handler(this: { quill: QuillInstance }, range: Range) {
+          if (!isMediaSelected(this.quill, range)) return true;
+          applyListIndent(this.quill, range, -1);
+          return false;
+        },
+      },
       outdent: {
         key: "Tab",
         shiftKey: true,
@@ -836,6 +875,10 @@ export const LIST_FORMATS = {
 // Delta Parsing & Serialization
 // ============================================================================
 
+/** What a file in the text is stored as; its name counts as text. */
+const MEDIA_TEXT =
+  /!\[([^\]\n]*)\]\(\/api\/notes\/[\w-]+\/attachments\/[\w-]+(?:#\w+)?\)/g;
+
 function emptyDelta(): QuillDelta {
   return { ops: [{ insert: "\n" }] };
 }
@@ -904,6 +947,7 @@ export function deltaToFullPlainText(
   return delta.ops
     .map((op) => (typeof op.insert === "string" ? op.insert : ""))
     .join("")
+    .replace(MEDIA_TEXT, "$1")
     .replace(/\s+/g, " ")
     .trim();
 }

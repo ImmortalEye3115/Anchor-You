@@ -221,8 +221,22 @@ function blockPrefix(line: DeltaLine, counters: Map<number, number>): string {
   return '';
 }
 
+const FILE_LINE =
+  /^!\[[^\]\n]*\]\(\/api\/notes\/[\w-]+\/attachments\/([\w-]+)(?:#\w+)?\)$/;
+
+/** Pictures and audio in the text are lines that name their file. */
+function fileIdOfLine(line: DeltaLine): string | null {
+  const attributes = Object.keys(line.newlineOp.attributes ?? {});
+  if (attributes.some((name) => name !== 'indent')) return null;
+  return FILE_LINE.exec(getLineText(line))?.[1] ?? null;
+}
+
 /** Renders a note's Delta ops as a markdown body (empty string when blank). */
-export function deltaToMarkdown(ops: QuillOp[]): string {
+export function deltaToMarkdown(
+  ops: QuillOp[],
+  /** The Markdown for a file in the text, by its id; null keeps the line. */
+  fileReference: (attachmentId: string) => string | null = () => null,
+): string {
   const lines = deltaToLines(ops);
   const out: string[] = [];
   const counters = new Map<number, number>();
@@ -241,6 +255,15 @@ export function deltaToMarkdown(ops: QuillOp[]): string {
       const fence = '`'.repeat(Math.max(3, longestBacktickRun(block) + 1));
       out.push(fence, ...block, fence);
       counters.clear();
+      continue;
+    }
+
+    const fileId = fileIdOfLine(lines[i]);
+    const reference = fileId && fileReference(fileId);
+    if (reference) {
+      counters.clear();
+      out.push(reference);
+      i++;
       continue;
     }
 

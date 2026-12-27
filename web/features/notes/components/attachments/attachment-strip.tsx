@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, Plus } from "lucide-react";
+import { ChevronDown, Mic, Plus } from "lucide-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "@/components/ui/toast";
+import { usePreferencesStore } from "@/features/preferences";
 import { eachLimited } from "@/lib/each";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { useFlip } from "@/lib/use-flip";
@@ -22,6 +24,7 @@ import {
 } from "../../constants";
 import { blobUrlFor, releaseBlobUrl } from "../../hooks/use-attachment-blob";
 import type { NoteAttachment } from "../../types";
+import { scrollerOf, visibleSpan } from "../editor/use-checklist-drag";
 import {
   type Kind,
   PictureTile,
@@ -123,8 +126,18 @@ function focusInside(tile: Element) {
 }
 
 export interface AttachmentStripHandle {
-  pick: () => void;
-  add: (files: File[]) => void;
+  /** `onAdded` gets the files that were picked and uploaded, in order. */
+  pick: (onAdded?: (added: NoteAttachment[]) => void) => void;
+  add: (files: File[]) => Promise<NoteAttachment[]>;
+  open: (attachmentId: string) => void;
+}
+
+/** Where a file dragged out of the strip can land. */
+export interface TextDrop {
+  /** Marks the spot; false off the text. */
+  over: (x: number, y: number) => boolean;
+  drop: (attachment: NoteAttachment, x: number, y: number) => void;
+  leave: () => void;
 }
 
 interface AttachmentStripProps {
@@ -136,6 +149,10 @@ interface AttachmentStripProps {
   onEnsureNoteId?: () => Promise<string | null>;
   dropping?: boolean;
   onHasFiles?: (has: boolean) => void;
+  textDrop?: TextDrop;
+  usedInText?: ReadonlySet<string>;
+  /** Takes a deleted file out of the text; the answer puts it back. */
+  onRemoveFromText?: (attachmentId: string) => (() => void) | null;
 }
 
 export function AttachmentStrip({
@@ -147,6 +164,9 @@ export function AttachmentStrip({
   onEnsureNoteId,
   dropping,
   onHasFiles,
+  textDrop,
+  usedInText,
+  onRemoveFromText,
 }: AttachmentStripProps) {
   const queryClient = useQueryClient();
   const roving = useRovingFocus<HTMLDivElement>({
@@ -161,6 +181,15 @@ export function AttachmentStrip({
     }
   };
   const input = React.useRef<HTMLInputElement>(null);
+  const onPicked = React.useRef<
+    ((added: NoteAttachment[]) => void) | undefined
+  >(undefined);
+  const isFolded = usePreferencesStore((s) => s.editor.isMediaFolded);
+  const setEditorPreference = usePreferencesStore((s) => s.setEditorPreference);
+  const [confirming, setConfirming] = React.useState<{
+    attachment: NoteAttachment;
+    onSure: () => void;
+  } | null>(null);
   const flip = useFlip(strip);
   const pending = usePendingDeletes((s) => s.ids);
   const mark = usePendingDeletes((s) => s.mark);
@@ -221,7 +250,7 @@ export function AttachmentStrip({
   const send = async (
     id: string,
     upload: Upload,
-  ): Promise<"added" | "failed" | "canceled"> => {
+  ): Promise<NoteAttachment | "failed" | "canceled"> => {
     const { signal } = upload.controller;
     if (signal.aborted) return "canceled";
     try {
@@ -237,7 +266,7 @@ export function AttachmentStrip({
       );
       setUploads((list) => list.filter((x) => x.key !== upload.key));
       letGo(upload);
-      return "added";
+      return saved;
     } catch {
       if (signal.aborted) return "canceled";
       patch(upload.key, { failed: true, progress: null });
@@ -245,8 +274,8 @@ export function AttachmentStrip({
     }
   };
 
-  const add = async (files: File[]) => {
-    if (!canEdit || !files.length) return;
+  const add = async (files: File[]): Promise<NoteAttachment[]> => {
+    if (!canEdit || !files.length) return [];
     const rejected = files.filter(
       (f) => !isAcceptedAttachmentType(f) || f.size > MAX_ATTACHMENT_SIZE,
     );
@@ -255,7 +284,7 @@ export function AttachmentStrip({
       toast.error(
         `Can’t add ${names(rejected)}. Pick pictures or audio up to 50 MB.`,
       );
-    if (!accepted.length) return;
+    if (!accepted.length) return [];
 
     const fresh: Upload[] = accepted.map((file) => {
       const kind: Kind = file.type.startsWith("image/") ? "image" : "audio";
@@ -278,21 +307,24 @@ export function AttachmentStrip({
       if (!id) {
         for (const u of fresh) patch(u.key, { failed: true });
         setAnnouncement("Couldn’t save the note, so the files weren’t added.");
-        return;
+        return [];
       }
-      const tried: { upload: Upload; isAdded: boolean }[] = [];
+      const tried: { upload: Upload; saved: NoteAttachment | null }[] = [];
       await eachLimited(
         fresh,
         async (upload) => {
           const outcome = await send(id, upload);
           if (outcome !== "canceled")
-            tried.push({ upload, isAdded: outcome === "added" });
+            tried.push({
+              upload,
+              saved: outcome === "failed" ? null : outcome,
+            });
         },
         3,
       );
       queryClient.invalidateQueries({ queryKey: ["notes"] });
 
-      const added = tried.filter((t) => t.isAdded).length;
+      const added = tried.filter((t) => t.saved).length;
       const failed = tried.length - added;
       if (tried.length > 1) {
         if (failed)
@@ -304,6 +336,9 @@ export function AttachmentStrip({
           setAnnouncement(failed ? `Couldn’t upload ${name}` : `${name} added`);
         else if (failed) toast.error(`Couldn’t upload ${shortFileName(name)}`);
       }
+      return fresh.flatMap(
+        (upload) => tried.find((t) => t.upload === upload)?.saved ?? [],
+      );
     } finally {
       stopWarning();
     }
@@ -323,10 +358,10 @@ export function AttachmentStrip({
       if (!id) return patch(upload.key, { failed: true });
       const outcome = await send(id, again);
       if (outcome === "canceled") return;
-      if (outcome === "added")
-        queryClient.invalidateQueries({ queryKey: ["notes"] });
+      const isAdded = outcome !== "failed";
+      if (isAdded) queryClient.invalidateQueries({ queryKey: ["notes"] });
       setAnnouncement(
-        outcome === "added"
+        isAdded
           ? `${upload.file.name} added`
           : `Couldn’t upload ${upload.file.name}`,
       );
@@ -341,8 +376,12 @@ export function AttachmentStrip({
   };
 
   React.useImperativeHandle(ref, () => ({
-    pick: () => input.current?.click(),
-    add: (files) => void add(files),
+    pick: (onAdded) => {
+      onPicked.current = onAdded;
+      input.current?.click();
+    },
+    add,
+    open: setViewing,
   }));
 
   const remove = (attachment: NoteAttachment) => {
@@ -350,11 +389,13 @@ export function AttachmentStrip({
     if (!id) return;
     flip.prepare();
     mark(attachment.id, true);
+    const putBack = onRemoveFromText?.(attachment.id);
     const name = shortFileName(attachment.originalFilename);
     toast.success(`${name} deleted`, {
       undo: () => {
         flip.prepare();
         mark(attachment.id, false);
+        putBack?.();
       },
       onClose: () => {
         deleteAttachment(id, attachment.id).then(
@@ -373,6 +414,12 @@ export function AttachmentStrip({
         );
       },
     });
+  };
+
+  /** Asks first when the file is in the text too. */
+  const askToRemove = (attachment: NoteAttachment, onSure: () => void) => {
+    if (usedInText?.has(attachment.id)) setConfirming({ attachment, onSure });
+    else onSure();
   };
 
   // Tiles fading out are inert copies.
@@ -398,7 +445,7 @@ export function AttachmentStrip({
     const add =
       strip.current?.querySelector<HTMLElement>(".att-add") ??
       document.querySelector<HTMLElement>(
-        'button[aria-label="Add a picture or audio"]',
+        'button[aria-label="Add a picture or audio here"]',
       );
     add?.focus();
     return !!add && document.activeElement === add;
@@ -412,10 +459,11 @@ export function AttachmentStrip({
     focusFirstOf(ids);
   }, [pending]);
 
-  const deleteTile = (attachment: NoteAttachment) => {
-    if (noteId) focusAfterDelete.current = neighborsOf(attachment.id);
-    remove(attachment);
-  };
+  const deleteTile = (attachment: NoteAttachment) =>
+    askToRemove(attachment, () => {
+      if (noteId) focusAfterDelete.current = neighborsOf(attachment.id);
+      remove(attachment);
+    });
 
   const focusFromViewer = (id: string) => {
     const open = tileOf(id)?.querySelector<HTMLElement>(".t-open");
@@ -543,6 +591,7 @@ export function AttachmentStrip({
 
     const begin = () => {
       live = true;
+      if (textDrop) frame = requestAnimationFrame(scrollAtEdge);
       const started: Drag = {
         id: attachment.id,
         kind,
@@ -554,6 +603,21 @@ export function AttachmentStrip({
       setDrag(started);
     };
     const timer = touch ? window.setTimeout(begin, 450) : 0;
+
+    // Scrolls the note while the file is held near its top or bottom.
+    const scroller = strip.current && scrollerOf(strip.current);
+    let frame = 0;
+    const scrollAtEdge = () => {
+      frame = requestAnimationFrame(scrollAtEdge);
+      if (!scroller) return;
+      const { x, y } = pointer.current;
+      const { top, bottom } = visibleSpan(scroller);
+      const step = y < top + 56 ? -9 : y > bottom - 56 ? 9 : 0;
+      if (!step) return;
+      const before = scroller.scrollTop;
+      scroller.scrollTop += step;
+      if (scroller.scrollTop !== before) textDrop?.over(x, y);
+    };
 
     const onMove = (ev: PointerEvent) => {
       pointer.current = { x: ev.clientX, y: ev.clientY };
@@ -567,14 +631,15 @@ export function AttachmentStrip({
         begin();
       }
       placeGhost(ghost.current);
-      const at = slot(kind, ev.clientX);
+      const isOverText = !!textDrop?.over(ev.clientX, ev.clientY);
+      const at = isOverText ? index : slot(kind, ev.clientX);
       const current = dragRef.current;
       if (current && current.index !== at) {
         dragRef.current = { ...current, index: at };
         setDrag(dragRef.current);
       }
       const box = strip.current?.getBoundingClientRect();
-      if (box && strip.current) {
+      if (box && strip.current && !isOverText) {
         if (ev.clientX < box.left + 40) strip.current.scrollLeft -= 10;
         else if (ev.clientX > box.right - 40) strip.current.scrollLeft += 10;
       }
@@ -587,6 +652,7 @@ export function AttachmentStrip({
     };
     const end = (commit: boolean) => {
       window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
@@ -600,7 +666,10 @@ export function AttachmentStrip({
         justDragged.current = false;
       });
       setDrag(null);
-      if (commit && finished) move(finished.id, finished.index);
+      const { x, y } = pointer.current;
+      if (commit && textDrop?.over(x, y)) textDrop.drop(attachment, x, y);
+      else if (commit && finished) move(finished.id, finished.index);
+      textDrop?.leave();
     };
     const onUp = () => end(true);
     const onCancel = () => end(false);
@@ -635,13 +704,25 @@ export function AttachmentStrip({
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = "";
-          void add(files);
+          const onAdded = onPicked.current;
+          onPicked.current = undefined;
+          void add(files).then((added) => onAdded?.(added));
         }}
       />
       {visible && (
         <div className="st-wrap">
+          <button
+            type="button"
+            className="st-head"
+            aria-expanded={!isFolded}
+            onClick={() => setEditorPreference("isMediaFolded", !isFolded)}
+          >
+            Media <span aria-hidden>·</span> {shown.length + uploads.length}
+            <ChevronDown aria-hidden />
+          </button>
           <div
             ref={strip}
+            hidden={isFolded}
             className="strip"
             role="toolbar"
             aria-label="Attachments"
@@ -709,7 +790,10 @@ export function AttachmentStrip({
                 className="att-add"
                 data-flip="add"
                 data-drop={dropping || undefined}
-                onClick={() => input.current?.click()}
+                onClick={() => {
+                  onPicked.current = undefined;
+                  input.current?.click();
+                }}
               >
                 <Plus aria-hidden />
                 Add
@@ -738,6 +822,17 @@ export function AttachmentStrip({
           </div>,
           document.body,
         )}
+      <ConfirmationDialog
+        open={!!confirming}
+        onOpenChange={(open) => !open && setConfirming(null)}
+        title={`Delete ${shortFileName(confirming?.attachment.originalFilename ?? "")}?`}
+        description="It’s used in the text too, and will be taken out there."
+        confirmLabel="Delete"
+        onConfirm={() => {
+          confirming?.onSure();
+          setConfirming(null);
+        }}
+      />
       {noteId && (
         <Viewer
           noteId={noteId}
@@ -746,9 +841,11 @@ export function AttachmentStrip({
           onShow={setViewing}
           canDelete={canDelete}
           onDelete={(a) => {
-            focusAfterViewer.current = neighborsOf(a.id);
-            setViewing(null);
-            remove(a);
+            askToRemove(a, () => {
+              focusAfterViewer.current = neighborsOf(a.id);
+              setViewing(null);
+              remove(a);
+            });
           }}
           onReturnFocus={focusFromViewer}
         />

@@ -1,3 +1,4 @@
+import { mediaLabel, mediaOfLine } from "./note-media";
 import { orderedPreviewMarker, parseStoredContent } from "./quill";
 import { deltaToLines, indentOf } from "./quill-lines";
 
@@ -31,6 +32,8 @@ export interface NoteBlock {
   done?: boolean;
   /** An ordered item's marker: “1.”, “a.”, “i.”. */
   marker?: string;
+  /** A picture or audio, named in its text. */
+  isMedia?: boolean;
 }
 
 const HEADERS: Record<number, BlockType> = { 1: "h1", 2: "h2", 3: "h3" };
@@ -65,6 +68,17 @@ export function deltaToBlocks(content: string | null | undefined): NoteBlock[] {
   for (const line of lines) {
     const attrs = line.newlineOp.attributes ?? {};
     const level = indentOf(line);
+    const media = mediaOfLine(line);
+    if (media) {
+      counters.clear();
+      blocks.push({
+        type: "p",
+        level,
+        runs: [{ text: mediaLabel(media) }],
+        isMedia: true,
+      });
+      continue;
+    }
     const runs = runsOf(line.contentOps);
     let type: BlockType = "p";
     if (attrs["code-block"]) type = "code";

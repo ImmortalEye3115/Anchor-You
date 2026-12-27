@@ -8,6 +8,9 @@ export type DeltaLine = {
   newlineOp: QuillOp;
 };
 
+const isMediaOp = (op: QuillOp) =>
+  !!op.insert && typeof op.insert === "object" && "media" in op.insert;
+
 export function deltaToLines(ops: QuillOp[]): DeltaLine[] {
   const lines: DeltaLine[] = [];
   let currentContentOps: QuillOp[] = [];
@@ -35,6 +38,15 @@ export function deltaToLines(ops: QuillOp[]): DeltaLine[] {
           currentContentOps = [];
         }
       }
+    } else if (isMediaOp(op)) {
+      // A picture or audio in the editor is a line without a newline.
+      if (currentContentOps.length)
+        lines.push({
+          contentOps: currentContentOps,
+          newlineOp: { insert: "\n" },
+        });
+      currentContentOps = [];
+      lines.push({ contentOps: [], newlineOp: op });
     } else {
       currentContentOps.push(op);
     }
@@ -162,7 +174,8 @@ export const MAX_LIST_INDENT = 3;
  * Delta that indents (direction 1) or outdents (direction -1) the list lines
  * intersecting the selection [index, index+length]. Indenting is clamped to
  * MAX_LIST_INDENT and to one level deeper than the line above, which must be
- * a list line itself. Null when nothing changes.
+ * a list line itself; pictures and audio indent on their own. Null when
+ * nothing changes.
  */
 export function buildListIndentDelta(
   currentDelta: { ops: QuillOp[] },
@@ -180,7 +193,9 @@ export function buildListIndentDelta(
     const isList = line.newlineOp.attributes?.list !== undefined;
     let newIndent = indentOf(line);
 
-    if (inRange && isList) {
+    if (inRange && isMediaOp(line.newlineOp))
+      newIndent = Math.max(0, Math.min(newIndent + direction, MAX_LIST_INDENT));
+    else if (inRange && isList) {
       if (direction === 1) {
         const prevIsList =
           i > 0 && lines[i - 1].newlineOp.attributes?.list !== undefined;

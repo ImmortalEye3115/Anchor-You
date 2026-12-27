@@ -2,7 +2,7 @@
 
 import {
   Bold,
-  Code,
+  Braces,
   Heading1,
   Heading2,
   Heading3,
@@ -341,7 +341,7 @@ export function QuillToolbar({
       )}
       {toolButton(
         "Code block",
-        <Code />,
+        <Braces />,
         () => quill && toggleBlock(quill, "code-block"),
         { active: !!format["code-block"], toggle: true },
       )}
@@ -357,7 +357,11 @@ export function QuillToolbar({
         },
       )}
       {onAddAttachment &&
-        toolButton("Add a picture or audio", <ImagePlus />, onAddAttachment)}
+        toolButton(
+          "Add a picture or audio here",
+          <ImagePlus />,
+          onAddAttachment,
+        )}
     </div>
   );
 }

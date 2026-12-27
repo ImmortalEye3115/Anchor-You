@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import {
   getTextFormat,
   isInCodeBlock,
+  isMediaSelected,
   type QuillInstance,
   rememberConversion,
   toggleTextFormat,
@@ -386,6 +387,7 @@ export function SelectionToolbar({
         !quill ||
         !selection?.length ||
         !finePointer.matches ||
+        isMediaSelected(quill, selection) ||
         isInCodeBlock(quill, selection)
       ) {
         setPlace(null);

@@ -9,6 +9,7 @@ import {
   Check,
   CircleAlert,
   CloudOff,
+  Code,
   Ellipsis,
   History,
   ListRestart,
@@ -71,6 +72,9 @@ interface NoteEditorHeaderProps {
   onRemoveLock: () => void;
   /** Closes the note and locks it again. */
   onRelock: () => void;
+  isMarkdown: boolean;
+  /** Missing when the note can't be shown as Markdown. */
+  onToggleMarkdown?: () => void;
   background: string | null;
   reminder: NoteReminder | null;
   sharedWithCount: number;
@@ -138,6 +142,20 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                 onClick={props.onRelock}
               >
                 <LockOpen />
+              </IconButton>
+            </Tip>
+          )}
+          {props.onToggleMarkdown && (
+            <Tip
+              label={props.isMarkdown ? "Show formatted" : "Edit as Markdown"}
+            >
+              <IconButton
+                label="Markdown"
+                aria-pressed={props.isMarkdown}
+                className="aria-pressed:text-accent-strong"
+                onClick={props.onToggleMarkdown}
+              >
+                <Code />
               </IconButton>
             </Tip>
           )}

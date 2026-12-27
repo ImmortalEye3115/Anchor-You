@@ -63,9 +63,8 @@ export function planMarkdownExport(
       );
     }
 
-    let body = ops ? deltaToMarkdown(ops) : '';
     const attachments: MarkdownExportAttachment[] = [];
-    const references: string[] = [];
+    const references = new Map<string, string>();
 
     const attachmentDir = `${dir}attachments/${stem}`;
     for (const attachment of note.attachments) {
@@ -81,7 +80,8 @@ export function planMarkdownExport(
         attachmentId: attachment.id,
         archivePath: `${attachmentDir}/${filename}`,
       });
-      references.push(
+      references.set(
+        attachment.id,
         attachmentReference(
           attachment.type,
           filename,
@@ -90,10 +90,21 @@ export function planMarkdownExport(
       );
     }
 
-    if (references.length) {
+    const usedInText = new Set<string>();
+    let body = ops
+      ? deltaToMarkdown(ops, (attachmentId) => {
+          usedInText.add(attachmentId);
+          return references.get(attachmentId) ?? null;
+        })
+      : '';
+    // The other files go under the text.
+    const others = [...references]
+      .filter(([attachmentId]) => !usedInText.has(attachmentId))
+      .map(([, reference]) => reference);
+    if (others.length) {
       body = body
-        ? `${body}\n${references.join('\n')}\n`
-        : `${references.join('\n')}\n`;
+        ? `${body}\n${others.join('\n')}\n`
+        : `${others.join('\n')}\n`;
     }
 
     entries.push({

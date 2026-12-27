@@ -49,8 +49,11 @@ export function NoteBody({
   ref,
 }: NoteBodyProps) {
   const card = variant === "card";
+  // Cards show the note's pictures on their own.
   const shown = blocks.filter(
-    (b) => (b.type === "code" && !card) || b.runs.some((r) => r.text.trim()),
+    (b) =>
+      !(card && b.isMedia) &&
+      ((b.type === "code" && !card) || b.runs.some((r) => r.text.trim())),
   );
   let rows: Row[] = card ? foldTickedItems(shown) : shown;
   const truncated = rows.length > maxRows;

@@ -3,6 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { HTTPError } from "ky";
 import { useCallback, useRef, useState } from "react";
+import { getNote, saveNote } from "@/features/notes/api";
+import { mapMediaInContent } from "@/features/notes/note-media";
 import { detectFormat } from "../adapters";
 import { ImportFileError } from "../adapters/types";
 import type { PickedFile } from "../adapters/zip";
@@ -54,6 +56,7 @@ export type ImportReport = {
 };
 
 type AttachmentUpload = {
+  oldId?: string;
   noteId: string;
   noteRef: string;
   filename: string;
@@ -109,6 +112,7 @@ function attachmentUploads(
       .filter((attachment) => attachment.supported)
       .forEach((attachment, index) => {
         uploads.push({
+          oldId: attachment.id,
           noteId: result.noteId as string,
           noteRef: result.ref,
           filename: attachment.filename,
@@ -120,6 +124,23 @@ function attachmentUploads(
   }
 
   return uploads;
+}
+
+/** Pictures and audio in the text name their files, which have new ids now. */
+async function pointTextAtNewFiles(newIds: Map<string, Map<string, string>>) {
+  for (const [noteId, ids] of newIds) {
+    try {
+      const note = await getNote(noteId);
+      const content = mapMediaInContent(note.content ?? "", (media) => {
+        const id = ids.get(media.id);
+        return id ? { ...media, id, noteId } : media;
+      });
+      if (content !== (note.content ?? ""))
+        await saveNote(noteId, { content, baseVersion: note.version });
+    } catch {
+      // The files are still in the note, above its text.
+    }
+  }
 }
 
 export function useImport() {
@@ -139,6 +160,8 @@ export function useImport() {
   const uploadsRef = useRef<AttachmentUpload[] | null>(null);
   const waitingUploadsRef = useRef<number[]>([]);
   const uploadedRef = useRef(0);
+  /** For each note, the new ids of its files by their old ones */
+  const newIdsRef = useRef(new Map<string, Map<string, string>>());
   const attachmentFailuresRef = useRef<ImportSkippedItem[]>([]);
   const isRunningRef = useRef(false);
   const pickIdRef = useRef(0);
@@ -164,6 +187,7 @@ export function useImport() {
     uploadsRef.current = null;
     waitingUploadsRef.current = [];
     uploadedRef.current = 0;
+    newIdsRef.current = new Map();
     attachmentFailuresRef.current = [];
     isRunningRef.current = false;
   }, [step, refreshLists]);
@@ -365,7 +389,7 @@ export function useImport() {
           continue;
         }
         try {
-          await importAttachment(
+          const saved = await importAttachment(
             upload.noteId,
             blob,
             upload.filename,
@@ -373,6 +397,13 @@ export function useImport() {
             upload.position,
           );
           uploadedRef.current++;
+          if (upload.oldId) {
+            const ids = newIdsRef.current.get(upload.noteId) ?? new Map();
+            newIdsRef.current.set(
+              upload.noteId,
+              ids.set(upload.oldId, saved.id),
+            );
+          }
         } catch (error) {
           if (serverUnreachable(error)) {
             waitingUploadsRef.current.unshift(index);
@@ -402,6 +433,7 @@ export function useImport() {
       );
       return;
     }
+    await pointTextAtNewFiles(newIdsRef.current);
     finishRun(parsed, uploadedRef.current, failures);
   }, [parsed, finishRun, options]);
 

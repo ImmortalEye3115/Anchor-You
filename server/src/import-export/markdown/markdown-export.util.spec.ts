@@ -108,6 +108,33 @@ describe('planMarkdownExport', () => {
     ]);
   });
 
+  it('keeps files where they are in the text', () => {
+    const file = (id: string, name: string) => ({
+      id,
+      type: 'image',
+      originalFilename: name,
+      mimeType: 'image/jpeg',
+      fileSize: 10,
+      position: 0,
+      archivePath: `attachments/note-1/${id}.jpg`,
+    });
+    const line = '![a.jpg](/api/notes/note-1/attachments/att-1#small)';
+    const { entries } = planMarkdownExport(
+      makeManifest([
+        makeNote({
+          title: 'Trip',
+          content: JSON.stringify({
+            ops: [{ insert: `before\n${line}\nafter\n` }],
+          }),
+          attachments: [file('att-1', 'a.jpg'), file('att-2', 'b.jpg')],
+        }),
+      ]),
+    );
+    expect(entries[0].markdown).toBe(
+      'before\n![a.jpg](attachments/Trip/a.jpg)\nafter\n\n![b.jpg](attachments/Trip/b.jpg)\n',
+    );
+  });
+
   it('appends attachment references and maps their archive paths', () => {
     const { entries } = planMarkdownExport(
       makeManifest([

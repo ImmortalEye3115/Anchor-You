@@ -77,7 +77,7 @@ function hitTestRow(
   return null;
 }
 
-function visibleSpan(scroller: HTMLElement) {
+export function visibleSpan(scroller: HTMLElement) {
   if (scroller === document.scrollingElement)
     return { top: 0, bottom: window.innerHeight };
   const rect = scroller.getBoundingClientRect();

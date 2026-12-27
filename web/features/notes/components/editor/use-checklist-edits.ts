@@ -80,6 +80,7 @@ export function useChecklistEdits({
       },
       uncheckAll: () => apply(buildUncheckAllDelta),
       deleteChecked: () => apply(buildDeleteCheckedDelta),
+      apply,
       follow,
       isApplying,
     }),

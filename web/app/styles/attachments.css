@@ -626,3 +626,221 @@
     padding: 9px;
   }
 }
+
+/* The line above the strip */
+.st-head {
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(1);
+  min-height: var(--size-target-min);
+  margin: 0 0 --spacing(1) --spacing(-1.5);
+  padding: --spacing(0.5) --spacing(1.5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--note-muted);
+  font: inherit;
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.st-head:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+.st-head svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--duration-hover) var(--ease-standard);
+}
+.st-head[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.strip[hidden] {
+  display: none;
+}
+
+/* Pictures and audio in the text */
+.anchor-quill .ql-editor .ql-media {
+  --lvl: 0;
+  margin: 0.8em 0 1em calc(var(--lvl) * var(--indent));
+  padding: 0;
+  line-height: 1.4;
+  white-space: normal;
+  user-select: none;
+}
+.anchor-quill .ql-editor .ql-media.ql-indent-1 {
+  --lvl: 1;
+}
+.anchor-quill .ql-editor .ql-media.ql-indent-2 {
+  --lvl: 2;
+}
+.anchor-quill .ql-editor .ql-media.ql-indent-3 {
+  --lvl: 3;
+}
+.im-picture {
+  position: relative;
+  width: 62%;
+}
+.im-picture[data-size="small"] {
+  width: 34%;
+}
+.im-picture[data-size="full"] {
+  width: 100%;
+}
+@media (width < 768px) {
+  .im-picture {
+    width: 78%;
+  }
+  .im-picture[data-size="small"] {
+    width: 48%;
+  }
+}
+.im-img {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--note-surface);
+  cursor: pointer;
+  overflow: hidden;
+}
+.im-img.is-loading {
+  aspect-ratio: 4 / 3;
+}
+.im-img img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.im-audio {
+  position: relative;
+  width: min(100%, 340px);
+}
+.im-audio .att-audio {
+  width: 100%;
+  touch-action: auto;
+}
+.ql-media[data-selected] :is(.im-img, .att-audio, .im-gone) {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+.im-bar {
+  position: absolute;
+  top: --spacing(2);
+  right: --spacing(2);
+  z-index: 2;
+  display: flex;
+  gap: 1px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--popover) 94%, transparent);
+  box-shadow: var(--sh-floating);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-hover);
+}
+/* It is wider than a small picture on a phone. */
+.im-picture[data-size="small"] .im-bar {
+  right: auto;
+  left: --spacing(2);
+}
+.ql-media[data-selected] .im-bar,
+.im-bar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .ql-media:hover .im-bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.im-bar button,
+.im-gone button {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .im-bar button,
+  .im-gone button {
+    min-width: 36px;
+    height: 36px;
+  }
+}
+.im-bar button:hover,
+.im-gone button:hover {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.im-bar button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--card);
+}
+.im-bar svg,
+.im-gone svg {
+  width: 15px;
+  height: 15px;
+}
+.im-gone {
+  display: flex;
+  align-items: center;
+  gap: --spacing(2);
+  width: fit-content;
+  max-width: 100%;
+  padding: --spacing(2) --spacing(3);
+  border-radius: var(--radius-lg);
+  background: var(--note-surface);
+  color: var(--note-muted);
+  font-size: var(--text-meta);
+}
+.im-gone .im-retry {
+  padding: 0 --spacing(2);
+}
+.media-drop-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 7;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: var(--accent-strong);
+  pointer-events: none;
+}
+
+/* Markdown mode */
+.md-field {
+  display: block;
+  width: 100%;
+  min-height: 12em;
+  margin-top: --spacing(3);
+  padding: --spacing(1) 0 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  resize: none;
+  field-sizing: content;
+  tab-size: 4;
+}
+.md-field::placeholder {
+  color: var(--note-muted);
+  opacity: 1;
+}

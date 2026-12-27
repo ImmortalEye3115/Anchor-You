@@ -28,15 +28,18 @@ import {
   linkTypedAddress,
   normalizeUrl,
 } from "../../link-utils";
+import {
+  type NoteMedia,
+  parseEditorContent,
+  stringifyEditorContent,
+} from "../../note-media";
 import type { QuillDelta, QuillInstance } from "../../quill";
 import {
   dropPendingFormat,
   isInCodeBlock,
-  parseStoredContent,
   QUILL_FORMATS,
   QUILL_MODULES,
   startTypedBlock,
-  stringifyDelta,
   undoConversion,
 } from "../../quill";
 import { registerNoteFormats } from "../../quill-formats";
@@ -50,6 +53,7 @@ import { CodeCopyButtons } from "./code-copy-buttons";
 import { SelectionToolbar } from "./highlight-tools";
 import { LinkBubble } from "./link-bubble";
 import { LinkPopover } from "./link-popover";
+import { buildRemoveMediaDelta, gapAt, insertMedia } from "./media-edits";
 import { QuillToolbar } from "./quill-toolbar";
 import { SlashMenu } from "./slash-menu";
 import type { UndoableEdit } from "./undoable-edit";
@@ -60,6 +64,7 @@ import { useChecklistEdits } from "./use-checklist-edits";
 import { useChecklistSort } from "./use-checklist-sort";
 import { useCodeIndents } from "./use-code-indents";
 import { type FirstLineHandlers, useFirstLine } from "./use-first-line";
+import { InlineMedia } from "./use-inline-media";
 
 // Our formats must be registered before any note opens.
 // biome-ignore lint/suspicious/noExplicitAny: react-quill-new's dynamic() wrapper drops the ref types
@@ -151,6 +156,13 @@ interface RichTextEditorProps {
   below?: React.ReactNode;
   noteId?: string;
   firstLine?: FirstLineHandlers;
+  onOpenMedia?: (attachmentId: string) => void;
+}
+
+/** A spot in the text that moves along with changes around it. */
+export interface TextPlace {
+  index: () => number;
+  release: () => void;
 }
 
 export interface RichTextEditorHandle {
@@ -167,6 +179,14 @@ export interface RichTextEditorHandle {
   addFirstLine: (text: string) => boolean;
   historyDepth: () => { undo: number; redo: number };
   undoOrRedoText: (action: UndoRedoAction) => void;
+  /** Null when read-only. */
+  caretPlace: () => TextPlace | null;
+  /** Marks the gap between two lines nearest to a point; null off the text. */
+  dropPlaceAt: (x: number, y: number) => TextPlace | null;
+  hideDropLine: () => void;
+  insertMedia: (place: TextPlace, files: NoteMedia[]) => void;
+  /** Null when the file isn't in the text. */
+  removeMedia: (attachmentId: string) => UndoableEdit | null;
 }
 
 export const RichTextEditor = forwardRef<
@@ -183,6 +203,7 @@ export const RichTextEditor = forwardRef<
       below,
       noteId,
       firstLine,
+      onOpenMedia,
     },
     ref,
   ) => {
@@ -273,12 +294,12 @@ export const RichTextEditor = forwardRef<
     }, [editorContainerEl]);
 
     const [longContent, setLongContent] = useState<QuillDelta | null>(() => {
-      const content = parseStoredContent(value);
+      const content = parseEditorContent(value);
       return isLongNote(content) ? content : null;
     });
     // Quill gets its own contents back, or some stored notes reload on every render.
     const [editorValue, setEditorValue] = useState<QuillDelta>(() =>
-      parseStoredContent(longContent ? "" : value),
+      parseEditorContent(longContent ? "" : value),
     );
     const previousContents = useRef(editorValue);
     const checklistEdits = useChecklistEdits({
@@ -297,13 +318,13 @@ export const RichTextEditor = forwardRef<
     useLayoutEffect(() => {
       if (incomingValue === null) return;
       setIncomingValue(null);
-      const next = parseStoredContent(incomingValue);
+      const next = parseEditorContent(incomingValue);
       const quill = getQuill();
       if (!quill || quill.getLength() <= 1) {
         const isLong = isLongNote(next);
         setLongContent(isLong ? next : null);
         if (isLong) {
-          if (!quill) setEditorValue(parseStoredContent(""));
+          if (!quill) setEditorValue(parseEditorContent(""));
         } else if (quill) quill.setContents(next, "api");
         else setEditorValue(next);
         return;
@@ -361,7 +382,7 @@ export const RichTextEditor = forwardRef<
         // Ignore non-user changes (hydration, API updates)
         if (source !== "user" || readOnly) return;
 
-        const currentStr = stringifyDelta(currentDelta);
+        const currentStr = stringifyEditorContent(currentDelta);
         setAppliedValue(currentStr);
         const quill = getQuill();
         // Quill sets ignoreChange while it applies Undo or Redo.
@@ -691,6 +712,23 @@ export const RichTextEditor = forwardRef<
       if (readOnly) return;
       setIsFocused(true);
     }, [readOnly]);
+    const [dropLine, setDropLine] = useState<number | null>(null);
+    const placeAt = useCallback(
+      (at: number): TextPlace | null => {
+        const quill = getQuill();
+        if (!quill) return null;
+        let index = at;
+        const follow = (change: QuillDelta) => {
+          index = new Delta(change.ops as never).transformPosition(index);
+        };
+        quill.on("text-change", follow);
+        return {
+          index: () => index,
+          release: () => quill.off("text-change", follow),
+        };
+      },
+      [getQuill],
+    );
     const handleBlur = useCallback(() => {
       setIsFocused(false);
     }, []);
@@ -757,8 +795,31 @@ export const RichTextEditor = forwardRef<
         },
         undoOrRedoText: (action: UndoRedoAction) =>
           getQuill()?.history[action](),
+        caretPlace: () => {
+          const quill = readOnly ? null : getQuill();
+          if (!quill) return null;
+          const range = quill.getSelection() ?? quill.selection.savedRange;
+          return placeAt(range.index + range.length);
+        },
+        dropPlaceAt: (x: number, y: number) => {
+          const quill = readOnly ? null : getQuill();
+          const gap = quill && gapAt(quill, x, y);
+          const box = editorContainerEl?.getBoundingClientRect();
+          setDropLine(gap && box ? gap.y - box.top : null);
+          return gap && placeAt(gap.index);
+        },
+        hideDropLine: () => setDropLine(null),
+        insertMedia: (place: TextPlace, files: NoteMedia[]) => {
+          const quill = readOnly ? null : getQuill();
+          if (quill) insertMedia(quill, place.index(), files);
+          place.release();
+        },
+        removeMedia: (attachmentId: string) =>
+          checklistEdits.apply((contents) =>
+            buildRemoveMediaDelta(contents, attachmentId),
+          ),
       }),
-      [checklistEdits, getQuill, readOnly],
+      [checklistEdits, editorContainerEl, getQuill, placeAt, readOnly],
     );
 
     useEffect(() => {
@@ -968,6 +1029,20 @@ export const RichTextEditor = forwardRef<
               {checkedItemsLabel(row.count)}
             </button>
           ))}
+          {dropLine !== null && (
+            <div
+              aria-hidden
+              className="media-drop-line"
+              style={{ top: dropLine }}
+            />
+          )}
+          <InlineMedia
+            containerEl={editorContainerEl}
+            getQuill={getQuill}
+            noteId={noteId}
+            readOnly={readOnly}
+            onOpen={onOpenMedia}
+          />
           <CodeCopyButtons container={editorContainerEl} />
           {!readOnly && (
             <SelectionToolbar

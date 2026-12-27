@@ -36,6 +36,7 @@ import {
 } from "@/features/notes";
 import type { RichTextEditorHandle } from "@/features/notes/components/editor";
 import { useRefreshNotes } from "@/features/notes/hooks/use-refresh-notes";
+import { canBeMarkdown } from "@/features/notes/note-markdown";
 import {
   createTag,
   nextTagColor,
@@ -122,6 +123,7 @@ function NoteEditor({
     isNew,
     contentEditorRef,
   });
+  const [isMarkdown, setIsMarkdown] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [previewBackground, setPreviewBackground] = useState<
     string | null | false
@@ -344,6 +346,12 @@ function NoteEditor({
             onLock={lockMutation.mutate}
             onRemoveLock={removeLockMutation.mutate}
             onRelock={relockThisNote}
+            isMarkdown={isMarkdown}
+            onToggleMarkdown={
+              !trashed && canBeMarkdown(editor.content)
+                ? () => setIsMarkdown((was) => !was)
+                : undefined
+            }
             background={editor.background}
             reminder={editor.reminder}
             sharedWithCount={shareCount}
@@ -367,6 +375,7 @@ function NoteEditor({
             readOnlyBar={readOnlyBar}
             title={editor.title}
             content={editor.content}
+            isMarkdown={isMarkdown}
             updatedAt={note?.updatedAt}
             sharedBy={note?.sharedBy ?? null}
             sharedWith={shares.map((sh) => sh.sharedWithUser)}

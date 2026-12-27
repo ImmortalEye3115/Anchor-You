@@ -21,6 +21,8 @@ export const IMPORT_ALLOWED_MIME_TYPES = new Set([
 ]);
 
 export type CanonicalAttachment = {
+  /** Its id in the backup, which the note's text may name */
+  id?: string;
   filename: string;
   mimeType: string;
   /** Pre-checked against IMPORT_ALLOWED_MIME_TYPES */

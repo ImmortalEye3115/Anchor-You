@@ -91,6 +91,7 @@ export const anchorAdapter: ImportAdapter = {
           continue;
         }
         attachments.push({
+          id: attachment.id,
           filename: attachment.originalFilename,
           mimeType: attachment.mimeType,
           supported: IMPORT_ALLOWED_MIME_TYPES.has(attachment.mimeType),

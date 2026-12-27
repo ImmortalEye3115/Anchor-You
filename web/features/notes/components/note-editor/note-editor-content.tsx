@@ -25,11 +25,25 @@ import { sortTagsByName, type Tag, TagChip, TagPicker } from "@/features/tags";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { useFlip } from "@/lib/use-flip";
 import { cn } from "@/lib/utils";
+import { mapMediaInContent, mediaIdsIn, mediaOf } from "../../note-media";
 import { deltaToFullPlainText, isContentBlank } from "../../quill";
 import { isReminderPast, reminderLabel } from "../../reminder";
-import type { NoteReminder, ReminderRecurrence } from "../../types";
-import { AttachmentStrip, type AttachmentStripHandle } from "../attachments";
-import { RichTextEditor, type RichTextEditorHandle } from "../editor";
+import type {
+  NoteAttachment,
+  NoteReminder,
+  ReminderRecurrence,
+} from "../../types";
+import {
+  AttachmentStrip,
+  type AttachmentStripHandle,
+  type TextDrop,
+} from "../attachments";
+import {
+  MarkdownEditor,
+  RichTextEditor,
+  type RichTextEditorHandle,
+  type TextPlace,
+} from "../editor";
 import { formatCardDate } from "../note-card";
 import { useRingOnce } from "../reminder-chip";
 import { ReminderPopoverContent } from "../reminder-picker";
@@ -51,6 +65,7 @@ interface NoteEditorContentProps {
   readOnlyBar?: React.ReactNode;
   title: string;
   content: string;
+  isMarkdown: boolean;
   updatedAt?: string;
   sharedBy?: Person | null;
   sharedWith: Person[];
@@ -89,9 +104,63 @@ function sharedLine(people: Person[]) {
 export function NoteEditorContent(props: NoteEditorContentProps) {
   const root = React.useRef<HTMLDivElement>(null);
   const strip = React.useRef<AttachmentStripHandle>(null);
-  const dropping = useFileDrop(root, props.canUpload, (files) =>
-    strip.current?.add(files),
+  const editorRef = props.contentEditorRef;
+  /** Adds files to the strip and, once they are there, to the text. */
+  const insertAt = (
+    place: TextPlace | null | undefined,
+    added: NoteAttachment[],
+  ) => {
+    if (!place) return;
+    if (added.length && editorRef.current)
+      editorRef.current.insertMedia(place, added.map(mediaOf));
+    else place.release();
+  };
+  const pickIntoText = () => {
+    const place = editorRef.current?.caretPlace();
+    strip.current?.pick((added) => insertAt(place, added));
+  };
+  const addIntoText = async (files: File[], place?: TextPlace | null) =>
+    insertAt(place, (await strip.current?.add(files)) ?? []);
+  const textDrop: TextDrop = {
+    over: (x, y) => {
+      const place = editorRef.current?.dropPlaceAt(x, y);
+      place?.release();
+      return !!place;
+    },
+    drop: (attachment, x, y) =>
+      insertAt(editorRef.current?.dropPlaceAt(x, y), [attachment]),
+    leave: () => editorRef.current?.hideDropLine(),
+  };
+  const dropping = useFileDrop(root, props.canUpload, {
+    onOver: textDrop.over,
+    onLeave: textDrop.leave,
+    onDrop: (files, x, y) => {
+      const place = editorRef.current?.dropPlaceAt(x, y);
+      textDrop.leave();
+      void addIntoText(files, place);
+    },
+  });
+  const usedInText = React.useMemo(
+    () => mediaIdsIn(props.content),
+    [props.content],
   );
+  const latestContent = React.useRef(props.content);
+  latestContent.current = props.content;
+  const removeFromText = (attachmentId: string) => {
+    if (!usedInText.has(attachmentId)) return null;
+    if (editorRef.current) {
+      const edit = editorRef.current.removeMedia(attachmentId);
+      return edit && (() => void edit.undo());
+    }
+    const before = props.content;
+    const after = mapMediaInContent(before, (media) =>
+      media.id === attachmentId ? null : media,
+    );
+    props.onContentChange(after);
+    return () => {
+      if (latestContent.current === after) props.onContentChange(before);
+    };
+  };
   const words = React.useMemo(
     () =>
       deltaToFullPlainText(props.content).trim().split(/\s+/).filter(Boolean)
@@ -109,6 +178,7 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
   );
 
   const starters = !props.readOnly &&
+    !props.isMarkdown &&
     !hasFiles &&
     isContentBlank(props.content) && (
       <div
@@ -221,6 +291,9 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
         onEnsureNoteId={props.onEnsureNoteIdForAttachmentUpload}
         dropping={!!dropping}
         onHasFiles={setHasFiles}
+        textDrop={textDrop}
+        usedInText={usedInText}
+        onRemoveFromText={removeFromText}
       />
       <div
         className={cn("ed-body", props.readOnly && "mt-4.5")}
@@ -247,6 +320,18 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
           }
         }}
         onPasteCapture={(e) => {
+          const files = [...e.clipboardData.files];
+          // Office apps add a picture of the text they copy.
+          if (
+            files.length &&
+            props.canUpload &&
+            !e.clipboardData.getData("text/plain").trim()
+          ) {
+            e.preventDefault();
+            e.stopPropagation();
+            void addIntoText(files, editorRef.current?.caretPlace());
+            return;
+          }
           if (
             props.readOnly &&
             (e.target as HTMLElement).closest(".ql-editor")
@@ -260,19 +345,26 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
             props.onReadOnlyAttempt?.();
         }}
       >
-        <RichTextEditor
-          ref={props.contentEditorRef}
-          value={props.content}
-          onChange={props.onContentChange}
-          placeholder={props.isNew ? "Start writing" : "Write something"}
-          readOnly={props.readOnly}
-          onAddAttachment={
-            props.canUpload ? () => strip.current?.pick() : undefined
-          }
-          below={starters}
-          noteId={props.noteId}
-          firstLine={titleLine.firstLine}
-        />
+        {props.isMarkdown ? (
+          <MarkdownEditor
+            value={props.content}
+            onChange={props.onContentChange}
+            readOnly={props.readOnly}
+          />
+        ) : (
+          <RichTextEditor
+            ref={props.contentEditorRef}
+            value={props.content}
+            onChange={props.onContentChange}
+            placeholder={props.isNew ? "Start writing" : "Write something"}
+            readOnly={props.readOnly}
+            onAddAttachment={props.canUpload ? pickIntoText : undefined}
+            onOpenMedia={(id) => strip.current?.open(id)}
+            below={starters}
+            noteId={props.noteId}
+            firstLine={titleLine.firstLine}
+          />
+        )}
       </div>
       <NoteOutline root={root} />
       {dropping &&
@@ -339,11 +431,15 @@ function TitleField({
 function useFileDrop(
   root: React.RefObject<HTMLElement | null>,
   enabled: boolean,
-  onFiles: (files: File[]) => void,
+  handlers: {
+    onOver: (x: number, y: number) => void;
+    onLeave: () => void;
+    onDrop: (files: File[], x: number, y: number) => void;
+  },
 ) {
   const [overNote, setOverNote] = React.useState<HTMLElement | null>(null);
-  const onFilesRef = React.useRef(onFiles);
-  onFilesRef.current = onFiles;
+  const handlersRef = React.useRef(handlers);
+  handlersRef.current = handlers;
 
   React.useEffect(() => {
     const note = root.current?.closest<HTMLElement>(".note");
@@ -361,12 +457,14 @@ function useFileDrop(
       if (--depth <= 0) {
         depth = 0;
         setOverNote(null);
+        handlersRef.current.onLeave();
       }
     };
     const dragover = (e: DragEvent) => {
       if (!carriesFiles(e)) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      handlersRef.current.onOver(e.clientX, e.clientY);
     };
     // Caught before Quill sees it, or the file lands in the text.
     const drop = (e: DragEvent) => {
@@ -375,7 +473,11 @@ function useFileDrop(
       e.stopPropagation();
       depth = 0;
       setOverNote(null);
-      onFilesRef.current([...(e.dataTransfer?.files ?? [])]);
+      handlersRef.current.onDrop(
+        [...(e.dataTransfer?.files ?? [])],
+        e.clientX,
+        e.clientY,
+      );
     };
     note.addEventListener("dragenter", enter, true);
     note.addEventListener("dragleave", leave, true);

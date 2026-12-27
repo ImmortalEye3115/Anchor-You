@@ -19,6 +19,8 @@ interface NotesPreferences {
 interface EditorPreferences {
   sortChecklistItems: boolean;
   foldedChecklistNoteIds: string[];
+  /** The pictures and audio above a note's text. */
+  isMediaFolded: boolean;
 }
 
 export type LockAfter = 1 | 5 | 10 | 30;
@@ -77,6 +79,7 @@ const defaultNotesPreferences: NotesPreferences = {
 const defaultEditorPreferences: EditorPreferences = {
   sortChecklistItems: true,
   foldedChecklistNoteIds: [],
+  isMediaFolded: false,
 };
 
 const MAX_FOLDED_NOTES = 500;

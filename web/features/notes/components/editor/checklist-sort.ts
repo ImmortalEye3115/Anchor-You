@@ -11,7 +11,7 @@ function tagLines(ops: QuillOp[]): Delta {
   deltaToLines(ops).forEach((line, index) => {
     for (const op of line.contentOps) tagged.push(op as never);
     tagged.push({
-      insert: "\n",
+      insert: line.newlineOp.insert,
       attributes: { ...line.newlineOp.attributes, [LINE_TAG]: index },
     } as never);
   });

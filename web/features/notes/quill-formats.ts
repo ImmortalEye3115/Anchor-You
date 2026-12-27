@@ -1,7 +1,6 @@
-import { markdownToDelta } from "@/features/import-export/adapters/markdown-mapping";
 import { HIGHLIGHTS } from "@/lib/design/tokens";
 import { LINK_PROTOCOLS } from "./link-utils";
-import { isMarkdownPaste } from "./markdown-paste";
+import { mediaOfNode, type NoteMedia } from "./note-media";
 import { deleteWholeLines, isWholeLines, type QuillInstance } from "./quill";
 import { MAX_LIST_INDENT } from "./quill-lines";
 
@@ -46,6 +45,49 @@ export function registerNoteFormats(Quill: QuillStatic) {
     }
   }
   Quill.register(Highlight, true);
+
+  const BlockEmbed = Quill.import("blots/block/embed") as {
+    new (
+      ...args: never[]
+    ): {
+      domNode: HTMLElement;
+      attributes: { values(): Formats };
+    };
+    create(value: unknown): HTMLElement;
+  };
+  /** An empty box; use-inline-media.tsx draws the picture or audio in it. */
+  class Media extends BlockEmbed {
+    static blotName = "media";
+    static tagName = "DIV";
+    static className = "ql-media";
+    static create(value: unknown) {
+      // biome-ignore lint/complexity/noThisInStatic: as above
+      const node = super.create(value);
+      node.setAttribute("contenteditable", "false");
+      node.setAttribute("data-media", JSON.stringify(value));
+      return node;
+    }
+    static value(node: HTMLElement): NoteMedia | undefined {
+      return mediaOfNode(node) ?? undefined;
+    }
+    static formats(node: HTMLElement): Formats {
+      const level = /(?:^| )ql-indent-(\d)/.exec(node.className)?.[1];
+      return level ? { indent: Number(level) } : {};
+    }
+    formats() {
+      return this.attributes.values();
+    }
+    html() {
+      const { className, dataset } = this.domNode;
+      const box = document.createElement("div");
+      box.className = className;
+      box.dataset.media = dataset.media;
+      return box.outerHTML;
+    }
+    /** Having this, Quill leaves what is drawn inside the box alone. */
+    updateContent() {}
+  }
+  Quill.register(Media, true);
 
   const Delta = Quill.import("delta") as DeltaStatic;
   const Clipboard = Quill.import("modules/clipboard") as {
@@ -95,8 +137,7 @@ export function registerNoteFormats(Quill: QuillStatic) {
     onPaste(range: Range, data: { text?: string; html?: string }) {
       const quill = this.quill;
       const text = data.text?.replace(/\r\n?/g, "\n");
-      const isMarkdown = isMarkdownPaste(text, data.html);
-      const html = isMarkdown ? "markdown" : data.html;
+      const { html } = data;
       const formats = quill.getFormat(range.index);
       const line = pick(formats, (key) => LINE_FORMATS.includes(key));
       const [caretLine, offset] = quill.getLine(range.index);
@@ -120,10 +161,7 @@ export function registerNoteFormats(Quill: QuillStatic) {
           "code-block": formats["code-block"],
         });
       } else if (html) {
-        pasted =
-          isMarkdown && text
-            ? new Delta().concat(markdownToDelta(text) as DeltaInstance)
-            : this.convertHTML(html);
+        pasted = this.convertHTML(html);
         const last = pasted.ops[pasted.ops.length - 1];
         const lastFormats = cleanLine(last?.attributes ?? {});
         // Only Anchor's own copies say whether their last line was whole.

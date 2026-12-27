@@ -1,6 +1,6 @@
 import Delta from "quill-delta";
+import { parseEditorContent, stringifyEditorContent } from "../../note-media";
 import type { QuillDelta, QuillInstance } from "../../quill";
-import { parseStoredContent, stringifyDelta } from "../../quill";
 
 export class UndoableEdit {
   private laterChanges = new Delta();
@@ -74,9 +74,11 @@ export class UndoableEdit {
   undoInContent(saved: string | null | undefined): string | null {
     const contentsAtClose = this.contentsAtClose;
     if (!contentsAtClose || this.isUndone) return null;
-    const current = new Delta(parseStoredContent(saved).ops as never);
+    const current = new Delta(parseEditorContent(saved).ops as never);
     if (current.diff(contentsAtClose).ops.length) return null;
     this.isUndone = true;
-    return stringifyDelta(contentsAtClose.compose(this.inverse));
+    return stringifyEditorContent(
+      contentsAtClose.compose(this.inverse) as QuillDelta,
+    );
   }
 }
