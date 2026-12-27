@@ -194,7 +194,8 @@ class NoteActions {
         kind: SnackbarKind.error,
       );
     }
-    final chosen = options ?? await ref.read(lockDefaultsProvider.future);
+    final LockOptions chosen =
+        options ?? await ref.read(lockDefaultsProvider.future);
     if (!context.mounted) return;
     final locked = ref.read(lockedNotesProvider);
     final ids = [
