@@ -15,7 +15,6 @@ import 'package:anchor/features/notes/presentation/widgets/note_attachments_stri
 import 'package:anchor/features/notes/presentation/widgets/note_surface.dart';
 import 'package:anchor/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +29,17 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    // The add sheet makes a recorder and a player as soon as it opens.
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    for (final (name, answer) in [
+      ('com.llfbandit.record/messages', null),
+      ('com.ryanheise.just_audio.methods', <String, Object?>{}),
+    ]) {
+      final channel = MethodChannel(name);
+      messenger.setMockMethodCallHandler(channel, (_) async => answer);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
     folder = Directory.systemTemp.createTempSync('inline-media');
     addTearDown(() => folder.deleteSync(recursive: true));
   });
@@ -103,86 +113,82 @@ void main() {
     addTearDown(scroll.dispose);
     final opened = <String>[];
     String line(int i) => NoteMedia.of(attachments[i]).line;
-    const screen = ValueKey('screen');
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           isOnlineProvider.overrideWithValue(true),
           noteAttachmentsRepositoryProvider.overrideWithValue(repository),
         ],
-        child: RepaintBoundary(
-          key: screen,
-          child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(),
-            localizationsDelegates: const [
-              ...AppLocalizations.localizationsDelegates,
-              FlutterQuillLocalizations.delegate,
-            ],
-            home: Builder(
-              builder: (context) {
-                final appearance = NoteAppearance.of(context, null);
-                return Scaffold(
-                  body: SingleChildScrollView(
-                    controller: scroll,
-                    child: Column(
-                      children: [
-                        TextButton(
-                          onPressed: () => showAddSheet(
-                            context,
-                            existing: attachments,
-                            appearance: appearance,
-                            onExisting: (file) => editor.currentState!
-                                .insertMedia(NoteMedia.of(file)),
-                          ),
-                          child: const Text('Add here'),
-                        ),
-                        NoteAttachmentsStrip(
-                          noteId: 'n-1',
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          localizationsDelegates: const [
+            ...AppLocalizations.localizationsDelegates,
+            FlutterQuillLocalizations.delegate,
+          ],
+          home: Builder(
+            builder: (context) {
+              final appearance = NoteAppearance.of(context, null);
+              return Scaffold(
+                body: SingleChildScrollView(
+                  controller: scroll,
+                  child: Column(
+                    children: [
+                      TextButton(
+                        onPressed: () => showAddSheet(
+                          context,
+                          existing: attachments,
                           appearance: appearance,
-                          canEdit: true,
-                          isOwner: true,
-                          onAdd: () {},
+                          onExisting: (file) => editor.currentState!
+                              .insertMedia(NoteMedia.of(file)),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: RichTextEditor(
-                            key: editor,
-                            initialContent: jsonEncode({
-                              'ops': [
-                                {
-                                  'insert':
-                                      'First line\n${line(0)}\n'
-                                      '${line(1).replaceFirst(')', '#small)')}\n'
-                                      '${line(0).replaceFirst('a-0', 'gone')}\n'
-                                      'Last line\n',
-                                },
-                              ],
-                            }),
-                            focusNode: focus,
-                            scrollController: scroll,
-                            palette: EditorPalette(
-                              muted: appearance.colors.muted,
-                              surface: appearance.colors.surface,
-                              border: appearance.colors.border,
-                              background: appearance.colors.bg,
-                              highlightFill: (_) => Colors.yellow,
-                              highlightInk: (_) => Colors.orange,
-                            ),
-                            mediaBuilder: (context, item) => InlineMedia(
-                              noteId: 'n-1',
-                              item: item,
-                              appearance: appearance,
-                              onOpen: (file) => opened.add(file.id),
-                            ),
+                        child: const Text('Add here'),
+                      ),
+                      NoteAttachmentsStrip(
+                        noteId: 'n-1',
+                        appearance: appearance,
+                        canEdit: true,
+                        isOwner: true,
+                        onAdd: () {},
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: RichTextEditor(
+                          key: editor,
+                          initialContent: jsonEncode({
+                            'ops': [
+                              {
+                                'insert':
+                                    'First line\n${line(0)}\n'
+                                    '${line(1).replaceFirst(')', '#small)')}\n'
+                                    '${line(0).replaceFirst('a-0', 'gone')}\n'
+                                    'Last line\n',
+                              },
+                            ],
+                          }),
+                          focusNode: focus,
+                          scrollController: scroll,
+                          palette: EditorPalette(
+                            muted: appearance.colors.muted,
+                            surface: appearance.colors.surface,
+                            border: appearance.colors.border,
+                            background: appearance.colors.bg,
+                            highlightFill: (_) => Colors.yellow,
+                            highlightInk: (_) => Colors.orange,
+                          ),
+                          mediaBuilder: (context, item) => InlineMedia(
+                            noteId: 'n-1',
+                            item: item,
+                            appearance: appearance,
+                            onOpen: (file) => opened.add(file.id),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -193,23 +199,6 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
         await tester.pump(const Duration(milliseconds: 50));
-      }
-    }
-
-    Future<void> shot(String name) async {
-      final box = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(screen),
-      );
-      final data = (await tester.runAsync(
-        () async => (await box.toImage(
-          pixelRatio: 1.4,
-        )).toByteData(format: ui.ImageByteFormat.png),
-      ))!;
-      final text = base64Encode(data.buffer.asUint8List());
-      for (var i = 0; i < text.length; i += 3000) {
-        final end = i + 3000 > text.length ? text.length : i + 3000;
-        // ignore: avoid_print
-        print('SHOT $name ${text.substring(i, end)}');
       }
     }
 
@@ -235,7 +224,6 @@ void main() {
     await settle();
     expect(opened, isEmpty);
     expect(find.bySemanticsLabel('Take out of the text'), findsOneWidget);
-    await shot('a');
     await tester.tap(find.bySemanticsLabel('Full width'));
     await settle();
     expect(editor.currentState!.getContent(), contains('a-1#full'));
@@ -245,7 +233,6 @@ void main() {
     await settle();
     await tester.tap(find.text('Add here'));
     await settle();
-    await shot('b');
     await tester.tap(find.bySemanticsLabel('photo 1.png, open').last);
     await settle();
     expect(find.byType(InlineMedia, skipOffstage: false), findsNWidgets(4));
