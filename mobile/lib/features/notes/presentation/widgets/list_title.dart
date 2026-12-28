@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons_500.dart';
-import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 
 import '../../../../core/network/connectivity_provider.dart';
 import '../../../../core/session/session_expired_provider.dart';
@@ -13,7 +12,7 @@ import '../../../../l10n/l10n.dart';
 import '../../../sync/data/sync_compatibility.dart';
 import '../../../sync/data/sync_manager.dart';
 import '../../../tags/domain/tag.dart';
-import '../../../tags/presentation/tag_colors.dart';
+import '../../../tags/presentation/widgets/tag_icon.dart';
 import '../../domain/note_dates.dart';
 import '../note_folder.dart';
 import '../notes_controller.dart';
@@ -39,7 +38,7 @@ String? listTitleLine(
 }
 
 String _titleOf(NoteFolder folder, Tag? tag, AppLocalizations l10n) =>
-    tag == null ? folder.titleIn(l10n) : '#${tag.name}';
+    tag == null ? folder.titleIn(l10n) : tag.title;
 
 class ListLargeTitle extends ConsumerWidget {
   const ListLargeTitle({
@@ -80,12 +79,12 @@ class ListLargeTitle extends ConsumerWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  LucideIcons600.hash,
+                TagIcon(
+                  emoji: tag.emoji,
+                  color: tag.color,
                   size: AnchorTokens.sizeIconLarge,
-                  color: tagColorsOf(context, tag.color).hash,
                 ),
-                const SizedBox(width: 2),
+                SizedBox(width: tag.emoji == null ? 2 : AnchorTokens.space8),
               ],
             ),
       line: line == null
@@ -130,12 +129,12 @@ class ListBarTitle extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  LucideIcons600.hash,
+                TagIcon(
+                  emoji: tag.emoji,
+                  color: tag.color,
                   size: AnchorTokens.sizeIconSmall,
-                  color: tagColorsOf(context, tag.color).hash,
                 ),
-                const SizedBox(width: 2),
+                SizedBox(width: tag.emoji == null ? 2 : AnchorTokens.space8),
               ],
             ),
       trailing: Padding(

@@ -1746,9 +1746,33 @@
       }
     }
   },
-  "tagColor": "Color",
+  "tagColor": "Hashtag color",
   "@tagColor": {
     "description": "Section label for the color choices of a tag."
+  },
+  "tagColorDefault": "Default",
+  "@tagColorDefault": {
+    "description": "The plain gray color of a tag’s hashtag."
+  },
+  "tagIcon": "Icon",
+  "@tagIcon": {
+    "description": "Row of a new tag that opens the emoji for it, and the title of that sheet."
+  },
+  "tagChangeIcon": "Change icon",
+  "@tagChangeIcon": {
+    "description": "Row of a tag’s menu that opens the emoji for it."
+  },
+  "tagNoEmoji": "No emoji",
+  "@tagNoEmoji": {
+    "description": "Choice that gives a tag the plain hashtag back."
+  },
+  "emojiSearch": "Search, or paste an emoji",
+  "@emojiSearch": {
+    "description": "Hint of the search over the emoji."
+  },
+  "emojiNoneFound": "No emoji found",
+  "@emojiNoneFound": {
+    "description": "Shown when a search over the emoji finds none."
   },
   "tagRename": "Rename tag",
   "@tagRename": {
@@ -3777,29 +3801,13 @@
   "@lockNeedsScreenLock": {
     "description": "Error when notes can't be locked because the phone has no lock."
   },
-  "lockOptions": "Lock options",
-  "@lockOptions": {
-    "description": "Title of the sheet with the choices for a note's lock, and the label of the chevron that opens it."
-  },
   "lockShowTitle": "Show title",
   "@lockShowTitle": {
     "description": "Switch that keeps a locked note's title readable."
   },
-  "lockShowTitleHelp": "The rest of the note stays frosted.",
+  "lockShowTitleHelp": "The title stays visible, and the note will still appear in search results.",
   "@lockShowTitleHelp": {
     "description": "Under the Show title switch."
-  },
-  "lockHideFromSearch": "Hide from search",
-  "@lockHideFromSearch": {
-    "description": "Switch that keeps a search from finding a locked note."
-  },
-  "lockHideFromSearchHelp": "When off, search finds the title, never the text.",
-  "@lockHideFromSearchHelp": {
-    "description": "Under the Hide from search switch."
-  },
-  "lockThisNote": "Lock note",
-  "@lockThisNote": {
-    "description": "Button that locks the note with the choices above it."
   },
   "lockSoon": "Locking your notes in 30 seconds",
   "@lockSoon": {

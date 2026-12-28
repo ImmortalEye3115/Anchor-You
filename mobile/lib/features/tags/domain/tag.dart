@@ -83,8 +83,16 @@ abstract class Tag with _$Tag {
     required String id,
     required String name,
     String? color,
+
+    /// Shown in place of the “#”.
+    String? emoji,
     DateTime? updatedAt,
     @Default(true) bool isSynced,
     @Default(false) bool isDeleted,
   }) = _Tag;
+}
+
+extension TagTitle on Tag {
+  /// The name behind its icon, like “#home”.
+  String get title => emoji == null ? '#$name' : '$emoji $name';
 }

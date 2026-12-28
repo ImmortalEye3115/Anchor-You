@@ -1665,6 +1665,15 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _emojiMeta = const VerificationMeta('emoji');
+  @override
+  late final GeneratedColumn<String> emoji = GeneratedColumn<String>(
+    'emoji',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -1734,6 +1743,7 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
     id,
     name,
     color,
+    emoji,
     updatedAt,
     isSynced,
     isDeleted,
@@ -1769,6 +1779,12 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
       context.handle(
         _colorMeta,
         color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('emoji')) {
+      context.handle(
+        _emojiMeta,
+        emoji.isAcceptableOrUnknown(data['emoji']!, _emojiMeta),
       );
     }
     if (data.containsKey('updated_at')) {
@@ -1822,6 +1838,10 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
         DriftSqlType.string,
         data['${effectivePrefix}color'],
       ),
+      emoji: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}emoji'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -1855,6 +1875,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
   final String id;
   final String name;
   final String? color;
+  final String? emoji;
   final DateTime? updatedAt;
   final bool isSynced;
   final bool isDeleted;
@@ -1864,6 +1885,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
     required this.id,
     required this.name,
     this.color,
+    this.emoji,
     this.updatedAt,
     required this.isSynced,
     required this.isDeleted,
@@ -1877,6 +1899,9 @@ class TagRow extends DataClass implements Insertable<TagRow> {
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || color != null) {
       map['color'] = Variable<String>(color);
+    }
+    if (!nullToAbsent || emoji != null) {
+      map['emoji'] = Variable<String>(emoji);
     }
     if (!nullToAbsent || updatedAt != null) {
       map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -1897,6 +1922,9 @@ class TagRow extends DataClass implements Insertable<TagRow> {
       color: color == null && nullToAbsent
           ? const Value.absent()
           : Value(color),
+      emoji: emoji == null && nullToAbsent
+          ? const Value.absent()
+          : Value(emoji),
       updatedAt: updatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedAt),
@@ -1918,6 +1946,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       color: serializer.fromJson<String?>(json['color']),
+      emoji: serializer.fromJson<String?>(json['emoji']),
       updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
       isSynced: serializer.fromJson<bool>(json['isSynced']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
@@ -1932,6 +1961,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'color': serializer.toJson<String?>(color),
+      'emoji': serializer.toJson<String?>(emoji),
       'updatedAt': serializer.toJson<DateTime?>(updatedAt),
       'isSynced': serializer.toJson<bool>(isSynced),
       'isDeleted': serializer.toJson<bool>(isDeleted),
@@ -1944,6 +1974,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
     String? id,
     String? name,
     Value<String?> color = const Value.absent(),
+    Value<String?> emoji = const Value.absent(),
     Value<DateTime?> updatedAt = const Value.absent(),
     bool? isSynced,
     bool? isDeleted,
@@ -1953,6 +1984,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
     id: id ?? this.id,
     name: name ?? this.name,
     color: color.present ? color.value : this.color,
+    emoji: emoji.present ? emoji.value : this.emoji,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
     isSynced: isSynced ?? this.isSynced,
     isDeleted: isDeleted ?? this.isDeleted,
@@ -1964,6 +1996,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       color: data.color.present ? data.color.value : this.color,
+      emoji: data.emoji.present ? data.emoji.value : this.emoji,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
@@ -1978,6 +2011,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
+          ..write('emoji: $emoji, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isSynced: $isSynced, ')
           ..write('isDeleted: $isDeleted, ')
@@ -1992,6 +2026,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
     id,
     name,
     color,
+    emoji,
     updatedAt,
     isSynced,
     isDeleted,
@@ -2005,6 +2040,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
           other.id == this.id &&
           other.name == this.name &&
           other.color == this.color &&
+          other.emoji == this.emoji &&
           other.updatedAt == this.updatedAt &&
           other.isSynced == this.isSynced &&
           other.isDeleted == this.isDeleted &&
@@ -2016,6 +2052,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
   final Value<String> id;
   final Value<String> name;
   final Value<String?> color;
+  final Value<String?> emoji;
   final Value<DateTime?> updatedAt;
   final Value<bool> isSynced;
   final Value<bool> isDeleted;
@@ -2026,6 +2063,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.color = const Value.absent(),
+    this.emoji = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isSynced = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -2037,6 +2075,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
     required String id,
     required String name,
     this.color = const Value.absent(),
+    this.emoji = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isSynced = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -2049,6 +2088,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? color,
+    Expression<String>? emoji,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isSynced,
     Expression<bool>? isDeleted,
@@ -2060,6 +2100,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (color != null) 'color': color,
+      if (emoji != null) 'emoji': emoji,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isSynced != null) 'is_synced': isSynced,
       if (isDeleted != null) 'is_deleted': isDeleted,
@@ -2073,6 +2114,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
     Value<String>? id,
     Value<String>? name,
     Value<String?>? color,
+    Value<String?>? emoji,
     Value<DateTime?>? updatedAt,
     Value<bool>? isSynced,
     Value<bool>? isDeleted,
@@ -2084,6 +2126,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
       id: id ?? this.id,
       name: name ?? this.name,
       color: color ?? this.color,
+      emoji: emoji ?? this.emoji,
       updatedAt: updatedAt ?? this.updatedAt,
       isSynced: isSynced ?? this.isSynced,
       isDeleted: isDeleted ?? this.isDeleted,
@@ -2104,6 +2147,9 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
     }
     if (color.present) {
       map['color'] = Variable<String>(color.value);
+    }
+    if (emoji.present) {
+      map['emoji'] = Variable<String>(emoji.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
@@ -2132,6 +2178,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
+          ..write('emoji: $emoji, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isSynced: $isSynced, ')
           ..write('isDeleted: $isDeleted, ')
@@ -5215,6 +5262,7 @@ typedef $$TagsTableCreateCompanionBuilder =
       required String id,
       required String name,
       Value<String?> color,
+      Value<String?> emoji,
       Value<DateTime?> updatedAt,
       Value<bool> isSynced,
       Value<bool> isDeleted,
@@ -5227,6 +5275,7 @@ typedef $$TagsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<String?> color,
+      Value<String?> emoji,
       Value<DateTime?> updatedAt,
       Value<bool> isSynced,
       Value<bool> isDeleted,
@@ -5255,6 +5304,11 @@ class $$TagsTableFilterComposer extends Composer<_$AppDatabase, $TagsTable> {
 
   ColumnFilters<String> get color => $composableBuilder(
     column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get emoji => $composableBuilder(
+    column: $table.emoji,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5307,6 +5361,11 @@ class $$TagsTableOrderingComposer extends Composer<_$AppDatabase, $TagsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get emoji => $composableBuilder(
+    column: $table.emoji,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -5350,6 +5409,9 @@ class $$TagsTableAnnotationComposer
 
   GeneratedColumn<String> get color =>
       $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<String> get emoji =>
+      $composableBuilder(column: $table.emoji, builder: (column) => column);
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -5398,6 +5460,7 @@ class $$TagsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> color = const Value.absent(),
+                Value<String?> emoji = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
                 Value<bool> isSynced = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
@@ -5408,6 +5471,7 @@ class $$TagsTableTableManager
                 id: id,
                 name: name,
                 color: color,
+                emoji: emoji,
                 updatedAt: updatedAt,
                 isSynced: isSynced,
                 isDeleted: isDeleted,
@@ -5420,6 +5484,7 @@ class $$TagsTableTableManager
                 required String id,
                 required String name,
                 Value<String?> color = const Value.absent(),
+                Value<String?> emoji = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
                 Value<bool> isSynced = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
@@ -5430,6 +5495,7 @@ class $$TagsTableTableManager
                 id: id,
                 name: name,
                 color: color,
+                emoji: emoji,
                 updatedAt: updatedAt,
                 isSynced: isSynced,
                 isDeleted: isDeleted,

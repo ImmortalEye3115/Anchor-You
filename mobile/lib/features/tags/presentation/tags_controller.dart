@@ -19,12 +19,17 @@ class TagsController extends _$TagsController {
   }
 
   /// Throws [TagNameTakenException] when another tag has the name.
-  Future<Tag> createTag(String name, {String? color}) async {
+  Future<Tag> createTag(
+    String name, {
+    required String? color,
+    String? emoji,
+  }) async {
     final tagName = await _checkedName(name);
     final tag = Tag(
       id: newId(),
       name: tagName,
-      color: color ?? generateRandomTagColor(),
+      color: color,
+      emoji: emoji,
       isSynced: false,
     );
     return ref.read(tagsRepositoryProvider).createTag(tag);

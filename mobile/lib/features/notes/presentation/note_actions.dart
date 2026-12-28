@@ -23,7 +23,6 @@ enum NoteAction {
   tag,
   pin,
   lock,
-  lockOptions,
   share,
   sendCopy,
   removeReminder,
@@ -55,7 +54,6 @@ enum NoteAction {
       label: l10n.actionRemoveLock,
     ),
     NoteAction.lock => (icon: LucideIcons.lock, label: l10n.actionLock),
-    NoteAction.lockOptions => (icon: LucideIcons.lock, label: l10n.lockOptions),
     NoteAction.share => (icon: LucideIcons.userPlus, label: l10n.actionShare),
     NoteAction.sendCopy => (icon: LucideIcons.send, label: l10n.sendCopy),
     NoteAction.removeReminder => (
@@ -139,8 +137,7 @@ class NoteActions {
         await restore(notes);
       case NoteAction.deleteForever:
         await deleteForever(notes, beforeChange: beforeChange);
-      case NoteAction.lockOptions ||
-          NoteAction.share ||
+      case NoteAction.share ||
           NoteAction.sendCopy ||
           NoteAction.history ||
           NoteAction.uncheckAll ||
@@ -208,11 +205,9 @@ class NoteActions {
     return notes.isNotEmpty && notes.every((n) => n.isLockedBy(tags));
   }
 
-  /// Locks the notes that aren't yet, with the person's usual choices unless
-  /// there are [options].
+  /// Locks the notes that aren't yet, with the person's usual choice.
   Future<void> lock(
     List<Note> notes, {
-    LockOptions? options,
     FutureOr<void> Function()? beforeChange,
     VoidCallback? afterChange,
   }) async {
@@ -228,8 +223,7 @@ class NoteActions {
         kind: SnackbarKind.error,
       );
     }
-    final LockOptions chosen =
-        options ?? await ref.read(lockDefaultsProvider.future);
+    final options = await ref.read(lockDefaultsProvider.future);
     if (!context.mounted) return;
     final locked = ref.read(lockedNotesProvider);
     final ids = [
@@ -237,7 +231,7 @@ class NoteActions {
         if (!n.isLockedBy(tags)) n.id,
     ];
     await beforeChange?.call();
-    await locked.lock(ids, chosen);
+    await locked.lock(ids, options);
     if (!context.mounted) return;
     afterChange?.call();
     AppSnackbar.show(

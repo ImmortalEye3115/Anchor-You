@@ -12,9 +12,12 @@ import 'package:anchor/features/notes/data/repository/notes_repository.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/presentation/notes_controller.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_card.dart';
+import 'package:anchor/features/notes/presentation/widgets/note_chips.dart';
+import 'package:anchor/features/notes/presentation/widgets/note_more_sheet.dart';
 import 'package:anchor/features/tags/data/repository/tags_repository.dart';
 import 'package:anchor/features/tags/domain/tag.dart';
 import 'package:anchor/features/tags/presentation/tags_controller.dart';
+import 'package:anchor/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -139,9 +142,9 @@ void main() {
       expect(namesOn('n1'), {lockTagName, showTitleTagName});
       expect(namesOn('n2'), {lockTagName});
 
-      await locked.lock(['n1'], const LockOptions(isSearchable: true));
-      expect(namesOn('n1'), {lockTagName, searchableTagName});
-      expect(stored, hasLength(3));
+      await locked.lock(['n1'], const LockOptions());
+      expect(namesOn('n1'), {lockTagName});
+      expect(stored, hasLength(2));
 
       await locked.removeLock(['n1']);
       expect(namesOn('n1'), isEmpty);
@@ -216,6 +219,22 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('always shows the tags and the reminder', (tester) async {
+      await pumpCard(
+        tester,
+        NoteCard(
+          note: _secret.copyWith(
+            reminder: const NoteReminder(remindAt: '2020-01-01T09:00'),
+          ),
+          tags: const [Tag(id: 't1', name: 'home')],
+          lock: CardLock.closed,
+        ),
+      );
+      expect(find.text('home'), findsOneWidget);
+      expect(find.byType(ReminderChip), findsOneWidget);
+      expect(find.textContaining('Birthday'), findsNothing);
+    });
+
     testWidgets('shows only the title when that is chosen', (tester) async {
       await pumpCard(
         tester,
@@ -263,6 +282,45 @@ void main() {
         expect(find.byIcon(LucideIcons.lockOpen), findsNothing);
       }
     });
+  });
+
+  testWidgets('Show title sits under Remove lock and leaves the sheet open', (
+    tester,
+  ) async {
+    final changes = <bool>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showNoteMoreSheet(
+              context,
+              isPinned: false,
+              isLocked: true,
+              onShowTitle: changes.add,
+              isOwner: true,
+              isArchived: false,
+              canSeeHistory: true,
+              shareCount: 0,
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Show title')).dx,
+      greaterThan(tester.getTopLeft(find.text('Remove lock')).dx),
+    );
+    await tester.tap(find.text('Show title'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show title'));
+    await tester.pumpAndSettle();
+    expect(changes, [true, false]);
   });
 
   group('opening a locked note', () {

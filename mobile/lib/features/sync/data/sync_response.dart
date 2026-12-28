@@ -177,6 +177,7 @@ class SyncServerTag {
     required this.id,
     required this.name,
     required this.color,
+    required this.emoji,
     required this.version,
     required this.updatedAt,
   });
@@ -185,6 +186,7 @@ class SyncServerTag {
     id: json['id'] as String,
     name: json['name'] as String? ?? '',
     color: json['color'] as String?,
+    emoji: json['emoji'] as String?,
     version: json['version'] as int? ?? 1,
     updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '')?.toUtc(),
   );
@@ -192,6 +194,7 @@ class SyncServerTag {
   final String id;
   final String name;
   final String? color;
+  final String? emoji;
   final int version;
   final DateTime? updatedAt;
 }

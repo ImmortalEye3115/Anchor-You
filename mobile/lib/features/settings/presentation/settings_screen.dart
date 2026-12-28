@@ -34,7 +34,6 @@ import '../../../l10n/l10n.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/oidc_config_provider.dart';
-import '../../locked_notes/lock_options_sheet.dart';
 import '../../locked_notes/lock_preferences.dart';
 import '../../locked_notes/locked_notes.dart';
 import '../../look/font_list.dart';
@@ -327,10 +326,13 @@ class _LockedNotesSectionState extends ConsumerState<_LockedNotesSection> {
       label: l10n.settingsLockedNotes,
       child: GroupedList(
         children: [
-          ...lockOptionRows(
-            l10n,
-            defaults ?? const LockOptions(),
-            defaults == null ? null : _change,
+          SwitchRow(
+            label: l10n.lockShowTitle,
+            subtitle: l10n.lockShowTitleHelp,
+            value: defaults?.showsTitle ?? false,
+            onChanged: defaults == null
+                ? null
+                : (isOn) => _change(LockOptions(showsTitle: isOn)),
           ),
           StackedListTile(
             label: l10n.settingsLockAfter,

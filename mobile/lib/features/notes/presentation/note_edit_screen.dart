@@ -18,8 +18,6 @@ import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/bottom_bar_frame.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../l10n/l10n.dart';
-import '../../locked_notes/lock_options_sheet.dart';
-import '../../locked_notes/lock_preferences.dart';
 import '../../locked_notes/locked_notes.dart';
 import '../../locked_notes/unlocked_notes.dart';
 import '../../reminders/presentation/reminder_permission_prompt.dart';
@@ -382,6 +380,10 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
       context,
       isPinned: note.isPinned,
       isLocked: isLocked,
+      showsTitle: note.lockOptionsBy(lockTags).showsTitle,
+      onShowTitle: (isOn) => ref
+          .read(lockedNotesProvider)
+          .lock([note.id], LockOptions(showsTitle: isOn)),
       isOwner: note.isOwner,
       isArchived: note.isArchived,
       canSeeHistory: !_draft.isViewOnly,
@@ -400,18 +402,6 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
         await actions.removeLock([note], isUnlocked: true);
       case NoteAction.lock:
         await _lock(note);
-      case NoteAction.lockOptions when isLocked:
-        await showLockOptionsSheet(
-          context,
-          options: note.lockOptionsBy(lockTags),
-          onChanged: (options) =>
-              ref.read(lockedNotesProvider).lock([note.id], options),
-        );
-      case NoteAction.lockOptions:
-        final defaults = await ref.read(lockDefaultsProvider.future);
-        if (!mounted) return;
-        final options = await showLockOptionsSheet(context, options: defaults);
-        if (options != null && mounted) await _lock(note, options);
       case NoteAction.share:
         await showShareSheet(context, noteId: note.id);
       case NoteAction.sendCopy:
@@ -451,10 +441,9 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
   }
 
   /// Locking closes the note, so what was just locked isn't left on screen.
-  Future<void> _lock(Note note, [LockOptions? options]) =>
+  Future<void> _lock(Note note) =>
       NoteActions(context, ref).lock(
         [note],
-        options: options,
         beforeChange: () => _closeLocked(note.id),
         afterChange: _leave,
       );

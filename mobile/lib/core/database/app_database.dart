@@ -40,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> close() => _closing ??= super.close();
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -127,6 +127,14 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         await migrator.addColumn(notes, notes.reminderResetsChecklist);
         // A reminder may have been set to do this in the browser already.
+        await (update(syncState)..where((tbl) => tbl.cursor.isNotNull())).write(
+          const SyncStateCompanion(cursor: Value(null)),
+        );
+      }
+      if (from < 14) {
+        // Before 4 the table was just created with it.
+        if (from >= 4) await migrator.addColumn(tags, tags.emoji);
+        // Tags may have got emoji in the browser already.
         await (update(syncState)..where((tbl) => tbl.cursor.isNotNull())).write(
           const SyncStateCompanion(cursor: Value(null)),
         );

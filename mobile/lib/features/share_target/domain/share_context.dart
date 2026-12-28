@@ -34,7 +34,12 @@ class ShareContext {
     if (seed case final seed?) 'seed': seed.toARGB32(),
     'tags': [
       for (final tag in tags)
-        {'id': tag.id, 'name': tag.name, 'color': tag.color},
+        {
+          'id': tag.id,
+          'name': tag.name,
+          'color': tag.color,
+          if (tag.emoji case final emoji?) 'emoji': emoji,
+        },
     ],
   };
 
@@ -62,6 +67,10 @@ class ShareContext {
                 name: name,
                 color: switch (tag['color']) {
                   final String color => color,
+                  _ => null,
+                },
+                emoji: switch (tag['emoji']) {
+                  final String emoji => emoji,
                   _ => null,
                 },
               ),

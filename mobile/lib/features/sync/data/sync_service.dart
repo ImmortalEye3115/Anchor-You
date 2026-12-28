@@ -265,6 +265,7 @@ class SyncService {
     baseVersion: tag.version,
     name: tag.name,
     color: tag.color,
+    emoji: tag.emoji,
     isDeleted: tag.isDeleted,
   );
 
@@ -702,6 +703,7 @@ class SyncService {
             id: Value(tag.id),
             name: Value(tag.name),
             color: Value(tag.color),
+            emoji: Value(tag.emoji),
             updatedAt: Value(tag.updatedAt),
             version: Value(tag.version),
             isSynced: const Value(true),

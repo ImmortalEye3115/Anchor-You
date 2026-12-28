@@ -22,6 +22,8 @@ import '../../../notes/domain/note.dart';
 import '../../domain/tag.dart';
 import '../tag_colors.dart';
 import '../tags_controller.dart';
+import 'emoji_sheet.dart';
+import 'tag_icon.dart';
 
 String _tagErrorMessage(Object error, AppLocalizations l10n) =>
     error is TagNameTakenException
@@ -105,7 +107,7 @@ class _TagPickerState extends ConsumerState<_TagPicker> {
     try {
       final tag = await ref
           .read(tagsControllerProvider.notifier)
-          .createTag(name);
+          .createTag(name, color: generateRandomTagColor());
       _query.clear();
       await _toggle(tag);
       Haptics.success();
@@ -151,10 +153,12 @@ class _TagPickerState extends ConsumerState<_TagPicker> {
           label: t.name,
           leading: SizedBox(
             width: AnchorTokens.sizeIconMedium,
-            child: Icon(
-              LucideIcons600.hash,
-              size: AnchorTokens.sizeIconSmall,
-              color: tagColorsOf(context, t.color).hash,
+            child: Center(
+              child: TagIcon(
+                emoji: t.emoji,
+                color: t.color,
+                size: AnchorTokens.sizeIconSmall,
+              ),
             ),
           ),
           value: '${counts[t.id] ?? 0}',
@@ -223,8 +227,9 @@ class _TagPickerState extends ConsumerState<_TagPicker> {
 class TagColorRow extends StatelessWidget {
   const TagColorRow({super.key, required this.value, required this.onChanged});
 
+  /// Null for the plain gray one.
   final String? value;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String?> onChanged;
 
   static String _hex(Color color) =>
       '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
@@ -255,39 +260,59 @@ class TagColorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.anchor;
-    final selectedPalette = tagPaletteOf(value);
+    final stored = value;
+    final selectedPalette = stored == null || stored.isEmpty
+        ? null
+        : tagPaletteOf(stored);
+    Widget swatch({
+      required String label,
+      required bool isSelected,
+      required Color fill,
+      required Color hash,
+      required String? hex,
+    }) => Pressable(
+      style: PressStyle.thumb,
+      onTap: () {
+        if (!isSelected) Haptics.selection();
+        onChanged(hex);
+      },
+      selected: isSelected,
+      semanticLabel: label,
+      child: SelectionRing(
+        isShown: isSelected,
+        borderRadius: BorderRadius.circular(AnchorTokens.radiusPill),
+        child: Container(
+          width: 40, // off-scale: a color swatch
+          height: 40, // off-scale: as above
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+          child: Icon(
+            LucideIcons600.hash,
+            size: AnchorTokens.sizeIconSmall,
+            color: hash,
+          ),
+        ),
+      ),
+    );
     return Semantics(
       label: context.l10n.tagColor,
       child: Wrap(
         spacing: 12,
         runSpacing: 12,
         children: [
+          swatch(
+            label: context.l10n.tagColorDefault,
+            isSelected: selectedPalette == null,
+            fill: colors.appText.withValues(alpha: 0.08),
+            hash: colors.appMuted,
+            hex: null,
+          ),
           for (final entry in AnchorTokens.tagStored.entries)
-            Pressable(
-              style: PressStyle.thumb,
-              onTap: () {
-                if (entry.key != selectedPalette) Haptics.selection();
-                onChanged(_hex(entry.value));
-              },
-              selected: entry.key == selectedPalette,
-              semanticLabel: _name(entry.key, context.l10n),
-              child: SelectionRing(
-                isShown: entry.key == selectedPalette,
-                borderRadius: BorderRadius.circular(AnchorTokens.radiusPill),
-                child: Container(
-                  width: 40, // off-scale: a color swatch
-                  height: 40, // off-scale: as above
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colors.tags[entry.key]!.tintFill,
-                  ),
-                  child: Icon(
-                    LucideIcons600.hash,
-                    size: AnchorTokens.sizeIconSmall,
-                    color: colors.tags[entry.key]!.hash,
-                  ),
-                ),
-              ),
+            swatch(
+              label: _name(entry.key, context.l10n),
+              isSelected: entry.key == selectedPalette,
+              fill: colors.tags[entry.key]!.tintFill,
+              hash: colors.tags[entry.key]!.hash,
+              hex: _hex(entry.value),
             ),
         ],
       ),
@@ -325,14 +350,17 @@ class _TagMenu extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetHeader(
-          title: '#${tag.name}',
+          title: tag.title,
           titleChild: Text.rich(
             TextSpan(
               children: [
-                TextSpan(
-                  text: '#',
-                  style: TextStyle(color: tagColorsOf(context, tag.color).hash),
-                ),
+                if (tag.emoji case final emoji?)
+                  TextSpan(text: '$emoji ')
+                else
+                  TextSpan(
+                    text: '#',
+                    style: TextStyle(color: tagHashOf(context, tag.color)),
+                  ),
                 TextSpan(text: tag.name),
               ],
             ),
@@ -346,18 +374,32 @@ class _TagMenu extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: context.density.space16,
               children: [
-                Section(
-                  label: l10n.tagColor,
-                  isBoxed: false,
-                  child: TagColorRow(
-                    value: tag.color,
-                    onChanged: (hex) => ref
-                        .read(tagsControllerProvider.notifier)
-                        .updateTag(tag.copyWith(color: hex)),
+                if (tag.emoji == null)
+                  Section(
+                    label: l10n.tagColor,
+                    isBoxed: false,
+                    child: TagColorRow(
+                      value: tag.color,
+                      onChanged: (hex) => ref
+                          .read(tagsControllerProvider.notifier)
+                          .updateTag(tag.copyWith(color: hex)),
+                    ),
                   ),
-                ),
                 GroupedList(
                   children: [
+                    GroupedListTile(
+                      icon: LucideIcons.smile,
+                      label: l10n.tagChangeIcon,
+                      onTap: () async {
+                        final tags = ref.read(tagsControllerProvider.notifier);
+                        final picked = await showEmojiSheet(
+                          context,
+                          value: tag.emoji,
+                        );
+                        if (picked == null) return;
+                        await tags.updateTag(tag.copyWith(emoji: picked.emoji));
+                      },
+                    ),
                     GroupedListTile(
                       icon: LucideIcons.pencil,
                       label: l10n.tagRename,
@@ -428,7 +470,10 @@ class _TagEditorState extends ConsumerState<_TagEditor> {
   late final TextEditingController _name = TextEditingController(
     text: widget.tag?.name ?? '',
   );
-  late String _color = widget.tag?.color ?? generateRandomTagColor();
+  late String? _color = widget.tag == null
+      ? generateRandomTagColor()
+      : widget.tag!.color;
+  late String? _emoji = widget.tag?.emoji;
   bool _busy = false;
 
   @override
@@ -443,7 +488,7 @@ class _TagEditorState extends ConsumerState<_TagEditor> {
     try {
       final controller = ref.read(tagsControllerProvider.notifier);
       if (widget.tag == null) {
-        await controller.createTag(name, color: _color);
+        await controller.createTag(name, color: _color, emoji: _emoji);
       } else {
         await controller.updateTag(widget.tag!.copyWith(name: name));
       }
@@ -471,7 +516,6 @@ class _TagEditorState extends ConsumerState<_TagEditor> {
         name.isNotEmpty &&
         !isNameTaken &&
         (widget.tag == null || name != widget.tag!.name);
-    final hash = tagColorsOf(context, _color).hash;
     final l10n = context.l10n;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -504,10 +548,10 @@ class _TagEditorState extends ConsumerState<_TagEditor> {
                       mainAxisSize: MainAxisSize.min,
                       spacing: 4,
                       children: [
-                        Icon(
-                          LucideIcons600.hash,
+                        TagIcon(
+                          emoji: _emoji,
+                          color: _color,
                           size: AnchorTokens.sizeIconSmall,
-                          color: hash,
                         ),
                         Flexible(
                           child: Text(
@@ -538,11 +582,35 @@ class _TagEditorState extends ConsumerState<_TagEditor> {
                     if (valid) _save();
                   },
                 ),
-                if (widget.tag == null)
-                  TagColorRow(
-                    value: _color,
-                    onChanged: (hex) => setState(() => _color = hex),
+                if (widget.tag == null) ...[
+                  GroupedList(
+                    children: [
+                      GroupedListTile(
+                        icon: LucideIcons.smile,
+                        label: l10n.tagIcon,
+                        value: _emoji,
+                        showChevron: true,
+                        onTap: () async {
+                          final picked = await showEmojiSheet(
+                            context,
+                            value: _emoji,
+                          );
+                          if (picked == null || !mounted) return;
+                          setState(() => _emoji = picked.emoji);
+                        },
+                      ),
+                    ],
                   ),
+                  if (_emoji == null)
+                    Section(
+                      label: l10n.tagColor,
+                      isBoxed: false,
+                      child: TagColorRow(
+                        value: _color,
+                        onChanged: (hex) => setState(() => _color = hex),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),

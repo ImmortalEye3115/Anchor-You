@@ -80,10 +80,7 @@ class NoteCardContent extends StatelessWidget {
           if (note.hasTitle)
             Padding(
               padding: EdgeInsets.only(right: checkInset),
-              // Only keeps the space for a title that is over the frost.
-              child: lock == CardLock.titled
-                  ? Opacity(opacity: 0, child: title)
-                  : title,
+              child: title,
             ),
           CardBody(
             content: note.content,
@@ -113,7 +110,40 @@ class NoteCardContent extends StatelessWidget {
     );
 
     Widget body;
-    if (list) {
+    if (lock.isFrosted) {
+      final reminder = note.reminder;
+      body = LockedCardCover(
+        title: lock == CardLock.titled
+            ? Padding(
+                padding: EdgeInsets.only(right: checkInset),
+                child: title,
+              )
+            : null,
+        foot: [
+          if (tags.isNotEmpty) _Tags(tags: tags, appearance: appearance),
+          if (reminder != null)
+            ReminderChip(
+              reminder: reminder,
+              appearance: appearance,
+              isSmall: true,
+            ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          spacing: density.space8,
+          children: [
+            if (lock != CardLock.titled) title,
+            CardBody(
+              content: note.content,
+              appearance: appearance,
+              layout: layout,
+              firstLineEndInset: 0,
+            ),
+          ],
+        ),
+      );
+    } else if (list) {
       body = Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -193,41 +223,7 @@ class NoteCardContent extends StatelessWidget {
             appearance: appearance,
             child: Stack(
               children: [
-                lock.isFrosted
-                    ? LockedCardCover(
-                        title: lock == CardLock.titled
-                            ? Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  12,
-                                  density.space12,
-                                  12 + checkInset,
-                                  0,
-                                ),
-                                child: title,
-                              )
-                            : null,
-                        reminder: note.reminder == null
-                            ? null
-                            : Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  12,
-                                  0,
-                                  12,
-                                  density.space12,
-                                ),
-                                child: Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  heightFactor: 1,
-                                  child: ReminderChip(
-                                    reminder: note.reminder!,
-                                    appearance: appearance,
-                                    isSmall: true,
-                                  ),
-                                ),
-                              ),
-                        child: body,
-                      )
-                    : body,
+                body,
                 Positioned.fill(
                   child: IgnorePointer(
                     child: AnimatedOpacity(

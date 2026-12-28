@@ -24,10 +24,10 @@ enum CardLock {
   /// Unlocked for now; a padlock in the corner says so.
   open,
 
-  /// Frosted, and says nothing about what is on it.
+  /// Frosted, but for the tags and the reminder.
   closed,
 
-  /// Frosted, but for the title.
+  /// The title shows too.
   titled;
 
   bool get isFrosted => this == closed || this == titled;
@@ -40,7 +40,6 @@ class NoteCard extends StatefulWidget {
     required this.tags,
     this.lock = CardLock.none,
     this.onRelock,
-    this.showsLockedReminder = false,
     this.layout = CardLayout.masonry,
     this.isSelecting = false,
     this.isSelected = false,
@@ -58,8 +57,6 @@ class NoteCard extends StatefulWidget {
   final VoidCallback? onRelock;
   final CardLayout layout;
   final bool isSelecting;
-  /// Whether a locked note tells when its reminder is due.
-  final bool showsLockedReminder;
   final bool isSelected;
 
   final int index;
@@ -108,12 +105,16 @@ class _NoteCardState extends State<NoteCard>
         (widget.layout == CardLayout.list && note.updatedAt != null
             ? shortDayLabel(note.updatedAt!.toLocal(), l10n)
             : null);
-    final lock = widget.lock;
+    // Without a title there is none to show.
+    final lock = widget.lock == CardLock.titled && !note.hasTitle
+        ? CardLock.closed
+        : widget.lock;
     final label = lock.isFrosted
         ? [
             l10n.lockedNote,
-            if (lock == CardLock.titled && note.hasTitle) note.title,
-            if (widget.showsLockedReminder && reminder != null)
+            if (lock == CardLock.titled) note.title,
+            for (final tag in widget.tags) l10n.tagSheetLabel(tag.name),
+            if (reminder != null)
               reminderSpokenLabel(reminder, l10n),
           ].join('. ')
         : [
@@ -146,13 +147,9 @@ class _NoteCardState extends State<NoteCard>
           key: CardRegistry.keyFor(note.id),
           child: NoteCardContent(
             note: lock.isFrosted
-                ? coveredNote(
-                    note,
-                    showsTitle: lock == CardLock.titled,
-                    showsReminder: widget.showsLockedReminder,
-                  )
+                ? coveredNote(note, showsTitle: lock == CardLock.titled)
                 : note,
-            tags: lock.isFrosted ? const [] : widget.tags,
+            tags: widget.tags,
             lock: lock,
             onRelock: widget.onRelock,
             appearance: appearance,

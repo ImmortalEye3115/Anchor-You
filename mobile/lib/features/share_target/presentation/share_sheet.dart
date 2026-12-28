@@ -504,9 +504,9 @@ class _TagChoices extends StatelessWidget {
         children: [
           for (final tag in tags)
             PillButton(
-              label: tag.name,
-              icon: LucideIcons.hash,
-              iconColor: tagColorsOf(context, tag.color).hash,
+              label: tag.emoji == null ? tag.name : tag.title,
+              icon: tag.emoji == null ? LucideIcons.hash : null,
+              iconColor: tagHashOf(context, tag.color),
               isOn: selected.contains(tag.id),
               semanticLabel: context.l10n.shareTag(tag.name),
               onPressed: () {

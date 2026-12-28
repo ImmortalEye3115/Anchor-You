@@ -12,8 +12,7 @@ class SheetChoice<T> {
     this.subtitle,
     this.detail,
     this.showChevron = false,
-    this.chevronValue,
-    this.chevronLabel,
+    this.child,
     this.isDanger = false,
     this.enabled = true,
   });
@@ -27,9 +26,8 @@ class SheetChoice<T> {
 
   final bool showChevron;
 
-  /// The answer when the chevron is tapped instead of the row.
-  final T? chevronValue;
-  final String? chevronLabel;
+  /// A setting of this choice, right below it.
+  final Widget? child;
   final bool isDanger;
   final bool enabled;
 }
@@ -73,20 +71,8 @@ Future<T?> showChoiceSheet<T>(
                   GroupedList(
                     children: [
                       for (final choice in group)
-                        GroupedListTile(
-                          icon: choice.icon,
-                          label: choice.label,
-                          subtitle: choice.subtitle,
-                          value: choice.detail,
-                          showChevron: choice.showChevron,
-                          chevronLabel: choice.chevronLabel,
-                          onChevronTap: choice.chevronValue == null
-                              ? null
-                              : () => Navigator.of(
-                                  sheet,
-                                ).pop(choice.chevronValue),
-                          isDanger: choice.isDanger,
-                          enabled: choice.enabled,
+                        _ChoiceRow(
+                          choice: choice,
                           onTap: () => Navigator.of(sheet).pop(choice.value),
                         ),
                     ],
@@ -98,4 +84,31 @@ Future<T?> showChoiceSheet<T>(
       ],
     ),
   );
+}
+
+class _ChoiceRow extends GroupedListRow {
+  const _ChoiceRow({required this.choice, required this.onTap});
+
+  final SheetChoice<Object?> choice;
+  final VoidCallback onTap;
+
+  @override
+  double get dividerStart => GroupedListTile.textStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = GroupedListTile(
+      icon: choice.icon,
+      label: choice.label,
+      subtitle: choice.subtitle,
+      value: choice.detail,
+      showChevron: choice.showChevron,
+      isDanger: choice.isDanger,
+      enabled: choice.enabled,
+      onTap: onTap,
+    );
+    final child = choice.child;
+    if (child == null) return tile;
+    return Column(mainAxisSize: MainAxisSize.min, children: [tile, child]);
+  }
 }

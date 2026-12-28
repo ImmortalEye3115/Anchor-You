@@ -9,16 +9,10 @@ import '../notes/domain/note.dart';
 
 /// What a locked note's card draws under the frost. The real words never reach
 /// the screen, so not even their length shows through; a title that may show
-/// is drawn over the frost instead, in the space kept for it here.
-Note coveredNote(
-  Note note, {
-  bool showsTitle = false,
-  bool showsReminder = false,
-}) => note.copyWith(
-  title: showsTitle && note.hasTitle ? note.title : 'Aaaaaaaa',
-  content: 'Aaaaaaa aaaa aaaaaaaa',
-  tagIds: const [],
-  reminder: showsReminder ? note.reminder : null,
+/// is drawn above the frost.
+Note coveredNote(Note note, {bool showsTitle = false}) => note.copyWith(
+  title: showsTitle ? note.title : 'Aaaaaaaa',
+  content: 'Aaaaaaa aaaa aaaaaaaa\nAaaaa aaaaaaa',
   imagePreviewData: const [],
   attachmentCount: 0,
   shareIds: null,
@@ -43,40 +37,67 @@ class LockedCardIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Icon(
     LucideIcons.lock,
-    size: AnchorTokens.space32,
-    color: context.anchor.accentStrong,
+    size: 26, // off-scale: the padlock on the frost
+    color: context.anchor.appText,
   );
 }
 
+/// The inside of a locked note's card: [child] under the frost with the padlock
+/// over it, and what may be read above and below.
 class LockedCardCover extends StatelessWidget {
-  const LockedCardCover({super.key, required this.child, this.title, this.reminder});
+  const LockedCardCover({
+    super.key,
+    required this.child,
+    this.title,
+    this.foot = const [],
+  });
 
   final Widget child;
-
-  /// Stays readable over the frost.
   final Widget? title;
 
-  /// Over the frost at the bottom of the card, like [title].
-  final Widget? reminder;
+  /// The tags and the reminder.
+  final List<Widget> foot;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.anchor;
-    return Stack(
-      children: [
-        ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
-          child: child,
+    final density = context.density;
+    return ColoredBox(
+      color: context.anchor.appText.withValues(alpha: 0.16),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: AnchorTokens.space12,
+          vertical: density.space12,
         ),
-        Positioned.fill(
-          child: ColoredBox(color: colors.appText.withValues(alpha: 0.16)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: density.space8,
+          children: [
+            ?title,
+            Stack(
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AnchorTokens.space32,
+                  ),
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
+                    child: child,
+                  ),
+                ),
+                if (!CardInFlight.of(context))
+                  const Positioned.fill(child: Center(child: LockedCardIcon())),
+              ],
+            ),
+            for (final part in foot)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                heightFactor: 1,
+                child: part,
+              ),
+          ],
         ),
-        if (!CardInFlight.of(context))
-          const Positioned.fill(child: Center(child: LockedCardIcon())),
-        if (title != null) Positioned(left: 0, right: 0, top: 0, child: title!),
-        if (reminder != null)
-          Positioned(left: 0, right: 0, bottom: 0, child: reminder!),
-      ],
+      ),
     );
   }
 }

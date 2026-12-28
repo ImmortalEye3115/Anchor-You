@@ -140,6 +140,7 @@ class SyncTagChange extends SyncChange {
     required this.baseVersion,
     required this.name,
     required this.color,
+    required this.emoji,
     required this.isDeleted,
   });
 
@@ -147,6 +148,7 @@ class SyncTagChange extends SyncChange {
   final int? baseVersion;
   final String name;
   final String? color;
+  final String? emoji;
   final bool isDeleted;
 
   @override
@@ -154,7 +156,10 @@ class SyncTagChange extends SyncChange {
 
   @override
   int get approximateBytes =>
-      name.length + (color?.length ?? 0) + _changeOverheadBytes;
+      name.length +
+      (color?.length ?? 0) +
+      (emoji?.length ?? 0) +
+      _changeOverheadBytes;
 
   @override
   Map<String, dynamic> toJson() => {
@@ -163,6 +168,7 @@ class SyncTagChange extends SyncChange {
     if (baseVersion != null) 'baseVersion': baseVersion,
     'name': name,
     'color': color,
+    'emoji': emoji,
     'isDeleted': isDeleted,
   };
 }

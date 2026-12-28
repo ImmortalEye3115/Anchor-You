@@ -1249,7 +1249,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tagColor => 'Color';
+  String get tagColor => 'Hashtag color';
+
+  @override
+  String get tagColorDefault => 'Default';
+
+  @override
+  String get tagIcon => 'Icon';
+
+  @override
+  String get tagChangeIcon => 'Change icon';
+
+  @override
+  String get tagNoEmoji => 'No emoji';
+
+  @override
+  String get emojiSearch => 'Search, or paste an emoji';
+
+  @override
+  String get emojiNoneFound => 'No emoji found';
 
   @override
   String get tagRename => 'Rename tag';
@@ -2795,23 +2813,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockNeedsScreenLock => 'Set up a screen lock on this phone first';
 
   @override
-  String get lockOptions => 'Lock options';
-
-  @override
   String get lockShowTitle => 'Show title';
 
   @override
-  String get lockShowTitleHelp => 'The rest of the note stays frosted.';
-
-  @override
-  String get lockHideFromSearch => 'Hide from search';
-
-  @override
-  String get lockHideFromSearchHelp =>
-      'When off, search finds the title, never the text.';
-
-  @override
-  String get lockThisNote => 'Lock note';
+  String get lockShowTitleHelp =>
+      'The title stays visible, and the note will still appear in search results.';
 
   @override
   String get lockSoon => 'Locking your notes in 30 seconds';

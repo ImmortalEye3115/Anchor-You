@@ -2155,8 +2155,44 @@ abstract class AppLocalizations {
   /// Section label for the color choices of a tag.
   ///
   /// In en, this message translates to:
-  /// **'Color'**
+  /// **'Hashtag color'**
   String get tagColor;
+
+  /// The plain gray color of a tag’s hashtag.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get tagColorDefault;
+
+  /// Row of a new tag that opens the emoji for it, and the title of that sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get tagIcon;
+
+  /// Row of a tag’s menu that opens the emoji for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Change icon'**
+  String get tagChangeIcon;
+
+  /// Choice that gives a tag the plain hashtag back.
+  ///
+  /// In en, this message translates to:
+  /// **'No emoji'**
+  String get tagNoEmoji;
+
+  /// Hint of the search over the emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Search, or paste an emoji'**
+  String get emojiSearch;
+
+  /// Shown when a search over the emoji finds none.
+  ///
+  /// In en, this message translates to:
+  /// **'No emoji found'**
+  String get emojiNoneFound;
 
   /// Row in a tag’s sheet that renames it, and title of the rename sheet.
   ///
@@ -4288,12 +4324,6 @@ abstract class AppLocalizations {
   /// **'Set up a screen lock on this phone first'**
   String get lockNeedsScreenLock;
 
-  /// Title of the sheet with the choices for a note's lock, and the label of the chevron that opens it.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock options'**
-  String get lockOptions;
-
   /// Switch that keeps a locked note's title readable.
   ///
   /// In en, this message translates to:
@@ -4303,26 +4333,8 @@ abstract class AppLocalizations {
   /// Under the Show title switch.
   ///
   /// In en, this message translates to:
-  /// **'The rest of the note stays frosted.'**
+  /// **'The title stays visible, and the note will still appear in search results.'**
   String get lockShowTitleHelp;
-
-  /// Switch that keeps a search from finding a locked note.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide from search'**
-  String get lockHideFromSearch;
-
-  /// Under the Hide from search switch.
-  ///
-  /// In en, this message translates to:
-  /// **'When off, search finds the title, never the text.'**
-  String get lockHideFromSearchHelp;
-
-  /// Button that locks the note with the choices above it.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock note'**
-  String get lockThisNote;
 
   /// Notice shortly before unlocked notes lock by themselves.
   ///

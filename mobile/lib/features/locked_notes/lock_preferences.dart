@@ -58,19 +58,15 @@ final lockDefaultsProvider = AsyncNotifierProvider<LockDefaults, LockOptions>(
 class LockDefaults extends AsyncNotifier<LockOptions> {
   static const _path = '/api/preferences';
   static const _title = 'lockShowsTitle';
-  static const _searchable = 'lockIsSearchable';
 
   @override
   Future<LockOptions> build() async {
     final userId = ref.watch(activeUserIdProvider);
     final saved = await ref
         .read(preferencesRepositoryProvider)
-        .getLockDefaults();
+        .getLockShowsTitle();
     if (userId != null) unawaited(refresh());
-    return LockOptions(
-      showsTitle: saved?.showsTitle ?? false,
-      isSearchable: saved?.isSearchable ?? false,
-    );
+    return LockOptions(showsTitle: saved ?? false);
   }
 
   Future<void> refresh() async {
@@ -80,12 +76,7 @@ class LockDefaults extends AsyncNotifier<LockOptions> {
           .get<Object?>(_path);
       final data = response.data;
       if (!ref.mounted || data is! Map) return;
-      await _keep(
-        LockOptions(
-          showsTitle: data[_title] == true,
-          isSearchable: data[_searchable] == true,
-        ),
-      );
+      await _keep(LockOptions(showsTitle: data[_title] == true));
     } on DioException {
       // Offline, or a server without this; the copy here stays.
     }
@@ -100,10 +91,7 @@ class LockDefaults extends AsyncNotifier<LockOptions> {
           .read(dioProvider)
           .patch<void>(
             _path,
-            data: {
-              _title: options.showsTitle,
-              _searchable: options.isSearchable,
-            },
+            data: {_title: options.showsTitle},
           );
     } on DioException {
       if (ref.mounted) state = AsyncData(before);
@@ -117,9 +105,6 @@ class LockDefaults extends AsyncNotifier<LockOptions> {
     state = AsyncData(options);
     await ref
         .read(preferencesRepositoryProvider)
-        .setLockDefaults(
-          showsTitle: options.showsTitle,
-          isSearchable: options.isSearchable,
-        );
+        .setLockShowsTitle(options.showsTitle);
   }
 }

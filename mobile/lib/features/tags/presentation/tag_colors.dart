@@ -17,3 +17,9 @@ String tagPaletteOf(String? stored) {
 
 AnchorTagColors tagColorsOf(BuildContext context, String? stored) =>
     context.anchor.tags[tagPaletteOf(stored)]!;
+
+/// The color of a tag's “#”: plain gray until one is picked.
+Color tagHashOf(BuildContext context, String? stored) =>
+    stored == null || stored.isEmpty
+    ? context.anchor.appMuted
+    : tagColorsOf(context, stored).hash;

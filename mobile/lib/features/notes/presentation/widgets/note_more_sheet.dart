@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/widgets/child_switch_row.dart';
 import '../../../../core/widgets/choice_sheet.dart';
 import '../../../../l10n/l10n.dart';
 import '../note_actions.dart';
@@ -9,6 +10,8 @@ Future<NoteAction?> showNoteMoreSheet(
   BuildContext context, {
   required bool isPinned,
   bool isLocked = false,
+  bool showsTitle = false,
+  ValueChanged<bool>? onShowTitle,
   required bool isOwner,
   required bool isArchived,
   required bool canSeeHistory,
@@ -30,9 +33,13 @@ Future<NoteAction?> showNoteMoreSheet(
         value: NoteAction.lock,
         icon: isLocked ? LucideIcons.lockOpen : LucideIcons.lock,
         label: isLocked ? l10n.actionRemoveLock : l10n.actionLock,
-        showChevron: true,
-        chevronValue: NoteAction.lockOptions,
-        chevronLabel: l10n.lockOptions,
+        child: isLocked && onShowTitle != null
+            ? ChildSwitchRow(
+                label: l10n.lockShowTitle,
+                value: showsTitle,
+                onChanged: onShowTitle,
+              )
+            : null,
       ),
       if (isOwner)
         SheetChoice(

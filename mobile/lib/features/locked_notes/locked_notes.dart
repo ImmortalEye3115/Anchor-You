@@ -11,50 +11,40 @@ import '../tags/domain/tag.dart';
 
 /// Notes are locked by a tag with this name. A tag already syncs, works
 /// offline and is in every backup; the app just never lists this one or the
-/// two for the lock's choices. The names must match `LOCK_TAGS` on the server
+/// one for the lock's choice. The names must match `LOCK_TAGS` on the server
 /// and `LOCK_TAG_NAMES` in the web app.
 const lockTagName = 'Hidden (Anchor You)';
 const showTitleTagName = 'Show title (Anchor You)';
-const searchableTagName = 'Searchable (Anchor You)';
 
-const _lockTagNames = {lockTagName, showTitleTagName, searchableTagName};
+/// No longer a choice: only a title that shows can be found. A tag from before
+/// is still kept out of sight and taken off.
+const _searchableTagName = 'Searchable (Anchor You)';
+
+const _lockTagNames = {lockTagName, showTitleTagName, _searchableTagName};
 const _lockTagColor = '#90A4AE';
 
 bool isLockTag(Tag tag) => _lockTagNames.contains(tag.name);
 
 @immutable
 class LockOptions {
-  const LockOptions({this.showsTitle = false, this.isSearchable = false});
+  const LockOptions({this.showsTitle = false});
 
-  /// The title stays readable on the card and in reminders.
+  /// The title stays readable on the card and in reminders, and a search finds
+  /// the note by it.
   final bool showsTitle;
-
-  /// A search finds the note, by its title only.
-  final bool isSearchable;
-
-  LockOptions copyWith({bool? showsTitle, bool? isSearchable}) => LockOptions(
-    showsTitle: showsTitle ?? this.showsTitle,
-    isSearchable: isSearchable ?? this.isSearchable,
-  );
 
   @override
   bool operator ==(Object other) =>
-      other is LockOptions &&
-      other.showsTitle == showsTitle &&
-      other.isSearchable == isSearchable;
+      other is LockOptions && other.showsTitle == showsTitle;
 
   @override
-  int get hashCode => Object.hash(showsTitle, isSearchable);
+  int get hashCode => showsTitle.hashCode;
 }
 
 /// The ids of the tags that lock notes.
 @immutable
 class LockTags {
-  const LockTags({
-    this.lock = const {},
-    this.showTitle = const {},
-    this.searchable = const {},
-  });
+  const LockTags({this.lock = const {}, this.showTitle = const {}});
 
   factory LockTags.of(List<Tag> tags) {
     Set<String> named(String name) => {
@@ -64,26 +54,22 @@ class LockTags {
     return LockTags(
       lock: named(lockTagName),
       showTitle: named(showTitleTagName),
-      searchable: named(searchableTagName),
     );
   }
 
   final Set<String> lock;
   final Set<String> showTitle;
-  final Set<String> searchable;
 
   @override
   bool operator ==(Object other) =>
       other is LockTags &&
       setEquals(other.lock, lock) &&
-      setEquals(other.showTitle, showTitle) &&
-      setEquals(other.searchable, searchable);
+      setEquals(other.showTitle, showTitle);
 
   @override
   int get hashCode => Object.hash(
     Object.hashAllUnordered(lock),
     Object.hashAllUnordered(showTitle),
-    Object.hashAllUnordered(searchable),
   );
 }
 
@@ -99,10 +85,8 @@ final lockTagsProvider = StreamProvider<LockTags>(
 extension NoteLock on Note {
   bool isLockedBy(LockTags tags) => tagIds.any(tags.lock.contains);
 
-  LockOptions lockOptionsBy(LockTags tags) => LockOptions(
-    showsTitle: tagIds.any(tags.showTitle.contains),
-    isSearchable: tagIds.any(tags.searchable.contains),
-  );
+  LockOptions lockOptionsBy(LockTags tags) =>
+      LockOptions(showsTitle: tagIds.any(tags.showTitle.contains));
 }
 
 /// The notes with locked ones left out, for the home screen widget.
@@ -169,7 +153,6 @@ class LockedNotes {
     final wanted = {
       lockTagName,
       if (options.showsTitle) showTitleTagName,
-      if (options.isSearchable) searchableTagName,
     };
     final unwantedIds = [
       for (final tag in stored)

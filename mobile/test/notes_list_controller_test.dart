@@ -75,7 +75,7 @@ void main() {
         notesProvider.overrideWith((ref) => Stream.value(active ?? notes)),
         lockTagsProvider.overrideWith(
           (ref) => Stream.value(
-            const LockTags(lock: {'h'}, searchable: {'f'}),
+            const LockTags(lock: {'h'}, showTitle: {'f'}),
           ),
         ),
         allActiveNotesProvider.overrideWith(
@@ -192,7 +192,7 @@ void main() {
     expect(shown.notes.map((n) => n.id), ['n3']);
   });
 
-  test('a search finds a locked note only by its title, when it may', () async {
+  test('a search finds a locked note only by a title that shows', () async {
     final container = containerWith(
       active: [
         notes[0].copyWith(tagIds: const ['h']),

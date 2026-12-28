@@ -41,6 +41,7 @@ class TagsRepository {
             id: created.id,
             name: created.name,
             color: drift.Value(created.color),
+            emoji: drift.Value(created.emoji),
             updatedAt: drift.Value(created.updatedAt),
             isSynced: const drift.Value(false),
             localRev: const drift.Value(1),
@@ -63,6 +64,7 @@ class TagsRepository {
         TagsCompanion(
           name: drift.Value(tag.name),
           color: drift.Value(tag.color),
+          emoji: drift.Value(tag.emoji),
           updatedAt: drift.Value(DateTime.now().toUtc()),
           isSynced: const drift.Value(false),
           localRev: drift.Value(prior.localRev + 1),
@@ -107,6 +109,7 @@ class TagsRepository {
       id: row.id,
       name: row.name,
       color: row.color,
+      emoji: row.emoji,
       updatedAt: row.updatedAt,
       isSynced: row.isSynced,
       isDeleted: row.isDeleted,

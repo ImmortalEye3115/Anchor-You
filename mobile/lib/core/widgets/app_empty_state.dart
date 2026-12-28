@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_typography.dart';
 import '../theme/context_extensions.dart';
-import '../theme/tokens/anchor_tokens.dart';
 
 enum EmptyStateKind {
   notes,
@@ -29,8 +28,6 @@ class EmptyStateIllustration extends StatelessWidget {
         size: const Size(132, 96),
         painter: _IllustrationPainter(
           kind: kind,
-          yellow: colors.notes['yellow']!,
-          blue: colors.notes['blue']!,
           surface: colors.appSurface,
           border: colors.appBorder,
           muted: colors.appMuted,
@@ -44,8 +41,6 @@ class EmptyStateIllustration extends StatelessWidget {
 class _IllustrationPainter extends CustomPainter {
   _IllustrationPainter({
     required this.kind,
-    required this.yellow,
-    required this.blue,
     required this.surface,
     required this.border,
     required this.muted,
@@ -53,8 +48,6 @@ class _IllustrationPainter extends CustomPainter {
   });
 
   final EmptyStateKind kind;
-  final AnchorNoteColors yellow;
-  final AnchorNoteColors blue;
   final Color surface;
   final Color border;
   final Color muted;
@@ -66,8 +59,9 @@ class _IllustrationPainter extends CustomPainter {
     double radius,
     double degrees,
     Offset around,
-    AnchorNoteColors colors,
+    double tint,
   ) {
+    Color tinted(double share) => Color.lerp(surface, accent, share)!;
     canvas
       ..save()
       ..translate(around.dx, around.dy)
@@ -75,11 +69,11 @@ class _IllustrationPainter extends CustomPainter {
       ..translate(-around.dx, -around.dy);
     final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
     canvas
-      ..drawRRect(rrect, Paint()..color = colors.bg)
+      ..drawRRect(rrect, Paint()..color = tinted(tint))
       ..drawRRect(
         rrect.deflate(0.5),
         Paint()
-          ..color = colors.border
+          ..color = tinted(tint + 0.22)
           ..style = PaintingStyle.stroke,
       )
       ..restore();
@@ -94,7 +88,7 @@ class _IllustrationPainter extends CustomPainter {
       10,
       -9,
       const Offset(40, 51),
-      yellow,
+      0.26,
     );
     _note(
       canvas,
@@ -102,7 +96,7 @@ class _IllustrationPainter extends CustomPainter {
       10,
       8,
       const Offset(97, 46),
-      blue,
+      0.42,
     );
     final front = RRect.fromRectAndRadius(
       const Rect.fromLTWH(44, 26, 56, 64),
@@ -236,7 +230,6 @@ class _IllustrationPainter extends CustomPainter {
   bool shouldRepaint(_IllustrationPainter old) =>
       old.kind != kind ||
       old.surface != surface ||
-      old.yellow.bg != yellow.bg ||
       old.accent != accent;
 }
 

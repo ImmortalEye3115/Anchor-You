@@ -277,7 +277,6 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
             : CardLock.closed,
         onRelock: () =>
             ref.read(unlockedNotesProvider.notifier).relock(note.id),
-        showsLockedReminder: folder == NoteFolder.reminders,
         layout: layout,
         isSelecting: isSelecting,
         isSelected: selectedIds.contains(note.id),
@@ -292,7 +291,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
     );
 
     final page = AppScaffold(
-      title: tag == null ? folder.titleIn(context.l10n) : '#${tag.name}',
+      title: tag == null ? folder.titleIn(context.l10n) : tag.title,
       isTall: true,
       largeTitle: isSelecting
           ? null

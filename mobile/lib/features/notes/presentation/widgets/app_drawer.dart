@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 
 import '../../../../core/motion/haptics.dart';
 import '../../../../core/motion/springs.dart';
@@ -17,8 +16,8 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../auth/presentation/auth_controller.dart';
 import '../../../tags/domain/tag.dart';
-import '../../../tags/presentation/tag_colors.dart';
 import '../../../tags/presentation/tags_controller.dart';
+import '../../../tags/presentation/widgets/tag_icon.dart';
 import '../../../tags/presentation/widgets/tag_sheets.dart';
 import '../../domain/note.dart';
 import '../note_folder.dart';
@@ -196,10 +195,12 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                             key: _key(t.id),
                             leading: SizedBox(
                               width: AnchorTokens.sizeIconMedium,
-                              child: Icon(
-                                LucideIcons600.hash,
-                                size: AnchorTokens.sizeIconSmall,
-                                color: tagColorsOf(context, t.color).hash,
+                              child: Center(
+                                child: TagIcon(
+                                  emoji: t.emoji,
+                                  color: t.color,
+                                  size: AnchorTokens.sizeIconSmall,
+                                ),
                               ),
                             ),
                             label: t.name,

@@ -12,7 +12,7 @@ import '../../../../l10n/l10n.dart';
 import '../../../reminders/domain/reminder_times.dart';
 import '../../../reminders/presentation/reminder_labels.dart';
 import '../../../tags/domain/tag.dart';
-import '../../../tags/presentation/tag_colors.dart';
+import '../../../tags/presentation/widgets/tag_icon.dart';
 import '../../domain/note.dart';
 import 'note_surface.dart';
 
@@ -34,7 +34,6 @@ class TagChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hash = tagColorsOf(context, tag.color).hash;
     final chip = _ChipShell(
       appearance: appearance,
       isSmall: isSmall,
@@ -43,10 +42,11 @@ class TagChip extends StatelessWidget {
           ? null
           : const EdgeInsets.fromLTRB(9, 0, 4, 0), // off-scale: chip
       children: [
-        Icon(
-          isSmall ? LucideIcons600.hash : LucideIcons500.hash,
+        TagIcon(
+          emoji: tag.emoji,
+          color: tag.color,
+          hash: isSmall ? LucideIcons600.hash : LucideIcons500.hash,
           size: isSmall ? 11 : 12, // off-scale: chip
-          color: hash,
         ),
         Flexible(
           child: Text(

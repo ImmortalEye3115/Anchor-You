@@ -124,29 +124,14 @@ class PreferencesRepository {
   }
 
   /// Null until the account's choice was read once.
-  Future<({bool showsTitle, bool isSearchable})?> getLockDefaults() async {
-    final showsTitle = await _storage.read(key: StorageKeys.lockShowsTitle);
-    if (showsTitle == null) return null;
-    final isSearchable = await _storage.read(key: StorageKeys.lockIsSearchable);
-    return (
-      showsTitle: showsTitle == 'true',
-      isSearchable: isSearchable == 'true',
-    );
-  }
+  Future<bool?> getLockShowsTitle() async =>
+      switch (await _storage.read(key: StorageKeys.lockShowsTitle)) {
+        final saved? => saved == 'true',
+        null => null,
+      };
 
-  Future<void> setLockDefaults({
-    required bool showsTitle,
-    required bool isSearchable,
-  }) async {
-    await _storage.write(
-      key: StorageKeys.lockShowsTitle,
-      value: '$showsTitle',
-    );
-    await _storage.write(
-      key: StorageKeys.lockIsSearchable,
-      value: '$isSearchable',
-    );
-  }
+  Future<void> setLockShowsTitle(bool showsTitle) =>
+      _storage.write(key: StorageKeys.lockShowsTitle, value: '$showsTitle');
 
   Future<String?> getDisplayDensity() =>
       _storage.read(key: StorageKeys.displayDensity);
