@@ -5,7 +5,6 @@ import {
   ArchiveRestore,
   ArrowLeft,
   Bell,
-  BellRing,
   Check,
   ChevronRight,
   CircleAlert,
@@ -25,7 +24,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import * as React from "react";
-import { MarkdownIcon } from "@/components/icons";
+import { BellRingFilledIcon, MarkdownIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -97,6 +96,10 @@ interface NoteEditorHeaderProps {
   checklist?: ChecklistActions;
 }
 
+/** Buttons whose icon fills when they are on, which needs no box around it. */
+const FILLED =
+  "aria-pressed:bg-transparent aria-pressed:shadow-none aria-pressed:hover:bg-note-surface";
+
 export function NoteEditorHeader(props: NoteEditorHeaderProps) {
   const [reminderOpen, setReminderOpen] = React.useState(false);
   const [submenu, setSubmenu] = React.useState<"lock" | "copy" | null>(null);
@@ -156,6 +159,7 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
               <IconButton
                 label="Markdown"
                 aria-pressed={props.isMarkdown}
+                className={FILLED}
                 onClick={props.onToggleMarkdown}
               >
                 <MarkdownIcon isFilled={props.isMarkdown} />
@@ -190,10 +194,10 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                     label={bellLabel}
                     className={cn(
                       props.reminder &&
-                        (late ? "text-late" : "text-accent-strong"),
+                        (late ? "text-late" : "text-foreground"),
                     )}
                   >
-                    {late ? <BellRing /> : <Bell />}
+                    {props.reminder ? <BellRingFilledIcon /> : <Bell />}
                   </IconButton>
                 </PopoverTrigger>
               </Tip>
@@ -213,6 +217,7 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                 aria-pressed={props.isPinned}
                 onClick={props.onTogglePin}
                 className={cn(
+                  FILLED,
                   "max-md:hidden aria-pressed:[&_svg]:fill-current",
                   afterSave,
                 )}

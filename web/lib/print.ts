@@ -16,6 +16,12 @@ export async function printPage(
   const page = frame.contentDocument;
   const view = frame.contentWindow;
   if (!page || !view) throw new Error("No page to print");
+  // Browsers print the address at the edge of the paper. Written like this the
+  // page takes the app's instead of about:blank; the note's own is too long.
+  page.open();
+  page.write("<!doctype html><title></title>");
+  page.close();
+  view.history.replaceState(null, "", "/");
 
   const root = page.documentElement;
   root.lang = "en";
