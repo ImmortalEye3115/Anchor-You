@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/notes/domain/note.dart';
+import 'package:anchor/features/notes/presentation/widgets/card_body.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_card.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_more_sheet.dart';
 import 'package:anchor/features/tags/domain/tag.dart';
