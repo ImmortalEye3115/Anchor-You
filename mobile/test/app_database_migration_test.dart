@@ -21,6 +21,7 @@ void main() {
     for (final column in columns) {
       await db.customStatement('ALTER TABLE notes DROP COLUMN $column');
     }
+    await db.customStatement('ALTER TABLE tags DROP COLUMN emoji');
   }
 
   Future<void> withDatabase(Future<void> Function(AppDatabase db) body) async {
@@ -258,6 +259,26 @@ void main() {
       final note = await db.select(db.notes).getSingle();
       expect(note.reminderAt, '2026-12-29T09:00');
       expect(note.reminderResetsChecklist, isFalse);
+      expect((await db.select(db.syncState).getSingle()).cursor, isNull);
+    });
+  });
+
+  test('a database from before tag emoji keeps its tags and downloads the '
+      'feed again', () async {
+    await withDatabase((db) async {
+      await db
+          .into(db.tags)
+          .insert(TagsCompanion.insert(id: 't1', name: 'shop'));
+      await db
+          .into(db.syncState)
+          .insert(const SyncStateCompanion(cursor: Value('cursor-42')));
+      await dropColumns(db, const []);
+      await db.customStatement('PRAGMA user_version = 13');
+    });
+
+    await withDatabase((db) async {
+      final tag = await db.select(db.tags).getSingle();
+      expect((tag.name, tag.emoji), ('shop', null));
       expect((await db.select(db.syncState).getSingle()).cursor, isNull);
     });
   });

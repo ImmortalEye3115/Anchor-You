@@ -61,7 +61,7 @@ class _FakeLock implements ScreenLock {
 }
 
 const _lockTag = Tag(id: 'h', name: lockTagName);
-const _lockTags = LockTags(lock: {'h'}, showTitle: {'s'}, );
+const _lockTags = LockTags(lock: {'h'}, showTitle: {'s'});
 const _secret = Note(
   id: 'n1',
   title: 'Birthday surprise',
