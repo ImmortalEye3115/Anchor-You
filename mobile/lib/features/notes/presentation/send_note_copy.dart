@@ -10,6 +10,8 @@ import '../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/choice_sheet.dart';
 import '../../../l10n/l10n.dart';
+import '../../look/font_files.dart';
+import '../../look/look_controller.dart';
 import '../data/note_copy_files.dart';
 import '../data/repository/attachment_file_provider.dart';
 import '../data/repository/note_attachments_repository.dart';
@@ -128,6 +130,7 @@ Future<ShareParams> _copyOf(
         files: [XFile(file.path, mimeType: 'application/zip')],
       );
     case CopyFormat.pdf:
+      final look = ref.read(lookControllerProvider);
       final file = await writePdfCopy(
         name,
         title: note.title.trim(),
@@ -140,6 +143,8 @@ Future<ShareParams> _copyOf(
               name: color.fill.toARGB32(),
           },
         ),
+        fonts: await fontFilesOf(look),
+        scale: look.font.editorScale,
       );
       return ShareParams(
         files: [XFile(file.path, mimeType: 'application/pdf')],

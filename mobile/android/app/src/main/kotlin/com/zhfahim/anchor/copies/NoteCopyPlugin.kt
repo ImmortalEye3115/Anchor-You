@@ -55,7 +55,9 @@ class NoteCopyPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun writePdf(call: MethodCall, file: File) {
         val blocks = call.argument<List<Map<String, Any?>>>("blocks").orEmpty()
-        NotePdf().use { pdf ->
+        val face = noteTypeface(call.argument<List<String>>("fonts").orEmpty().map(::File))
+        val scale = call.argument<Double>("scale")?.toFloat() ?: 1f
+        NotePdf(face, scale).use { pdf ->
             pdf.title(call.argument<String>("title").orEmpty())
             blocks.forEach(pdf::add)
             file.outputStream().use(pdf::writeTo)

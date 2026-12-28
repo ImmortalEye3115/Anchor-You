@@ -28,8 +28,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Lays a note out on A4 pages, in points, black on white. */
-class NotePdf : Closeable {
+/** Lays a note out on A4 pages, in points, black on white, in [face]. */
+class NotePdf(private val face: Typeface, private val scale: Float) : Closeable {
 
     private val document = PdfDocument()
     private var page: PdfDocument.Page? = null
@@ -157,12 +157,13 @@ class NotePdf : Closeable {
         top: Float,
         paint: TextPaint,
     ) {
-        val line = paint.fontSpacing * SPACING
-        val middle = top + line / 2f
+        val baseline = top - paint.fontMetrics.top
+        // Halfway up the capitals.
+        val middle = baseline - paint.textSize * 0.35f
         when (type) {
             "ordered" -> {
                 val text = paint(BODY, MUTED).apply { textAlign = Paint.Align.RIGHT }
-                canvas.drawText(number.orEmpty(), x + MARKER - 5f, top - paint.fontMetrics.top, text)
+                canvas.drawText(number.orEmpty(), x + MARKER - 5f, baseline, text)
             }
             "bullet" -> {
                 val dot = if (level % 2 == 0) fill(INK) else stroke(INK, 0.9f)
@@ -253,9 +254,9 @@ class NotePdf : Closeable {
 
     private fun paint(size: Float, color: Int = INK, isBold: Boolean = false) =
         TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            textSize = size
+            textSize = size * scale
             this.color = color
-            typeface = if (isBold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            typeface = if (isBold) Typeface.create(face, Typeface.BOLD) else face
         }
 
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }

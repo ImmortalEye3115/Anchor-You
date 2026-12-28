@@ -36,16 +36,21 @@ Future<File> writeZipCopy(
   return file;
 }
 
+/// Set in the font of the files in [fonts]; in the phone's own without any.
 Future<File> writePdfCopy(
   String name, {
   required String title,
   required List<Map<String, Object?>> blocks,
+  List<String> fonts = const [],
+  double scale = 1,
 }) async {
   final file = File(path.join((await _emptyFolder()).path, '$name.pdf'));
   await _channel.invokeMethod<void>('pdf', {
     'path': file.path,
     'title': title,
     'blocks': blocks,
+    'fonts': fonts,
+    'scale': scale,
   });
   return file;
 }

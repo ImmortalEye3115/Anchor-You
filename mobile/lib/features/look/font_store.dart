@@ -23,6 +23,17 @@ abstract final class FontStore {
     p.join((await getApplicationSupportDirectory()).path, 'fonts'),
   );
 
+  /// The files of [font] that are on this phone.
+  static Future<List<String>> filesOf(UploadedFont font) async {
+    final folder = await _folderOf(font.id);
+    return [
+      for (final file in font.files)
+        if (File(p.join(folder.path, file.id)) case final saved
+            when saved.existsSync())
+          saved.path,
+    ];
+  }
+
   /// Null when the font isn't here and [dio] can't fetch it either.
   static Future<NoteFont?> load(UploadedFont font, {Dio? dio}) async {
     if (_loaded[font.id] case final loaded?) return loaded;

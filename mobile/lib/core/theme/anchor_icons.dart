@@ -9,4 +9,7 @@ abstract final class AnchorIcons {
 
   /// The same with the letters cut out of a solid box.
   static const markdownFilled = IconData(0xe001, fontFamily: 'Anchor Icons');
+
+  /// Lucide's bellRing (ISC License) with the bell and its clapper filled.
+  static const bellRingFilled = IconData(0xe002, fontFamily: 'Anchor Icons');
 }

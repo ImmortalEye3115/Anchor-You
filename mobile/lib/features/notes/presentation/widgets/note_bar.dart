@@ -167,7 +167,6 @@ class _ReminderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.anchor;
     final reminder = this.reminder;
     if (reminder == null) {
       return BarButton(
@@ -176,11 +175,10 @@ class _ReminderButton extends StatelessWidget {
         onPressed: onPressed,
       );
     }
-    final isOverdue = isReminderOverdue(reminder);
     return BarButton(
-      icon: isOverdue ? LucideIcons.bellRing : LucideIcons.bell,
+      icon: AnchorIcons.bellRingFilled,
       label: reminderSpokenLabel(reminder, context.l10n),
-      color: isOverdue ? colors.statusLate : colors.accentStrong,
+      color: isReminderOverdue(reminder) ? context.anchor.statusLate : null,
       onPressed: onPressed,
     );
   }
