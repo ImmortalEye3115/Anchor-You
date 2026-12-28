@@ -38,7 +38,7 @@ class ShareContext {
           'id': tag.id,
           'name': tag.name,
           'color': tag.color,
-          if (tag.emoji case final emoji?) 'emoji': emoji,
+          'emoji': ?tag.emoji,
         },
     ],
   };

@@ -99,7 +99,7 @@ class _EmojiSheetState extends ConsumerState<_EmojiSheet> {
     final density = context.density;
     final groups = ref.watch(emojiProvider).value ?? const <EmojiGroup>[];
     final query = _query.text.trim();
-    final pasted = readEmoji(query);
+    final pasted = readEmoji(groups, query);
     final found = pasted == null
         ? searchEmoji(groups, query)
         : [EmojiItem(pasted, pasted, '')];

@@ -7,12 +7,12 @@ void main() {
   final groups = parseEmoji(File('assets/emoji.json').readAsStringSync());
 
   test('reads one emoji and nothing else', () {
-    expect(readEmoji(' 🛒 '), '🛒');
-    expect(readEmoji('👩🏽‍🚀'), '👩🏽‍🚀');
-    expect(readEmoji('🇦🇺'), '🇦🇺');
-    expect(readEmoji('1️⃣'), '1️⃣');
+    expect(readEmoji(groups, ' 🛒 '), '🛒');
+    expect(readEmoji(groups, '👩🏽‍🚀'), '👩🏽‍🚀');
+    expect(readEmoji(groups, '🇦🇺'), '🇦🇺');
+    expect(readEmoji(groups, '1️⃣'), '1️⃣');
     for (final text in ['', 'a', '1', '🛒🛒', '🛒 a']) {
-      expect(readEmoji(text), isNull, reason: text);
+      expect(readEmoji(groups, text), isNull, reason: text);
     }
   });
 

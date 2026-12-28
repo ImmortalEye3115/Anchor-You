@@ -33,17 +33,20 @@ List<EmojiGroup> parseEmoji(String json) => [
       ]),
 ];
 
-final _picture = RegExp(
-  r'^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2}'
-  r'|[0-9#*]\uFE0F?\u20E3)',
-  unicode: true,
-);
+/// Skin tones, and the mark that asks for a picture instead of a letter.
+final _variants = RegExp('[\u{1F3FB}-\u{1F3FF}\u{FE0F}]', unicode: true);
 
-/// The text when it is one emoji and nothing else, as the server takes it.
-String? readEmoji(String text) {
+/// The text when it is one of the emoji, in any skin tone, and nothing else.
+String? readEmoji(List<EmojiGroup> groups, String text) {
   final typed = text.trim();
-  if (!_picture.hasMatch(typed) || typed.length > 32) return null;
-  return typed.characters.length == 1 ? typed : null;
+  if (typed.isEmpty || typed.length > 32) return null;
+  final plain = typed.replaceAll(_variants, '');
+  final isKnown = groups.any(
+    (group) => group.items.any(
+      (item) => item.emoji.replaceAll(_variants, '') == plain,
+    ),
+  );
+  return isKnown && typed.characters.length == 1 ? typed : null;
 }
 
 final _spaces = RegExp(r'\s+');
