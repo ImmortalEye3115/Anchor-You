@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:anchor/core/theme/app_theme.dart';
@@ -7,6 +8,7 @@ import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/presentation/widgets/card_body.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_card.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_more_sheet.dart';
+import 'package:anchor/features/tags/domain/emoji.dart';
 import 'package:anchor/features/tags/domain/tag.dart';
 import 'package:anchor/features/tags/presentation/tags_controller.dart';
 import 'package:anchor/features/tags/presentation/widgets/emoji_sheet.dart';
@@ -72,6 +74,11 @@ void main() {
         child: ProviderScope(
           overrides: [
             tagsControllerProvider.overrideWith(_Tags.new),
+            emojiProvider.overrideWith(
+              (ref) => parseEmoji(
+                File('assets/emoji.json').readAsStringSync(),
+              ),
+            ),
             tagNoteCountsProvider.overrideWithValue(const {'t1': 2}),
           ],
           child: MaterialApp(
@@ -94,7 +101,7 @@ void main() {
                           SizedBox(
                             width: 180,
                             child: NoteCard(
-                              note: note,
+                              note: note.copyWith(id: lock.name),
                               tags: _tags,
                               lock: lock,
                             ),
@@ -122,7 +129,7 @@ void main() {
         ),
       ),
     );
-    await pump(AppTheme.dark());
+    await pump(AppTheme.light());
     await tester.pumpAndSettle();
     await shot('a');
     showNoteMoreSheet(
@@ -148,5 +155,8 @@ void main() {
     showEmojiSheet(page, value: '😃').ignore();
     await tester.pumpAndSettle();
     await shot('d');
+    await tester.enterText(find.byType(TextField), 'cat');
+    await tester.pumpAndSettle();
+    await shot('e');
   });
 }
