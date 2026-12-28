@@ -71,6 +71,7 @@ export async function importNotes(
   const palette = tags.map((tag) => ({
     name: tag.name,
     ...(tag.color ? { color: tag.color } : {}),
+    ...(tag.emoji ? { emoji: tag.emoji } : {}),
   }));
   return api
     .post("api/import/notes", {

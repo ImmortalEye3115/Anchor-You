@@ -31,7 +31,6 @@ export function LockedNotesSection() {
   const defaults = useQuery(lockDefaultsQuery);
   const { locks, setLockAfter } = usePreferencesStore();
   const [titleStatus, setTitleStatus] = useSaveStatus();
-  const [searchStatus, setSearchStatus] = useSaveStatus();
 
   const save = useMutation({
     mutationFn: saveLockDefaults,
@@ -63,7 +62,7 @@ export function LockedNotesSection() {
     <Section
       id="locked-notes"
       title="Locked notes"
-      description="What notes start with when you lock them. Change one note’s choices from its menu."
+      description="Hide the contents of your notes behind a security check."
     >
       {defaults.isError && !defaults.data ? (
         <Row>
@@ -75,40 +74,21 @@ export function LockedNotesSection() {
           />
         </Row>
       ) : (
-        <>
-          <Row>
-            <RowText
-              title={<label htmlFor="lock-show-title">Show title</label>}
-              text="The title stays readable. The rest of the note is frosted."
-              saved={<SaveStatus state={titleStatus} />}
-            />
-            <Switch
-              id="lock-show-title"
-              disabled={!defaults.data}
-              checked={!!defaults.data?.showTitle}
-              onCheckedChange={(showTitle) =>
-                change({ showTitle }, setTitleStatus)
-              }
-            />
-          </Row>
-          <Row>
-            <RowText
-              title={
-                <label htmlFor="lock-hide-from-search">Hide from search</label>
-              }
-              text="When off, a search finds a locked note by its title, never by its text."
-              saved={<SaveStatus state={searchStatus} />}
-            />
-            <Switch
-              id="lock-hide-from-search"
-              disabled={!defaults.data}
-              checked={!defaults.data?.isSearchable}
-              onCheckedChange={(isHidden) =>
-                change({ isSearchable: !isHidden }, setSearchStatus)
-              }
-            />
-          </Row>
-        </>
+        <Row>
+          <RowText
+            title={<label htmlFor="lock-show-title">Show title</label>}
+            text="The title stays visible, and the note will still appear in search results."
+            saved={<SaveStatus state={titleStatus} />}
+          />
+          <Switch
+            id="lock-show-title"
+            disabled={!defaults.data}
+            checked={!!defaults.data?.showTitle}
+            onCheckedChange={(showTitle) =>
+              change({ showTitle }, setTitleStatus)
+            }
+          />
+        </Row>
       )}
       <Row>
         <RowText

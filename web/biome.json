@@ -16,7 +16,8 @@
       "!pnpm-lock.yaml",
       "!app/styles/tokens.css",
       "!app/styles/notes.css",
-      "!lib/design/tokens.ts"
+      "!lib/design/tokens.ts",
+      "!lib/design/emoji.json"
     ]
   },
   "formatter": {

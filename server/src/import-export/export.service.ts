@@ -168,7 +168,7 @@ export class ExportService {
 
     const tags = await this.prisma.tag.findMany({
       where: { userId, isDeleted: false },
-      select: { id: true, name: true, color: true },
+      select: { id: true, name: true, color: true, emoji: true },
       orderBy: { name: 'asc' },
     });
 

@@ -58,6 +58,7 @@ export type ImportSkippedItem = {
 export type ImportTag = {
   name: string;
   color: string | null;
+  emoji?: string | null;
 };
 
 export type ParsedImport = {

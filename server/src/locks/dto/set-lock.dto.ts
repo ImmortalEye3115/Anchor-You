@@ -21,8 +21,4 @@ export class SetLockDto {
   @IsOptional()
   @IsBoolean()
   showTitle?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  isSearchable?: boolean;
 }

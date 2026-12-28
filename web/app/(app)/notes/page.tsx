@@ -4,13 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
-  Hash,
   Lock,
   LockOpen,
   Pin,
   PinOff,
   Plus,
-  Tag as TagIcon,
+  Tag as TagLucideIcon,
   Trash2,
   X,
 } from "lucide-react";
@@ -60,7 +59,12 @@ import { useNoteList } from "@/features/notes/hooks/use-note-list";
 import { useRefreshNotes } from "@/features/notes/hooks/use-refresh-notes";
 import { deletedNotesText, deleteNotesWarning } from "@/features/notes/trash";
 import type { Note } from "@/features/notes/types";
-import { tagColorStyle, useLockReader, useTagMap } from "@/features/tags";
+import {
+  TagIcon,
+  tagColorStyle,
+  useLockReader,
+  useTagMap,
+} from "@/features/tags";
 import { eachLimited } from "@/lib/each";
 import { rememberNewNoteButton } from "@/lib/morph";
 import { plural } from "@/lib/utils";
@@ -234,7 +238,6 @@ function NotesView({ tagId }: { tagId: string | null }) {
       const before = chosen.map((note) => ({
         id: note.id,
         showTitle: !!locks?.showsTitle(note),
-        isSearchable: !!locks?.isSearchable(note),
       }));
       const token = await askForPassword({
         title: `Remove ${before.length === 1 ? "lock" : "locks"}`,
@@ -315,7 +318,7 @@ function NotesView({ tagId }: { tagId: string | null }) {
             style={tagColorStyle(tag.color)}
             className="tag-color inline-grid text-(--hash) [&_svg]:size-5.25 [&_svg]:stroke-[2.75]"
           >
-            <Hash />
+            <TagIcon emoji={tag.emoji} size={21} />
           </span>
         }
       >
@@ -469,7 +472,7 @@ function NotesView({ tagId }: { tagId: string | null }) {
           {
             key: "tag",
             label: "Tag",
-            icon: <TagIcon aria-hidden />,
+            icon: <TagLucideIcon aria-hidden />,
             onClick: (button) =>
               setTagAnchor((current) => (current ? null : button)),
           },

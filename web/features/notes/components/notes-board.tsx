@@ -31,8 +31,6 @@ interface NotesBoardProps {
   /** Keep it stable, or every card redraws. */
   renderActions?: (note: Note) => React.ReactNode;
   dateLabel?: (note: Note) => string;
-  /** Locked notes show when their reminder is due. */
-  showsLockedReminders?: boolean;
 }
 
 export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
@@ -46,7 +44,6 @@ export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
       onShare,
       renderActions,
       dateLabel,
-      showsLockedReminders,
     },
     ref,
   ) => {
@@ -129,7 +126,7 @@ export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
                         key={note.id}
                         note={note}
                         showsTitle={locks.showsTitle(note)}
-                        showsReminder={showsLockedReminders}
+                        tagMap={tagMap}
                         picking={picking}
                         picked={picked.has(note.id)}
                         onPick={onPick}

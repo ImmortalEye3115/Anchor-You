@@ -14,6 +14,7 @@ import {
   ValidateNested,
   IsTimeZone,
 } from 'class-validator';
+import { IsEmoji } from '../../tags/utils/is-emoji.util';
 import { Type } from 'class-transformer';
 import {
   MAX_SYNC_CHANGES,
@@ -135,7 +136,12 @@ export class SyncTagChangeDto extends SyncChangeBaseDto {
 
   @IsString()
   @IsOptional()
-  color?: string;
+  color?: string | null;
+
+  // Older apps leave it out; what is stored then stays.
+  @IsEmoji()
+  @IsOptional()
+  emoji?: string | null;
 
   @IsBoolean()
   @IsOptional()

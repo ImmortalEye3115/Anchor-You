@@ -160,6 +160,7 @@ model Tag {
   id        String    @id @default(uuid())
   name      String
   color     String?
+  emoji     String? // In place of the “#”.
   isDeleted Boolean   @default(false)
   version   Int       @default(1)
   createdAt DateTime  @default(now())

@@ -152,7 +152,7 @@ describe('locked notes', () => {
     expect(await listed('/api/notes?search=bank')).toHaveLength(1);
 
     const token = await unlock(noteId);
-    await lock({ showTitle: true, isSearchable: true }, token).expect(200);
+    await lock({ showTitle: true }, token).expect(200);
 
     const found = await listed('/api/notes?search=bank');
     expect(found).toHaveLength(2);
@@ -161,20 +161,6 @@ describe('locked notes', () => {
       content: null,
     });
     expect(await listed('/api/notes?search=account')).toHaveLength(0);
-  });
-
-  it('finds a title it does not show', async () => {
-    const find = async (term: string) =>
-      bodyOf<{ noteIds: string[] }>(
-        await send('get', `/api/locks/search?q=${term}`).expect(200),
-      ).noteIds;
-    expect(await find('bank')).toEqual([]);
-
-    await lock({ isSearchable: true }, await unlock(noteId)).expect(200);
-    expect(await find('BANK')).toEqual([noteId]);
-    expect(await find('account')).toEqual([]);
-    const note = (await listed()).find(({ id }) => id === noteId);
-    expect(note?.title).toBe('');
   });
 
   it('undoes a lock without asking again', async () => {
@@ -231,7 +217,6 @@ describe('locked notes', () => {
     const before = await send('get', '/api/preferences').expect(200);
     expect(before.body).toMatchObject({
       lockShowsTitle: false,
-      lockIsSearchable: false,
     });
     await send('patch', '/api/preferences')
       .send({ lockShowsTitle: true })
@@ -239,7 +224,6 @@ describe('locked notes', () => {
     const after = await owner.http.get('/api/preferences').expect(200);
     expect(after.body).toMatchObject({
       lockShowsTitle: true,
-      lockIsSearchable: false,
     });
   });
 });

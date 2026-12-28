@@ -249,6 +249,36 @@ describe('sync push', () => {
     });
   });
 
+  it('keeps a tag’s emoji when an app that knows none leaves it out', async () => {
+    const id = crypto.randomUUID();
+    const stored = async () => {
+      const { emoji, color } = await ctx.prisma.tag.findUniqueOrThrow({
+        where: { id },
+      });
+      return { emoji, color };
+    };
+    await user.sync.push([
+      { type: 'tag', id, name: 'shop', color: '#90A4AE', emoji: '🛒' },
+    ]);
+    expect(await stored()).toEqual({ emoji: '🛒', color: '#90A4AE' });
+
+    await user.sync.push([{ type: 'tag', id, name: 'shops', baseVersion: 1 }]);
+    expect(await stored()).toEqual({ emoji: '🛒', color: '#90A4AE' });
+
+    const res = await user.sync.push([
+      {
+        type: 'tag',
+        id,
+        name: 'shops',
+        color: null,
+        emoji: null,
+        baseVersion: 2,
+      },
+    ]);
+    expect(res.results[0].status).toBe('applied');
+    expect(await stored()).toEqual({ emoji: null, color: null });
+  });
+
   it('a tag create colliding on name returns the surviving tag as a merge instruction', async () => {
     const existing = await user.tags.create({ name: 'work' });
     const localId = crypto.randomUUID();

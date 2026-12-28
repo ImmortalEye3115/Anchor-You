@@ -15,13 +15,20 @@ import {
 import { Field, FormAlert } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tip } from "@/components/ui/tooltip";
-import { TAG_COLORS } from "@/lib/design/tokens";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { cn } from "@/lib/utils";
 import { createTag, updateTag } from "../api";
 import type { Tag } from "../types";
-import { nextTagColor, tagColorName, tagColorStyle } from "../utils";
+import {
+  nextTagColor,
+  swatchOf,
+  TAG_SWATCHES,
+  tagColorName,
+  tagColorStyle,
+} from "../utils";
+import { EmojiPicker } from "./emoji-picker";
 import { TagChip } from "./tag-chip";
+import { TagIcon } from "./tag-icon";
 
 interface TagDialogProps {
   open: boolean;
@@ -42,9 +49,11 @@ export function TagDialog({
   const queryClient = useQueryClient();
   const isNew = !tag;
   const [name, setName] = React.useState(tag?.name ?? "");
-  const [color, setColor] = React.useState(
+  const [color, setColor] = React.useState<string | null>(
     tag?.color ?? nextTagColor(tags.length),
   );
+  const [emoji, setEmoji] = React.useState<string | null>(null);
+  const [picksEmoji, setPicksEmoji] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [refusedName, setRefusedName] = React.useState<string | null>(null);
   const trimmed = name.trim();
@@ -58,7 +67,7 @@ export function TagDialog({
   const mutation = useMutation({
     mutationFn: () =>
       isNew
-        ? createTag({ name: trimmed, color })
+        ? createTag({ name: trimmed, color, ...(emoji ? { emoji } : {}) })
         : updateTag(tag.id, { name: trimmed, baseVersion: tag.version }),
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["tags"] });
@@ -116,13 +125,14 @@ export function TagDialog({
             {isNew && (
               <div className="grid gap-2">
                 <div className="flex items-baseline justify-between gap-2 font-semibold text-meta">
-                  <span id="tag-color-label">Color</span>
+                  Icon
                   <span
                     aria-hidden
                     className="flex max-w-[60%] justify-end overflow-hidden"
                   >
                     <TagChip
                       color={color}
+                      emoji={emoji}
                       name={
                         <span
                           className={cn(
@@ -137,6 +147,38 @@ export function TagDialog({
                     />
                   </span>
                 </div>
+                <Button
+                  type="button"
+                  variant="quiet"
+                  className="justify-self-start"
+                  aria-expanded={picksEmoji}
+                  onClick={() => setPicksEmoji(!picksEmoji)}
+                >
+                  <span
+                    aria-hidden
+                    style={tagColorStyle(color)}
+                    className="tag-color inline-grid text-(--hash) [&_svg]:size-4 [&_svg]:stroke-[2.75]"
+                  >
+                    <TagIcon emoji={emoji} size={16} />
+                  </span>
+                  Change icon
+                </Button>
+                {picksEmoji && (
+                  <EmojiPicker
+                    value={emoji}
+                    onPick={(next) => {
+                      setEmoji(next);
+                      setPicksEmoji(false);
+                    }}
+                  />
+                )}
+              </div>
+            )}
+            {isNew && !emoji && (
+              <div className="grid gap-2">
+                <span id="tag-color-label" className="font-semibold text-meta">
+                  Hashtag color
+                </span>
                 <ColorChoices color={color} onChange={setColor} />
               </div>
             )}
@@ -169,8 +211,8 @@ function ColorChoices({
   color,
   onChange,
 }: {
-  color: string;
-  onChange: (color: string) => void;
+  color: string | null;
+  onChange: (color: string | null) => void;
 }) {
   const roving = useRovingFocus<HTMLDivElement>({
     orientation: "both",
@@ -185,19 +227,19 @@ function ColorChoices({
       onKeyDown={roving.onKeyDown}
       className="grid grid-cols-[repeat(9,28px)] gap-2 py-0.5 max-sm:grid-cols-[repeat(6,28px)]"
     >
-      {TAG_COLORS.map((swatch) => {
-        const selected = swatch.stored === color.toUpperCase();
-        const name = tagColorName(swatch.stored);
+      {TAG_SWATCHES.map((swatch) => {
+        const selected = swatch === swatchOf(color);
+        const name = tagColorName(swatch);
         return (
-          <Tip key={swatch.stored} label={name}>
+          <Tip key={swatch} label={name}>
             {/* biome-ignore lint/a11y/useSemanticElements: round color swatches in a radio group */}
             <button
               type="button"
               role="radio"
               aria-checked={selected}
               aria-label={name}
-              onClick={() => onChange(swatch.stored)}
-              style={tagColorStyle(swatch.stored)}
+              onClick={() => onChange(swatch)}
+              style={tagColorStyle(swatch)}
               className="tag-color grid size-7 cursor-pointer place-items-center rounded-full bg-(--tint) text-(--hash) shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--hash)_30%,transparent)] transition-transform duration-(--duration-hover) ease-standard hover:scale-110 aria-checked:shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--accent-strong)] [&>svg]:size-3.25 [&>svg]:stroke-3"
             >
               <Hash aria-hidden />

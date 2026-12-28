@@ -438,6 +438,7 @@ export class SyncApplyService {
             id: change.id,
             name: change.name,
             color: change.color,
+            emoji: change.emoji,
             userId,
           },
         });
@@ -494,13 +495,15 @@ export class SyncApplyService {
 
     const changed =
       change.name !== existing.name ||
-      (change.color !== undefined && change.color !== existing.color);
+      (change.color !== undefined && change.color !== existing.color) ||
+      (change.emoji !== undefined && change.emoji !== existing.emoji);
     const applied = await this.prisma.$transaction(async (tx) => {
       const result = await tx.tag.updateMany({
         where: { id: change.id, version: existing.version },
         data: {
           name: change.name,
           color: change.color,
+          emoji: change.emoji,
           ...(changed ? { version: { increment: 1 } } : {}),
         },
       });

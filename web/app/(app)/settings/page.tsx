@@ -17,8 +17,12 @@ import {
 
 export default function SettingsPage() {
   return (
-    <AppPage title={<PageTitle>Settings</PageTitle>} scrollKey="settings">
-      <div className="grid grid-cols-[176px_minmax(0,640px)] items-start gap-10 pt-1 max-md:grid-cols-[minmax(0,1fr)] max-md:gap-5">
+    <AppPage
+      title={<PageTitle>Settings</PageTitle>}
+      tabs={<SettingsNav isRow />}
+      scrollKey="settings"
+    >
+      <div className="grid grid-cols-[176px_minmax(0,640px)] items-start gap-10 pt-1 max-md:grid-cols-[minmax(0,1fr)]">
         <SettingsNav />
         <div className="grid min-w-0 gap-8">
           <ProfileSection />

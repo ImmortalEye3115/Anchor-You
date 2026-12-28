@@ -16,6 +16,7 @@ import {
   sortTagsByName,
   tagColorStyle,
 } from "../utils";
+import { TagIcon } from "./tag-icon";
 
 export type TagCheckState = boolean | "mixed";
 
@@ -184,7 +185,7 @@ export function TagPicker({
                   aria-hidden
                   className="inline-grid text-(--hash) [&_svg]:size-3.75 [&_svg]:stroke-[2.75]"
                 >
-                  <Hash />
+                  <TagIcon emoji={tag.emoji} size={15} />
                 </span>
                 <span className="min-w-0 flex-1 truncate">
                   {highlightMatch(tag.name)}

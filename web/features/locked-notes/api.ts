@@ -2,10 +2,8 @@ import { api } from "@/lib/api/client";
 import { unlockHeaders } from "@/lib/api/unlock-tokens";
 
 export interface LockOptions {
-  /** The title stays readable on the card. */
+  /** The title stays readable on the card, and a search finds it. */
   showTitle: boolean;
-  /** A search finds the note, by its title only. */
-  isSearchable: boolean;
 }
 
 type UnlockTokens = Record<string, string>;
@@ -58,23 +56,14 @@ export async function removeLocks(
   await setLock(noteIds, { isLocked: false }, tokens);
 }
 
-export async function searchLockedTitles(term: string): Promise<string[]> {
-  const { noteIds } = await api
-    .get("api/locks/search", { searchParams: { q: term } })
-    .json<{ noteIds: string[] }>();
-  return noteIds;
-}
-
 interface AccountPreferences {
   lockShowsTitle: boolean;
-  lockIsSearchable: boolean;
 }
 
 export async function getLockDefaults(): Promise<LockOptions> {
   const saved = await api.get("api/preferences").json<AccountPreferences>();
   return {
     showTitle: saved.lockShowsTitle,
-    isSearchable: saved.lockIsSearchable,
   };
 }
 
@@ -82,7 +71,6 @@ export async function saveLockDefaults(options: LockOptions): Promise<void> {
   await api.patch("api/preferences", {
     json: {
       lockShowsTitle: options.showTitle,
-      lockIsSearchable: options.isSearchable,
     },
   });
 }

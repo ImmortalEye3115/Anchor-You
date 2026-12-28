@@ -157,7 +157,7 @@ describe('buildManifest', () => {
     const manifest = buildManifest({
       user: { id: USER_ID, email: 'me@example.com' },
       serverVersion: '0.12.0',
-      tags: [{ id: 'tag-1', name: 'Work', color: null }],
+      tags: [{ id: 'tag-1', name: 'Work', color: null, emoji: null }],
       ownedNotes: [owned],
       sharedNotes: [shared],
       warnings: [],

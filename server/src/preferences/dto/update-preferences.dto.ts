@@ -6,11 +6,6 @@ export class UpdatePreferencesDto {
   @IsBoolean()
   lockShowsTitle?: boolean;
 
-  /** Whether a search finds a note that gets locked, by its title. */
-  @IsOptional()
-  @IsBoolean()
-  lockIsSearchable?: boolean;
-
   /** A color, or `anchor` for Anchor's own look; null for the app's default. */
   @IsOptional()
   @Matches(/^(#[0-9A-F]{6}|anchor)$/)

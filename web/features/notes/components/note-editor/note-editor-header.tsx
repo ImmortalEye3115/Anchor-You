@@ -39,11 +39,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Tip } from "@/components/ui/tooltip";
-import {
-  LockMenuItems,
-  type LockOptions,
-  LockOptionsMenu,
-} from "@/features/locked-notes";
+import { LockMenuItems, type LockOptions } from "@/features/locked-notes";
 import { useSyncStatus } from "@/features/sync";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { cn } from "@/lib/utils";
@@ -102,7 +98,7 @@ const FILLED =
 
 export function NoteEditorHeader(props: NoteEditorHeaderProps) {
   const [reminderOpen, setReminderOpen] = React.useState(false);
-  const [submenu, setSubmenu] = React.useState<"lock" | "copy" | null>(null);
+  const [submenu, setSubmenu] = React.useState<"copy" | null>(null);
   const roving = useRovingFocus<HTMLDivElement>();
   const [startedUnsaved] = React.useState(!props.saved);
   const afterSave = startedUnsaved && "after-save";
@@ -262,12 +258,6 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                     onSend={props.onSendCopy}
                     onBack={() => setSubmenu(null)}
                   />
-                ) : submenu === "lock" ? (
-                  <LockOptionsMenu
-                    lock={props.lock}
-                    onLock={props.onLock}
-                    onBack={() => setSubmenu(null)}
-                  />
                 ) : (
                   <>
                     <div className="contents md:hidden">
@@ -307,7 +297,6 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                       lock={props.lock}
                       onLock={props.onLock}
                       onRemoveLock={props.onRemoveLock}
-                      onShowOptions={() => setSubmenu("lock")}
                     />
                     {props.isArchived ? (
                       <DropdownMenuItem onSelect={props.onUnarchive}>

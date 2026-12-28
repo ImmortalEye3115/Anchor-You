@@ -11,6 +11,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { IsEmoji } from '../../tags/utils/is-emoji.util';
 import { Type } from 'class-transformer';
 import {
   IMPORT_MAX_CONTENT_LENGTH,
@@ -89,6 +90,10 @@ export class ImportTagDto {
   @MaxLength(32)
   @IsOptional()
   color?: string;
+
+  @IsEmoji()
+  @IsOptional()
+  emoji?: string | null;
 }
 
 export class ImportNotesDto {

@@ -40,7 +40,12 @@ type ManifestNote = {
 type Manifest = {
   format: string;
   version: number;
-  tags: { id: string; name: string; color: string | null }[];
+  tags: {
+    id: string;
+    name: string;
+    color: string | null;
+    emoji?: string | null;
+  }[];
   notes: ManifestNote[];
 };
 
@@ -122,6 +127,7 @@ export const anchorAdapter: ImportAdapter = {
     const tags = manifest.tags.map((tag) => ({
       name: tag.name,
       color: tag.color,
+      emoji: tag.emoji,
     }));
 
     return {

@@ -37,6 +37,7 @@ import {
 import type { RichTextEditorHandle } from "@/features/notes/components/editor";
 import { useRefreshNotes } from "@/features/notes/hooks/use-refresh-notes";
 import { canBeMarkdown } from "@/features/notes/note-markdown";
+import { cacheTagIds } from "@/features/notes/queries";
 import { hasChecklist } from "@/features/notes/quill-lines";
 import { sendCopy } from "@/features/notes/send-copy";
 import {
@@ -151,15 +152,17 @@ function NoteEditor({
   const lock: LockOptions | null = locks?.isLocked(tagged)
     ? {
         showTitle: locks.showsTitle(tagged),
-        isSearchable: locks.isSearchable(tagged),
       }
     : null;
   const refreshNotes = useRefreshNotes();
   const { relock, release, setClosing } = useLocksStore.getState();
   const takeServerTags = async () => {
-    await refreshNotes();
     const { tagIds } = await getNote(noteId);
-    if (tagIds) editor.applyServerTags(tagIds);
+    if (tagIds) {
+      cacheTagIds(queryClient, noteId, tagIds);
+      editor.applyServerTags(tagIds);
+    }
+    await refreshNotes();
   };
   const lockMutation = useMutation({
     mutationFn: async (options: LockOptions) => {

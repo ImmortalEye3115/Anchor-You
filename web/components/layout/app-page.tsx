@@ -15,6 +15,8 @@ const scrollMemory = new Map<string, number>();
 interface AppPageProps {
   title: React.ReactNode;
   actions?: React.ReactNode;
+  /** A row of its own at the foot of the header, on narrow screens only. */
+  tabs?: React.ReactNode;
   scrollKey?: string;
   className?: string;
   children: React.ReactNode;
@@ -23,6 +25,7 @@ interface AppPageProps {
 export function AppPage({
   title,
   actions,
+  tabs,
   scrollKey,
   className,
   children,
@@ -45,17 +48,28 @@ export function AppPage({
       ref={scrollRef}
       data-slot="page-scroll"
       onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
-      className="min-h-0 flex-1 scroll-pt-16 overflow-auto scrollbar-slim scrollbar-gutter-stable"
+      className={cn(
+        "min-h-0 flex-1 scroll-pt-16 overflow-auto scrollbar-slim scrollbar-gutter-stable",
+        tabs && "max-md:scroll-pt-24",
+      )}
     >
       <header
         data-scrolled={scrolled || undefined}
-        className="sticky top-0 z-(--z-sticky) flex min-h-16 items-center gap-2.5 px-gutter pt-3 pb-2.5 transition-[background-color,box-shadow] duration-(--duration-fade) data-scrolled:bg-background/84 data-scrolled:shadow-[0_1px_0_color-mix(in_srgb,var(--border)_55%,transparent)] data-scrolled:backdrop-blur-[14px] data-scrolled:backdrop-saturate-130 max-md:min-h-14 max-md:gap-1 max-md:px-gutter-phone max-md:pt-2.5 max-md:pb-2"
+        className={cn(
+          "sticky top-0 z-(--z-sticky) flex min-h-16 items-center gap-2.5 px-gutter pt-3 pb-2.5 transition-[background-color,box-shadow] duration-(--duration-fade) data-scrolled:bg-background/84 data-scrolled:shadow-[0_1px_0_color-mix(in_srgb,var(--border)_55%,transparent)] data-scrolled:backdrop-blur-[14px] data-scrolled:backdrop-saturate-130 max-md:min-h-14 max-md:gap-1 max-md:px-gutter-phone max-md:pt-2.5 max-md:pb-2",
+          tabs && "max-md:flex-wrap",
+        )}
       >
         <MenuButton />
         {title}
         {actions && (
           <div className="ml-auto flex min-w-0 items-center gap-1.5">
             {actions}
+          </div>
+        )}
+        {tabs && (
+          <div className="-mx-gutter-phone hidden w-[calc(100%+2*var(--spacing-gutter-phone))] flex-none max-md:block">
+            {tabs}
           </div>
         )}
       </header>

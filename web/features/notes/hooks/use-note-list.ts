@@ -1,9 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
-import { searchLockedTitles } from "@/features/locked-notes/api";
 import {
   type SortBy,
   type SortOrder,
@@ -83,25 +81,16 @@ export function useNoteList(
   const lastPick = React.useRef<string | null>(null);
 
   const term = searchedQuery.trim().toLowerCase();
-  // The server looks through titles that this page wasn't given.
-  const { data: lockedFound } = useQuery({
-    queryKey: ["locked-search", term],
-    queryFn: () => searchLockedTitles(term),
-    enabled:
-      term !== "" &&
-      [...notes, ...(archived?.notes ?? [])].some(
-        (note) => locks?.isLocked(note) && locks.isSearchable(note),
-      ),
-  });
-  // A locked note is never found by its text, which would tell what is in it.
+  // A locked note is found by a title that shows, never by its text, which
+  // would tell what is in it.
   const findLocked = React.useCallback(
     (note: Note) =>
       !locks
         ? false
         : locks.isLocked(note)
-          ? !!lockedFound?.includes(note.id)
+          ? locks.showsTitle(note) && note.title.toLowerCase().includes(term)
           : null,
-    [locks, lockedFound],
+    [locks, term],
   );
   const visible = React.useMemo(() => {
     const found = findAndSort(notes, term, sortBy, sortOrder, findLocked);

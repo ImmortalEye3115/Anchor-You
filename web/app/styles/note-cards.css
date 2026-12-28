@@ -178,9 +178,22 @@
   filter: blur(9px);
   user-select: none;
 }
-.nc-locked .nc-in > .nc-title {
+.nc-locked .nc-in > :is(.nc-title, .nc-tags, .nc-foot) {
   position: relative;
   z-index: 2;
+}
+/* Centered over the frost alone, so it keeps clear of the tags below. */
+.nc-covered {
+  position: relative;
+}
+.nc-covered > svg {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  margin: auto;
+  color: var(--foreground);
 }
 .nc-unlocked {
   position: absolute;
@@ -212,19 +225,12 @@
 .nc:has(> .nc-unlocked) .nc-title {
   padding-right: 52px;
 }
-.nc-lock {
+.nc-shade {
   position: absolute;
   inset: 0;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  color: var(--accent-strong);
   background: color-mix(in srgb, var(--foreground) 16%, transparent);
   pointer-events: none;
-}
-.nc-lock svg {
-  width: 30px;
-  height: 30px;
 }
 .nc-pick {
   position: absolute;

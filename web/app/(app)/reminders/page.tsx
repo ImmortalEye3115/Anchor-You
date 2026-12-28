@@ -167,7 +167,6 @@ export default function RemindersPage() {
             onPick={list.onPick}
             onShare={setSharingNote}
             renderActions={renderActions}
-            showsLockedReminders
             groups={reminderGroups(list.visible, now)}
           />
         )}

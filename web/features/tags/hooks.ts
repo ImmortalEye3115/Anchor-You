@@ -10,20 +10,24 @@ const NO_TAGS: TagLabel[] = [];
 
 // Without counts, archiving or trashing a note doesn't redraw every card.
 const toLabels = (tags: Tag[]): TagLabel[] =>
-  listedTags(tags).map(({ id, name, color }) => ({ id, name, color }));
+  listedTags(tags).map(({ id, name, color, emoji }) => ({
+    id,
+    name,
+    color,
+    emoji,
+  }));
 
 function listedTags(tags: Tag[]): Tag[] {
   return tags.filter((tag) => !isLockTag(tag));
 }
 
-type LockTagIds = Record<keyof typeof LOCK_TAG_NAMES, string | undefined>;
+type LockTagIds = Record<"lock" | "showTitle", string | undefined>;
 
 const lockTagIds = (tags: Tag[]): LockTagIds => {
   const idOf = (name: string) => tags.find((tag) => tag.name === name)?.id;
   return {
     lock: idOf(LOCK_TAG_NAMES.lock),
     showTitle: idOf(LOCK_TAG_NAMES.showTitle),
-    searchable: idOf(LOCK_TAG_NAMES.searchable),
   };
 };
 
@@ -40,7 +44,6 @@ type Tagged = { tagIds?: string[] };
 export interface LockReader {
   isLocked: (note: Tagged) => boolean;
   showsTitle: (note: Tagged) => boolean;
-  isSearchable: (note: Tagged) => boolean;
 }
 
 /**
@@ -59,7 +62,6 @@ export function useLockReader(): LockReader | undefined {
       return {
         isLocked: (note) => !!note.tagIds?.length,
         showsTitle: () => false,
-        isSearchable: () => false,
       };
     }
     const has = (id: string | undefined) => (note: Tagged) =>
@@ -67,7 +69,6 @@ export function useLockReader(): LockReader | undefined {
     return {
       isLocked: has(data.lock),
       showsTitle: has(data.showTitle),
-      isSearchable: has(data.searchable),
     };
   }, [data, isError]);
 }

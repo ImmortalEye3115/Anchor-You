@@ -78,10 +78,10 @@ function mayBeFound(
   access: LockAccess,
 ): boolean {
   if (!isNote(value) || !isLocked(value, access)) return true;
-  const { searchable } = access.tagIds;
+  const { showTitle } = access.tagIds;
   return (
-    !!searchable &&
-    value.tagIds.includes(searchable) &&
+    !!showTitle &&
+    value.tagIds.includes(showTitle) &&
     value.title.toLowerCase().includes(search.toLowerCase())
   );
 }

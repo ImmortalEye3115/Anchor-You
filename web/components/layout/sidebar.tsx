@@ -17,6 +17,7 @@ import {
   Plus,
   Settings,
   ShieldCheck,
+  Smile,
   Sun,
   Trash2,
 } from "lucide-react";
@@ -44,14 +45,17 @@ import { useSyncStatus, useUnsavedCount } from "@/features/sync";
 import {
   deleteTag,
   sortTagsByName,
+  swatchOf,
+  TAG_SWATCHES,
   type Tag,
   TagDialog,
+  TagEmojiDialog,
+  TagIcon,
   tagColorName,
   tagColorStyle,
   updateTag,
   useTags,
 } from "@/features/tags";
-import { TAG_COLORS } from "@/lib/design/tokens";
 import { useLastShown } from "@/lib/hooks/use-last-shown";
 import { rememberNewNoteButton } from "@/lib/morph";
 import { glidePill, prefersReducedMotion } from "@/lib/motion";
@@ -60,6 +64,8 @@ import { switchTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
 import { useSidebarPeek } from "./use-sidebar-peek";
+
+type TagLook = { color: string | null } | { emoji: string | null };
 
 interface SidebarProps {
   folded?: boolean;
@@ -171,6 +177,7 @@ export function Sidebar({
     null,
   );
   const [tagToDelete, setTagToDelete] = React.useState<Tag | null>(null);
+  const [tagToIcon, setTagToIcon] = React.useState<Tag | null>(null);
   const [menuTagId, setMenuTagId] = React.useState<string | null>(null);
   // A dialog from a tag's menu opens once the menu has closed and focus is back.
   const afterTagMenu = React.useRef<(() => void) | null>(null);
@@ -187,28 +194,29 @@ export function Sidebar({
     queryClient.setQueryData<Tag[]>(["tags"], (list) =>
       list?.map((t) => (t.id === id ? { ...t, ...change } : t)),
     );
-  const colorMutation = useMutation({
+  const lookMutation = useMutation({
     // Quick clicks save one after another, each on the version the last saved.
-    mutationKey: ["tag-color"],
-    scope: { id: "tag-color" },
-    mutationFn: ({ tag, color }: { tag: Tag; color: string }) =>
+    mutationKey: ["tag-look"],
+    scope: { id: "tag-look" },
+    mutationFn: ({ tag, change }: { tag: Tag; change: TagLook }) =>
       updateTag(tag.id, {
-        color,
+        ...change,
         baseVersion: cachedTag(tag.id)?.version ?? tag.version,
       }),
-    onMutate: async ({ tag, color }) => {
+    onMutate: async ({ tag, change }) => {
       await queryClient.cancelQueries({ queryKey: ["tags"] });
-      const previousColor = cachedTag(tag.id)?.color;
-      updateCachedTag(tag.id, { color });
-      return { previousColor };
+      const { color, emoji } = cachedTag(tag.id) ?? tag;
+      updateCachedTag(tag.id, change);
+      return { previous: "color" in change ? { color } : { emoji } };
     },
     onSuccess: (saved) => updateCachedTag(saved.id, { version: saved.version }),
-    onError: (_, { tag }, context) => {
-      updateCachedTag(tag.id, { color: context?.previousColor });
-      toast.error(`Couldn’t change the color of #${tag.name}`);
+    onError: (_, { tag, change }, context) => {
+      if (context) updateCachedTag(tag.id, context.previous);
+      const part = "color" in change ? "color" : "icon";
+      toast.error(`Couldn’t change the ${part} of #${tag.name}`);
     },
     onSettled: () => {
-      if (queryClient.isMutating({ mutationKey: ["tag-color"] }) <= 1)
+      if (queryClient.isMutating({ mutationKey: ["tag-look"] }) <= 1)
         queryClient.invalidateQueries({ queryKey: ["tags"] });
     },
   });
@@ -232,8 +240,8 @@ export function Sidebar({
   );
   const isNarrow = folded && !isPeeking;
   React.useEffect(() => {
-    if (tagDialog || tagToDelete) stopPeeking();
-  }, [tagDialog, tagToDelete, stopPeeking]);
+    if (tagDialog || tagToDelete || tagToIcon) stopPeeking();
+  }, [tagDialog, tagToDelete, tagToIcon, stopPeeking]);
   const lastRow = React.useRef<{ key: string; folded: boolean } | null>(null);
   React.useLayoutEffect(() => {
     const el = root.current;
@@ -447,7 +455,7 @@ export function Sidebar({
                     aria-hidden
                     className="inline-grid w-4.25 shrink-0 place-items-center text-(--hash) [&>svg]:size-3.75 [&>svg]:stroke-[2.75]"
                   >
-                    <Hash />
+                    <TagIcon emoji={tag.emoji} size={15} />
                   </span>
                   <span className={labelClass}>{tag.name}</span>
                 </Link>
@@ -493,27 +501,46 @@ export function Sidebar({
                       <Pencil />
                       Rename
                     </DropdownMenuItem>
-                    <DropdownMenuLabel aria-hidden>Color</DropdownMenuLabel>
-                    <MenuPrimitive.RadioGroup
-                      value={tag.color?.toUpperCase()}
-                      onValueChange={(color) =>
-                        colorMutation.mutate({ tag, color })
-                      }
-                      className="grid grid-cols-[repeat(6,24px)] gap-2 px-2.5 pt-1.5 pb-2"
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        afterTagMenu.current = () => setTagToIcon(tag);
+                      }}
                     >
-                      {TAG_COLORS.map((color) => (
-                        <MenuPrimitive.RadioItem
-                          key={color.stored}
-                          value={color.stored}
-                          onSelect={(e) => e.preventDefault()}
-                          aria-label={tagColorName(color.stored)}
-                          style={tagColorStyle(color.stored)}
-                          className="tag-color grid size-6 cursor-pointer place-items-center rounded-full bg-(--tint) text-(--hash) shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--hash)_30%,transparent)] transition-transform duration-(--duration-hover) ease-standard hover:scale-110 data-highlighted:scale-110 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 data-[state=checked]:shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--accent-strong)] [&>svg]:size-3.25 [&>svg]:stroke-3"
+                      <Smile />
+                      Change icon
+                    </DropdownMenuItem>
+                    {/* An emoji has its own colors. */}
+                    {!tag.emoji && (
+                      <>
+                        <DropdownMenuLabel aria-hidden>
+                          Hashtag color
+                        </DropdownMenuLabel>
+                        <MenuPrimitive.RadioGroup
+                          aria-label="Hashtag color"
+                          value={swatchOf(tag.color) ?? ""}
+                          onValueChange={(color) =>
+                            lookMutation.mutate({
+                              tag,
+                              change: { color: color || null },
+                            })
+                          }
+                          className="grid grid-cols-[repeat(6,24px)] gap-2 px-2.5 pt-1.5 pb-2"
                         >
-                          <Hash aria-hidden />
-                        </MenuPrimitive.RadioItem>
-                      ))}
-                    </MenuPrimitive.RadioGroup>
+                          {TAG_SWATCHES.map((color) => (
+                            <MenuPrimitive.RadioItem
+                              key={color}
+                              value={color ?? ""}
+                              onSelect={(e) => e.preventDefault()}
+                              aria-label={tagColorName(color)}
+                              style={tagColorStyle(color)}
+                              className="tag-color grid size-6 cursor-pointer place-items-center rounded-full bg-(--tint) text-(--hash) shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--hash)_30%,transparent)] transition-transform duration-(--duration-hover) ease-standard hover:scale-110 data-highlighted:scale-110 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 data-[state=checked]:shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--accent-strong)] [&>svg]:size-3.25 [&>svg]:stroke-3"
+                            >
+                              <Hash aria-hidden />
+                            </MenuPrimitive.RadioItem>
+                          ))}
+                        </MenuPrimitive.RadioGroup>
+                      </>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       tone="danger"
@@ -609,6 +636,15 @@ export function Sidebar({
         )}
       </div>
 
+      {tagToIcon && (
+        <TagEmojiDialog
+          tag={tagToIcon}
+          onPick={(emoji) =>
+            lookMutation.mutate({ tag: tagToIcon, change: { emoji } })
+          }
+          onClose={() => setTagToIcon(null)}
+        />
+      )}
       {tagDialog && (
         <TagDialog
           open

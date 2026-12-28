@@ -71,7 +71,8 @@ export class TagsService {
 
     const changed =
       (tagData.name !== undefined && tagData.name !== prior.name) ||
-      (tagData.color !== undefined && tagData.color !== prior.color);
+      (tagData.color !== undefined && tagData.color !== prior.color) ||
+      (tagData.emoji !== undefined && tagData.emoji !== prior.emoji);
 
     const result = await this.prisma.$transaction(async (tx) => {
       const current = await tx.tag.findUniqueOrThrow({ where: { id } });

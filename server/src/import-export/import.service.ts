@@ -33,6 +33,7 @@ import {
   ImportNoteResult,
   ImportNotesDto,
   ImportNotesResponse,
+  ImportTagDto,
 } from './dto/import-notes.dto';
 
 /**
@@ -275,15 +276,15 @@ export class ImportService {
   private async resolveTags(
     userId: string,
     tagNames: string[],
-    palette: { name: string; color?: string }[],
+    palette: ImportTagDto[],
   ): Promise<{
     idByName: Map<string, string>;
     createdIds: string[];
     created: number;
     reused: number;
   }> {
-    const colorByName = new Map(
-      palette.filter((tag) => tag.color).map((tag) => [tag.name, tag.color]),
+    const lookByName = new Map(
+      palette.map(({ name, color, emoji }) => [name, { color, emoji }]),
     );
     // Exact case-sensitive matching: the app's partial unique index permits
     // "Tag" and "tag" to coexist, so import must not merge them.
@@ -300,12 +301,12 @@ export class ImportService {
     const missing = names.filter((name) => !existingNames.has(name));
 
     if (missing.length) {
-      // Color is only applied to newly created tags; existing tags keep theirs.
+      // Only new tags take the color and emoji; existing tags keep theirs.
       await this.prisma.tag.createMany({
         data: missing.map((name) => ({
           name,
           userId,
-          ...(colorByName.has(name) ? { color: colorByName.get(name) } : {}),
+          ...lookByName.get(name),
         })),
         skipDuplicates: true,
       });

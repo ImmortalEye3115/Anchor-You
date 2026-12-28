@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortTagsByName } from "./utils";
+import { sortTagsByName, swatchOf, TAG_SWATCHES } from "./utils";
 
 const tag = (name: string) => ({ id: name, name });
 const names = (tags: { name: string }[]) => tags.map((t) => t.name);
@@ -57,5 +57,14 @@ describe("sortTagsByName", () => {
     sortTagsByName(tags);
 
     expect(names(tags)).toEqual(["b", "a"]);
+  });
+});
+
+describe("swatchOf", () => {
+  it("finds each color, and the plain one for the rest", () => {
+    expect(TAG_SWATCHES.map(swatchOf)).toEqual(TAG_SWATCHES);
+    expect(swatchOf("#64b5f6")).toBe("#64B5F6");
+    expect(swatchOf("green")).toBeNull();
+    expect(swatchOf(undefined)).toBeNull();
   });
 });

@@ -30,30 +30,26 @@ function EmptyIllustration({
       aria-hidden
       className={cn("h-24 w-33", className)}
     >
-      <g data-note="color_yellow">
-        <rect
-          x="14"
-          y="20"
-          width="52"
-          height="62"
-          rx="10"
-          transform="rotate(-9 40 51)"
-          fill="var(--note)"
-          stroke="var(--note-border)"
-        />
-      </g>
-      <g data-note="color_blue">
-        <rect
-          x="72"
-          y="16"
-          width="50"
-          height="60"
-          rx="10"
-          transform="rotate(8 97 46)"
-          fill="var(--note)"
-          stroke="var(--note-border)"
-        />
-      </g>
+      <rect
+        x="14"
+        y="20"
+        width="52"
+        height="62"
+        rx="10"
+        transform="rotate(-9 40 51)"
+        fill="color-mix(in oklab, var(--accent) 26%, var(--card))"
+        stroke="color-mix(in oklab, var(--accent) 48%, var(--card))"
+      />
+      <rect
+        x="72"
+        y="16"
+        width="50"
+        height="60"
+        rx="10"
+        transform="rotate(8 97 46)"
+        fill="color-mix(in oklab, var(--accent) 42%, var(--card))"
+        stroke="color-mix(in oklab, var(--accent) 64%, var(--card))"
+      />
       <rect
         x="44"
         y="26"

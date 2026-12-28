@@ -1,11 +1,13 @@
-import { Hash, X } from "lucide-react";
+import { X } from "lucide-react";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { tagColorStyle } from "../utils";
+import { TagIcon } from "./tag-icon";
 
 interface TagChipProps {
   name: React.ReactNode;
   color?: string | null;
+  emoji?: string | null;
   size?: "default" | "sm";
   onRemove?: () => void;
   removeLabel?: string;
@@ -15,6 +17,7 @@ interface TagChipProps {
 export function TagChip({
   name,
   color,
+  emoji,
   size = "default",
   onRemove,
   removeLabel,
@@ -40,7 +43,7 @@ export function TagChip({
           small ? "[&_svg]:size-2.75" : "-mt-px [&_svg]:size-3",
         )}
       >
-        <Hash />
+        <TagIcon emoji={emoji} size={small ? 11 : 13} />
       </span>
       <span className="min-w-0 truncate">{name}</span>
       {onRemove && (

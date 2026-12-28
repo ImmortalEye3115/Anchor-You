@@ -4,7 +4,6 @@ import type { UpdatePreferencesDto } from './dto/update-preferences.dto';
 
 export interface Preferences {
   lockShowsTitle: boolean;
-  lockIsSearchable: boolean;
   themeColor: string | null;
   /**
    * Changes with every new default. A device's own pick counts only while the
@@ -17,7 +16,6 @@ export interface Preferences {
 
 const DEFAULTS: Preferences = {
   lockShowsTitle: false,
-  lockIsSearchable: false,
   themeColor: null,
   themeRevision: 0,
   font: null,

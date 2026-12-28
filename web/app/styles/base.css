@@ -365,3 +365,11 @@
     scrollbar-width: thin;
   }
 }
+
+/* In color everywhere, also where the text font has a plain drawing of it. */
+.emoji {
+  font-family:
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+    "Twemoji Mozilla", sans-serif;
+  font-variant-emoji: emoji;
+}

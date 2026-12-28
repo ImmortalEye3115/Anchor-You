@@ -605,6 +605,7 @@ function TagRow(props: NoteEditorContentProps) {
           <TagChip
             name={tag.name}
             color={tag.color}
+            emoji={tag.emoji}
             onRemove={props.tagsLocked ? undefined : () => removeTag(tag)}
             removeLabel={`Remove tag ${tag.name}`}
           />

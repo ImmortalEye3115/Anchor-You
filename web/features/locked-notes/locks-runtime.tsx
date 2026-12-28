@@ -5,6 +5,7 @@ import * as React from "react";
 import { toast } from "@/components/ui/toast";
 import { hasUnsentText, savesSettled } from "@/features/notes/save-queues";
 import type { Note } from "@/features/notes/types";
+import { useLockReader } from "@/features/tags/hooks";
 import { dropUnlockToken } from "@/lib/api/unlock-tokens";
 import { PasswordDialog } from "./password-dialog";
 import { checkIdleTime, noteUse, onRelock, useLocksStore } from "./store";
@@ -18,13 +19,19 @@ const CLOSING_TIME = 1500;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Takes the note's words out of the page's memory. */
-function forgetText(queryClient: QueryClient, noteId: string) {
+type ShowsTitle = (note: Note) => boolean;
+
+/** Takes the note's words out of the page's memory, but a title that shows. */
+function forgetText(
+  queryClient: QueryClient,
+  noteId: string,
+  showsTitle: ShowsTitle,
+) {
   const cover = (note: Note): Note =>
     note.id === noteId
       ? {
           ...note,
-          title: "",
+          title: showsTitle(note) ? note.title : "",
           content: null,
           attachmentCount: 0,
           imagePreviewIds: [],
@@ -38,9 +45,13 @@ function forgetText(queryClient: QueryClient, noteId: string) {
     queryClient.removeQueries({ queryKey: [key, noteId], type: "inactive" });
 }
 
-async function closeLocked(queryClient: QueryClient, noteId: string) {
+async function closeLocked(
+  queryClient: QueryClient,
+  noteId: string,
+  showsTitle: ShowsTitle,
+) {
   const isLockedStill = () => !useLocksStore.getState().unlocked.has(noteId);
-  forgetText(queryClient, noteId);
+  forgetText(queryClient, noteId, showsTitle);
   void queryClient.invalidateQueries({ queryKey: ["notes"] });
   do {
     await wait(CLOSING_TIME);
@@ -48,7 +59,7 @@ async function closeLocked(queryClient: QueryClient, noteId: string) {
   } while (hasUnsentText(noteId));
   if (!isLockedStill()) return;
   dropUnlockToken(noteId);
-  forgetText(queryClient, noteId);
+  forgetText(queryClient, noteId, showsTitle);
   void queryClient.invalidateQueries({ queryKey: ["notes"] });
 }
 
@@ -58,8 +69,22 @@ export function LocksRuntime() {
   const hasUnlocked = useLocksStore((s) => s.unlocked.size > 0);
   const isLockingSoon = useLocksStore((s) => s.isLockingSoon);
 
+  const locks = useLockReader();
+  const locksRef = React.useRef(locks);
+  React.useLayoutEffect(() => {
+    locksRef.current = locks;
+  });
+
   React.useEffect(
-    () => onRelock((noteId) => void closeLocked(queryClient, noteId)),
+    () =>
+      onRelock(
+        (noteId) =>
+          void closeLocked(
+            queryClient,
+            noteId,
+            (note) => !!locksRef.current?.showsTitle(note),
+          ),
+      ),
     [queryClient],
   );
 

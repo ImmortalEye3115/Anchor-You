@@ -12,7 +12,9 @@ export const lockDefaultsQuery = queryOptions({
   queryFn: getLockDefaults,
 });
 
-const MOST_PRIVATE: LockOptions = { showTitle: false, isSearchable: false };
+const MOST_PRIVATE: LockOptions = {
+  showTitle: false,
+};
 
 export function useLockDefaults(): LockOptions {
   return useQuery(lockDefaultsQuery).data ?? MOST_PRIVATE;

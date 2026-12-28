@@ -3,9 +3,11 @@
 import { Check, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CardTags } from "@/features/notes/components/card-tags";
 import { ReminderChip } from "@/features/notes/components/reminder-chip";
 import { hasTitle } from "@/features/notes/title";
 import type { Note } from "@/features/notes/types";
+import type { TagLabel } from "@/features/tags/types";
 import { cn } from "@/lib/utils";
 import { askToUnlock, checkIdleTime, useLocksStore } from "./store";
 
@@ -16,14 +18,14 @@ import { askToUnlock, checkIdleTime, useLocksStore } from "./store";
 export function LockedNoteCard({
   note,
   showsTitle,
-  showsReminder,
+  tagMap,
   picking,
   picked,
   onPick,
 }: {
   note: Note;
   showsTitle: boolean;
-  showsReminder?: boolean;
+  tagMap: Map<string, TagLabel>;
   picking?: boolean;
   picked?: boolean;
   onPick?: (noteId: string, range: boolean) => void;
@@ -78,20 +80,22 @@ export function LockedNoteCard({
       )}
       <div className="nc-in">
         {title && <div className="nc-title">{title}</div>}
-        <div className="nc-frost" aria-hidden>
-          {!title && <div className="nc-title">Aaaaaaaa</div>}
-          <div>Aaaaaaa aaaa aaaaaaaa</div>
-          <div>Aaaaa aaaaaaa</div>
+        <div className="nc-covered" aria-hidden>
+          <div className="nc-frost">
+            {!title && <div className="nc-title">Aaaaaaaa</div>}
+            <div>Aaaaaaa aaaa aaaaaaaa</div>
+            <div>Aaaaa aaaaaaa</div>
+          </div>
+          <Lock />
         </div>
-        {showsReminder && note.reminder && (
+        <CardTags tagIds={note.tagIds} tagMap={tagMap} />
+        {note.reminder && (
           <div className="nc-foot">
             <ReminderChip noteId={note.id} reminder={note.reminder} size="sm" />
           </div>
         )}
       </div>
-      <span className="nc-lock" aria-hidden>
-        <Lock />
-      </span>
+      <span className="nc-shade" aria-hidden />
     </article>
   );
 }

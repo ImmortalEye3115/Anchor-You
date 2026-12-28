@@ -10,6 +10,7 @@ type TagColor = (typeof TAG_COLORS)[number];
 export const LOCK_TAG_NAMES = {
   lock: "Hidden (Anchor You)",
   showTitle: "Show title (Anchor You)",
+  // From before; nothing sets it any more, but it still isn’t for lists.
   searchable: "Searchable (Anchor You)",
 } as const;
 
@@ -17,6 +18,16 @@ const lockTagNames: readonly string[] = Object.values(LOCK_TAG_NAMES);
 
 export const isLockTag = (tag: { name: string }): boolean =>
   lockTagNames.includes(tag.name);
+
+/** The colors the “#” can have; null is the plain gray one. */
+export const TAG_SWATCHES: readonly (string | null)[] = [
+  null,
+  ...TAG_COLORS.map((color) => color.stored),
+];
+
+/** The swatch a tag has. A color of no swatch is drawn as the plain one. */
+export const swatchOf = (stored: string | null | undefined): string | null =>
+  findTagColor(stored)?.stored ?? null;
 
 function findTagColor(stored: string | null | undefined): TagColor | undefined {
   if (!stored) return undefined;
@@ -40,7 +51,7 @@ export function tagColorStyle(
 /** A color's name for people: “Deep purple”. */
 export function tagColorName(stored: string | null | undefined): string {
   const color = findTagColor(stored);
-  if (!color) return stored ?? "No color";
+  if (!color) return stored ?? "Default";
   const words = color.name.replace(/([A-Z])/g, " $1").toLowerCase();
   return words[0].toUpperCase() + words.slice(1);
 }

@@ -6,9 +6,7 @@ import * as React from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tip } from "@/components/ui/tooltip";
-import { MoreChip, TagChip } from "@/features/tags/components/tag-chip";
 import type { TagLabel } from "@/features/tags/types";
-import { sortTagsByName } from "@/features/tags/utils";
 import { useHighlightPaint } from "@/lib/highlight-paint";
 import { useNearScreen } from "@/lib/hooks/use-near-screen";
 import { rememberCard } from "@/lib/morph";
@@ -17,6 +15,7 @@ import { useAttachmentBlob } from "../hooks/use-attachment-blob";
 import { deltaToBlocks, type NoteBlock } from "../note-blocks";
 import { hasTitle } from "../title";
 import type { Note } from "../types";
+import { CardTags } from "./card-tags";
 import { NoteBody } from "./note-body";
 import { ReminderChip } from "./reminder-chip";
 
@@ -102,19 +101,7 @@ export const NoteCard = React.memo(function NoteCard({
   const pictureIds = note.imagePreviewIds ?? [];
   const attachmentCount = note.attachmentCount ?? 0;
   const loadPictures = useNearScreen(cardRef, pictureIds.length > 0);
-  const tags = sortTagsByName(
-    (note.tagIds ?? []).flatMap((id) => tagMap.get(id) ?? []),
-  );
   const actions = renderActions?.(note);
-
-  const tagRow = tags.length > 0 && (
-    <div className="nc-tags">
-      {tags.slice(0, 3).map((t) => (
-        <TagChip key={t.id} name={t.name} color={t.color} size="sm" />
-      ))}
-      {tags.length > 3 && <MoreChip count={tags.length - 3} />}
-    </div>
-  );
 
   const shareCount =
     note.permission === "owner" ? (note.shareIds?.length ?? 0) : 0;
@@ -267,12 +254,12 @@ export const NoteCard = React.memo(function NoteCard({
         />
         {isList ? (
           <div className="nc-row">
-            {tagRow}
+            <CardTags tagIds={note.tagIds} tagMap={tagMap} />
             {footer}
           </div>
         ) : (
           <>
-            {tagRow}
+            <CardTags tagIds={note.tagIds} tagMap={tagMap} />
             {footer}
           </>
         )}

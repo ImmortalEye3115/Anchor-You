@@ -89,7 +89,7 @@ export class LocksService {
     const wanted: Record<LockTag, boolean> = {
       lock: dto.isLocked,
       showTitle: dto.isLocked && !!dto.showTitle,
-      searchable: dto.isLocked && !!dto.isSearchable,
+      searchable: false,
     };
     if (noteIds.length) {
       await this.prisma.$transaction(async (tx) => {
@@ -122,24 +122,6 @@ export class LocksService {
         noteIds.map((id) => [id, this.unlockTokens.forNote(userId, id)]),
       ),
     };
-  }
-
-  async search(userId: string, term: string): Promise<{ noteIds: string[] }> {
-    const tagIds = await this.findTagIds(this.prisma, userId);
-    if (!term || !tagIds.lock || !tagIds.searchable) return { noteIds: [] };
-    const notes = await this.prisma.note.findMany({
-      where: {
-        AND: [
-          noteAccessibleBy(userId),
-          { tags: { some: { id: tagIds.lock } } },
-          { tags: { some: { id: tagIds.searchable } } },
-        ],
-        state: { not: NoteState.deleted },
-        title: { contains: term, mode: 'insensitive' },
-      },
-      select: { id: true },
-    });
-    return { noteIds: notes.map((note) => note.id) };
   }
 
   private async findTagIds(

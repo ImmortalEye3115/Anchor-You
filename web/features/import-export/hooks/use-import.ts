@@ -292,19 +292,17 @@ export function useImport() {
 
     const batches = chunk(parsed.notes, IMPORT_BATCH_SIZE);
     const totalNotes = parsed.notes.length;
-    const colorByName = new Map(
-      parsed.tags.map((tag) => [tag.name, tag.color]),
-    );
+    const tagByName = new Map(parsed.tags.map((tag) => [tag.name, tag]));
     const results = resultsRef.current;
     const sentRefs = new Set(results.map((result) => result.ref));
     const showNoteProgress = () =>
       setProgress({ phase: "notes", done: results.length, total: totalNotes });
 
     const send = async (notes: CanonicalNote[]) => {
-      // Only send colors for tags these notes actually reference
+      // Only send the looks of tags these notes actually reference
       const tags = [
         ...new Set(notes.flatMap((note) => effectiveTagNames(note, options))),
-      ].map((name) => ({ name, color: colorByName.get(name) ?? null }));
+      ].map((name) => tagByName.get(name) ?? { name, color: null });
       const response = await importNotes(
         notes.map((note) =>
           toImportNoteItem(note, effectiveTagNames(note, options)),

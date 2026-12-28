@@ -9,6 +9,7 @@ export interface SyncTagPayload {
   id: string;
   name: string;
   color: string | null;
+  emoji: string | null;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -18,6 +19,7 @@ export const toSyncTagPayload = (tag: Tag): SyncTagPayload => ({
   id: tag.id,
   name: tag.name,
   color: tag.color,
+  emoji: tag.emoji,
   version: tag.version,
   createdAt: tag.createdAt.toISOString(),
   updatedAt: tag.updatedAt.toISOString(),

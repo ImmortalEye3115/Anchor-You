@@ -7,6 +7,7 @@ export interface ExportManifestTag {
   id: string;
   name: string;
   color: string | null;
+  emoji: string | null;
 }
 
 interface ExportManifestAttachment {
