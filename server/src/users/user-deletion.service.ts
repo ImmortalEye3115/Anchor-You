@@ -6,6 +6,7 @@ import { StorageConfig } from '../config/configuration';
 import { removeNoteAttachmentDir } from '../notes/utils/attachment-storage.util';
 import { removeFontDir } from '../fonts/font-storage.util';
 import { fontsKey } from '../fonts/fonts.service';
+import { notesPinKey } from '../notes-pin/notes-pin.constants';
 import { preferencesKey } from '../preferences/preferences.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -88,7 +89,15 @@ export class UserDeletionService {
         }
 
         await tx.settings.deleteMany({
-          where: { key: { in: [preferencesKey(userId), fontsKey(userId)] } },
+          where: {
+            key: {
+              in: [
+                preferencesKey(userId),
+                fontsKey(userId),
+                notesPinKey(userId),
+              ],
+            },
+          },
         });
         await tx.user.delete({ where: { id: userId } });
 

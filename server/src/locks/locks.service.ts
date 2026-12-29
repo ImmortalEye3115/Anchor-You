@@ -28,7 +28,7 @@ export interface LockAccess {
 }
 
 export const isOpenIn = (unlocks: Unlocks, noteId: string): boolean =>
-  unlocks.isAccountOpen || unlocks.noteIds.has(noteId);
+  unlocks.areNotesOpen || unlocks.noteIds.has(noteId);
 
 @Injectable()
 export class LocksService {

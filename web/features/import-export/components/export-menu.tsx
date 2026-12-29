@@ -1,5 +1,6 @@
 "use client";
 
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Download, FileText, FolderArchive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
-import { useAuthStore } from "@/features/auth/store";
+import { hasPassword, pinQuery } from "@/features/locked-notes/pin";
 import { askForPassword } from "@/features/locked-notes/store";
 import { downloadExport } from "../api";
 import type { ExportFormat } from "../types";
@@ -29,12 +30,19 @@ const CHOICES = [
   },
 ] as const;
 
-async function startExport(format: ExportFormat) {
-  const hasPassword = useAuthStore.getState().user?.hasPassword !== false;
-  const unlockToken = hasPassword
+const hasPin = (queryClient: QueryClient) =>
+  queryClient.fetchQuery(pinQuery).then(
+    ({ isSet }) => isSet,
+    () => false,
+  );
+
+async function startExport(format: ExportFormat, queryClient: QueryClient) {
+  const canConfirm = hasPassword() || (await hasPin(queryClient));
+  const unlockToken = canConfirm
     ? await askForPassword({
         title: "Confirm it’s you",
-        description: "The export has all your notes, including locked ones.",
+        description:
+          "The export will contain all your notes, including locked ones.",
         confirmLabel: "Export",
       })
     : undefined;
@@ -42,16 +50,17 @@ async function startExport(format: ExportFormat) {
   await toast
     .promise(downloadExport(format, unlockToken), {
       loading: "Preparing your export…",
-      success: hasPassword
+      success: canConfirm
         ? "Export downloaded"
         : "Export downloaded, without your locked notes",
       error: "Couldn’t export your notes",
-      retry: () => void startExport(format),
+      retry: () => void startExport(format, queryClient),
     })
     .catch(() => {});
 }
 
 export function ExportMenu() {
+  const queryClient = useQueryClient();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -66,7 +75,7 @@ export function ExportMenu() {
           <DropdownMenuItem
             key={choice.format}
             className="items-start py-2 [&>svg]:mt-0.5"
-            onSelect={() => void startExport(choice.format)}
+            onSelect={() => void startExport(choice.format, queryClient)}
           >
             <choice.icon />
             <span className="grid gap-0.5 whitespace-normal leading-[1.35]">

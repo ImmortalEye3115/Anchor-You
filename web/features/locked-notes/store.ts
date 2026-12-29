@@ -5,12 +5,17 @@ import {
   keepUnlockToken,
   stopReading,
 } from "@/lib/api/unlock-tokens";
+import { plural } from "@/lib/utils";
 
 export interface PasswordQuestion {
   title: string;
-  description: string;
+  description?: string;
+  /** Only shown when it is the password that is asked for. */
+  passwordDescription?: string;
   confirmLabel: string;
-  /** Opens this one note; without it, everything of the account. */
+  /** Locked notes, which the PIN opens, and not the rest of the account. */
+  isForNotes?: boolean;
+  /** Opens this one note; without it, all of what is asked for. */
   noteId?: string;
 }
 
@@ -34,12 +39,19 @@ interface LocksState {
 const NONE: ReadonlySet<string> = new Set();
 
 const MINUTE = 60 * 1000;
-export const WARNING_TIME = 30 * 1000;
+export const WARNING_TIME = MINUTE;
 
 let lastUsed = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const lockAfter = () => usePreferencesStore.getState().locks.lockAfter * MINUTE;
+
+/** Shorter for a wait of a minute, or the notice would never leave. */
+const warningTime = () => Math.min(WARNING_TIME, lockAfter() / 2);
+
+/** The time until the unlocked notes lock, in whole seconds. */
+export const secondsLeft = () =>
+  Math.max(1, Math.ceil((lastUsed + lockAfter() - Date.now()) / 1000));
 
 /**
  * Locks everything once nobody has used the app for a while, and warns before.
@@ -58,10 +70,10 @@ export function checkIdleTime(): void {
     relockAll();
     return;
   }
-  const isSoon = left <= WARNING_TIME;
+  const isSoon = left <= warningTime();
   if (isSoon !== isLockingSoon)
     useLocksStore.setState({ isLockingSoon: isSoon });
-  timer = setTimeout(checkIdleTime, isSoon ? left : left - WARNING_TIME);
+  timer = setTimeout(checkIdleTime, isSoon ? left : left - warningTime());
 }
 
 /** Someone is using the app: the wait before it locks starts again. */
@@ -136,7 +148,7 @@ export const useLocksStore = create<LocksState>((set, get) => ({
   },
 }));
 
-/** Opens the password dialog; null when the person closes it. */
+/** Asks for the password or the PIN; null when the person closes it. */
 export function askForPassword(
   question: PasswordQuestion,
 ): Promise<string | null> {
@@ -149,9 +161,10 @@ export function askForPassword(
 export async function askToUnlock(noteId: string): Promise<boolean> {
   const { lockAfter: minutes } = usePreferencesStore.getState().locks;
   const token = await askForPassword({
+    isForNotes: true,
     noteId,
     title: "Unlock note",
-    description: `It locks again after ${minutes === 1 ? "a minute" : `${minutes} minutes`} without activity, or when you close or reload this tab.`,
+    description: `Will lock again after ${plural(minutes, "minute")} of inactivity, or when you close or reload this tab.`,
     confirmLabel: "Unlock",
   });
   if (!token) return false;

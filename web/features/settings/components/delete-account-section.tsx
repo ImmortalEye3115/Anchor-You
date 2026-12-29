@@ -39,7 +39,7 @@ export function DeleteAccountSection() {
       const status = e instanceof HTTPError ? e.response.status : 0;
       if (status === 403) {
         setPassword("");
-        setPasswordError("That isn’t your password.");
+        setPasswordError("Password incorrect");
         passwordInput.current?.focus();
       } else if (status === 409) {
         setFormError(

@@ -7,8 +7,15 @@ import { hasUnsentText, savesSettled } from "@/features/notes/save-queues";
 import type { Note } from "@/features/notes/types";
 import { useLockReader } from "@/features/tags/hooks";
 import { dropUnlockToken } from "@/lib/api/unlock-tokens";
+import { plural } from "@/lib/utils";
 import { PasswordDialog } from "./password-dialog";
-import { checkIdleTime, noteUse, onRelock, useLocksStore } from "./store";
+import {
+  checkIdleTime,
+  noteUse,
+  onRelock,
+  secondsLeft,
+  useLocksStore,
+} from "./store";
 
 const LOCKING_SOON = "locking-soon";
 
@@ -63,6 +70,18 @@ async function closeLocked(
   void queryClient.invalidateQueries({ queryKey: ["notes"] });
 }
 
+const lockingIn = (seconds: number) =>
+  `Locking your notes in ${plural(seconds, "second")}`;
+
+function Countdown() {
+  const [seconds, setSeconds] = React.useState(secondsLeft);
+  React.useEffect(() => {
+    const timer = setInterval(() => setSeconds(secondsLeft()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  return <span className="tabular-nums">{lockingIn(seconds)}</span>;
+}
+
 /** Watches for use, warns, and clears up after notes that lock. */
 export function LocksRuntime() {
   const queryClient = useQueryClient();
@@ -115,8 +134,9 @@ export function LocksRuntime() {
 
   React.useEffect(() => {
     if (!isLockingSoon) return;
-    toast.info("Locking your notes in 30 seconds", {
+    toast.info(lockingIn(secondsLeft()), {
       id: LOCKING_SOON,
+      shown: <Countdown />,
       duration: Number.POSITIVE_INFINITY,
       action: { label: "Stay unlocked", onClick: noteUse },
     });

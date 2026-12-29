@@ -30,9 +30,12 @@ import { toast } from "@/components/ui/toast";
 import { Tip } from "@/components/ui/tooltip";
 import {
   askForPassword,
+  canLockNotes,
   fetchLockDefaults,
   type LockOptions,
   lockNotes,
+  offerPin,
+  PIN_SETTINGS,
   removeLocks,
   useLocksStore,
 } from "@/features/locked-notes";
@@ -218,20 +221,25 @@ function NotesView({ tagId }: { tagId: string | null }) {
     await run().catch(() => toast.error("Couldn’t undo that"));
     refresh();
   };
+  const openPinSettings = () => router.push(PIN_SETTINGS);
   const lockChosen = useMutation({
     mutationFn: async () => {
+      if (!(await canLockNotes(queryClient, openPinSettings))) return null;
       const ids = chosen.filter((n) => !locks?.isLocked(n)).map((n) => n.id);
       const tokens = await lockNotes(ids, await fetchLockDefaults(queryClient));
       return { ids, tokens };
     },
-    onSuccess: ({ ids, tokens }) => {
+    onSuccess: (locked) => {
+      if (!locked) return;
+      const { ids, tokens } = locked;
       refresh();
       list.stopPicking();
       toast.success(`${plural(ids.length, "note")} locked`, {
         undo: () => undoLockChange(() => removeLocks(ids, tokens)),
+        onClose: () => void offerPin(queryClient, openPinSettings),
       });
     },
-    onError: () => toast.error("Couldn’t lock the notes"),
+    onError: () => toast.error("Error, try again later"),
   });
   const removeChosenLocks = useMutation({
     mutationFn: async () => {
@@ -240,8 +248,9 @@ function NotesView({ tagId }: { tagId: string | null }) {
         showTitle: !!locks?.showsTitle(note),
       }));
       const token = await askForPassword({
+        isForNotes: true,
         title: `Remove ${before.length === 1 ? "lock" : "locks"}`,
-        description: `${plural(before.length, "note")} will open without a password.`,
+        passwordDescription: `${plural(before.length, "note")} will open without a password.`,
         confirmLabel: "Remove lock",
       });
       if (!token) return null;
@@ -268,7 +277,7 @@ function NotesView({ tagId }: { tagId: string | null }) {
           ),
       });
     },
-    onError: () => toast.error("Couldn’t remove the lock"),
+    onError: () => toast.error("Error, try again later"),
   });
 
   const deleteChosen = () => {

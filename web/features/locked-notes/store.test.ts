@@ -5,6 +5,7 @@ import {
   askForPassword,
   askToUnlock,
   noteUse,
+  secondsLeft,
   useLocksStore,
   WARNING_TIME,
 } from "./store";
@@ -41,7 +42,7 @@ describe("locked notes", () => {
     expect(store().unlocked.size).toBe(0);
   });
 
-  it("warns half a minute before, until someone uses the app", () => {
+  it("warns a minute before, until someone uses the app", () => {
     store().unlock("n1", "t1");
     vi.advanceTimersByTime(IDLE - WARNING_TIME - 1);
     expect(store().isLockingSoon).toBe(false);
@@ -65,6 +66,20 @@ describe("locked notes", () => {
     store().unlock("n1", "t1");
     vi.advanceTimersByTime(60 * 1000);
     expect(store().unlocked.size).toBe(0);
+  });
+
+  it("counts down, for less time when the wait is short", () => {
+    store().unlock("n1", "t1");
+    vi.advanceTimersByTime(IDLE - 45 * 1000);
+    expect(secondsLeft()).toBe(45);
+    store().relockAll();
+    usePreferencesStore.getState().setLockAfter(1);
+    store().unlock("n1", "t1");
+    vi.advanceTimersByTime(29 * 1000);
+    expect(store().isLockingSoon).toBe(false);
+    vi.advanceTimersByTime(1000);
+    expect(store().isLockingSoon).toBe(true);
+    expect(secondsLeft()).toBe(30);
   });
 
   it("opens only the note that was asked for", async () => {

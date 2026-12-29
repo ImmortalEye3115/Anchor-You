@@ -181,6 +181,8 @@
 .nc-locked .nc-in > :is(.nc-title, .nc-tags, .nc-foot) {
   position: relative;
   z-index: 2;
+  /* A click goes through to the card's link. */
+  pointer-events: none;
 }
 /* Centered over the frost alone, so it keeps clear of the tags below. */
 .nc-covered {
@@ -194,6 +196,7 @@
   height: 26px;
   margin: auto;
   color: var(--foreground);
+  pointer-events: none;
 }
 .nc-unlocked {
   position: absolute;

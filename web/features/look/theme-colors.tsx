@@ -75,7 +75,9 @@ function CustomColor({
           <Field
             label="Hex or RGB"
             error={
-              text && !parsed ? "Type it like #374A8B or 55, 74, 139." : null
+              text && !parsed
+                ? "Supports hex (#374A8B) and RGB (55, 74, 139) values."
+                : null
             }
           >
             <Input
@@ -159,7 +161,7 @@ export function ThemeColors() {
           onClick={() =>
             saveDefault.mutate({
               changes: { themeColor: color },
-              done: `${colorName(color)} is now the default`,
+              done: `${colorName(color)} set as default`,
             })
           }
         >
@@ -179,8 +181,8 @@ export function ThemeColors() {
         open={isRestoring}
         onOpenChange={setIsRestoring}
         variant="primary"
-        title="Restore the default color?"
-        description="All your devices go back to Blue, or to the wallpaper’s colors on phones that use them."
+        title="Restore default color?"
+        description="All devices will default back to Blue."
         confirmLabel="Restore default"
         onConfirm={() => {
           setIsRestoring(false);

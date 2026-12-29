@@ -41,22 +41,23 @@ export default function SettingsPage() {
                     Anchor Notes {process.env.NEXT_PUBLIC_APP_VERSION}
                   </b>
                   <span className="text-meta text-muted-foreground">
-                    <a
-                      href="https://github.com/ImmortalEye3115/Anchor-You"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Anchor You
-                    </a>
-                    , a fork of{" "}
+                    Anchor You, a fork of Anchor by{" "}
                     <a
                       href="https://github.com/ZhFahim/anchor"
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Anchor
-                    </a>{" "}
-                    by ZhFahim
+                      ZhFahim
+                    </a>
+                    <br />
+                    Fork by{" "}
+                    <a
+                      href="https://github.com/ImmortalEye3115/Anchor-You"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      ImmortalEye
+                    </a>
                   </span>
                 </div>
               </div>

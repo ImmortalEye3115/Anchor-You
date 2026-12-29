@@ -153,7 +153,7 @@ export default function RemindersPage() {
         )}
         {!isLoading && !loadFailed && !hasNotes && (
           <EmptyState illustration="reminders" title="No reminders">
-            Use the bell in a note to be reminded of it. It shows up here,
+            Set reminders with the bell icon in a note. They will show up here,
             soonest first.
           </EmptyState>
         )}

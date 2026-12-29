@@ -15,13 +15,17 @@ interface UnlockPayload {
   // Not `sub`: a token with one would sign its holder in.
   user: string;
   use: typeof TOKEN_USE;
-  /** Absent: everything of the account. */
+  /** Absent: more than one note. */
   note?: string;
+  /** All the notes, but nothing else of the account. */
+  notesOnly?: true;
 }
 
-/** What the passwords typed on this page have opened. */
+/** What was typed on this page has opened this much. */
 export interface Unlocks {
+  /** Everything of the account: its export and API token too. */
   isAccountOpen: boolean;
+  areNotesOpen: boolean;
   noteIds: ReadonlySet<string>;
 }
 
@@ -44,6 +48,10 @@ export class UnlockTokenService {
     return this.sign({ user: userId, use: TOKEN_USE, note: noteId });
   }
 
+  forAllNotes(userId: string): string {
+    return this.sign({ user: userId, use: TOKEN_USE, notesOnly: true });
+  }
+
   forAccount(userId: string): string {
     return this.sign({ user: userId, use: TOKEN_USE });
   }
@@ -52,13 +60,19 @@ export class UnlockTokenService {
     const header = request.headers[UNLOCK_HEADER];
     const noteIds = new Set<string>();
     let isAccountOpen = false;
+    let areNotesOpen = false;
     for (const token of [header].flat().join(',').split(',')) {
       const payload = this.verify(token.trim());
       if (payload?.use !== TOKEN_USE || payload.user !== userId) continue;
       if (payload.note) noteIds.add(payload.note);
+      else if (payload.notesOnly) areNotesOpen = true;
       else isAccountOpen = true;
     }
-    return { isAccountOpen, noteIds };
+    return {
+      isAccountOpen,
+      areNotesOpen: areNotesOpen || isAccountOpen,
+      noteIds,
+    };
   }
 
   private sign(payload: UnlockPayload): string {

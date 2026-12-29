@@ -45,13 +45,13 @@ export function FontList() {
         font,
       ]);
       look?.pickFont(font.id);
-      toast.success(`${font.name} added`);
+      toast.success("Font added");
     },
     onError: (error) =>
       toast.error(
         error instanceof HTTPError && error.response.status === 400
-          ? "That isn’t a .ttf or .otf font"
-          : "Couldn’t upload the font",
+          ? "Only .ttf and .otf supported"
+          : "Font upload failed",
       ),
   });
   const remove = useMutation({
@@ -130,7 +130,7 @@ export function FontList() {
                     if (isDefault && isPicked) return;
                     saveDefault.mutate({
                       changes: { font: id },
-                      done: `Default font set to ${name}`,
+                      done: "Default font set",
                     });
                   }}
                 >
@@ -151,7 +151,7 @@ export function FontList() {
           Upload font
         </Button>
         <span className="min-w-40 flex-1 text-meta text-muted-foreground">
-          .ttf or .otf. Pick the regular, bold and italic files together.
+          .ttf and .otf files are supported.
         </span>
         <input
           ref={fileInput}
@@ -171,7 +171,7 @@ export function FontList() {
         open={!!removing}
         onOpenChange={(open) => !open && setRemoving(null)}
         title={`Delete ${removing?.name}?`}
-        description="Devices that use it go back to the usual font."
+        description="Devices that use it go back to the default."
         confirmLabel="Delete font"
         busyLabel="Deleting…"
         isPending={remove.isPending}

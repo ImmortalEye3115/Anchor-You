@@ -919,7 +919,7 @@ export function AttachmentStrip({
         open={!!confirming}
         onOpenChange={(open) => !open && setConfirming(null)}
         title={`Delete ${shortFileName(confirming?.attachment.originalFilename ?? "")}?`}
-        description="It’s used in the text too, and will be taken out there."
+        description="It is used within the note, and will be deleted there as well."
         confirmLabel="Delete"
         onConfirm={() => {
           confirming?.onSure();

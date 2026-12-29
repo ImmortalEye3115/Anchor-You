@@ -90,14 +90,14 @@ export function AppearanceSection() {
       <Row className="grid gap-3.5">
         <RowText
           title="Theme color"
-          text="Changes the colors and the icon in this browser."
+          text="Changes the colors of this browser."
         />
         <ThemeColors />
       </Row>
       <Row className="grid gap-3.5">
         <RowText
           title="Font"
-          text="For the whole app in this browser. The star makes it the default on all your devices."
+          text="Change the font used in this browser. Use the star to set the default font used across all devices."
         />
         <FontList />
       </Row>

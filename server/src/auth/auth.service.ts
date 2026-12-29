@@ -11,6 +11,7 @@ import type { ConfigType } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
+import { notesPinKey, readNotesPin } from '../notes-pin/notes-pin.constants';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from './oidc/oidc-config.service';
 import { RegisterDto } from './dto/register.dto';
@@ -227,6 +228,7 @@ export class AuthService {
     const tokens = await this.createTokenPair(
       storedToken.user.id,
       storedToken.user.email,
+      { isSignIn: false },
     );
 
     // Keep the old token working for the reuse window.
@@ -252,19 +254,27 @@ export class AuthService {
 
   /**
    * Whether the person at a browser typed their password for something of the
-   * whole account. Other apps ask in their own way, and an account without a
-   * password has none to ask for.
+   * whole account, or their PIN if they have no password. Other apps ask in
+   * their own way, and an account with neither has nothing to ask for.
    */
-  private isConfirmed(
+  private async isConfirmed(
     request: Request,
     userId: string,
     password: string | null,
-  ): boolean {
+  ): Promise<boolean> {
     return (
-      !password ||
       !isBrowserRequest(request) ||
-      this.unlockTokens.read(request, userId).isAccountOpen
+      this.unlockTokens.read(request, userId).isAccountOpen ||
+      (!password && !(await this.hasNotesPin(userId)))
     );
+  }
+
+  private async hasNotesPin(userId: string): Promise<boolean> {
+    const row = await this.prisma.settings.findUnique({
+      where: { key: notesPinKey(userId) },
+      select: { value: true },
+    });
+    return !!readNotesPin(row?.value).hash;
   }
 
   async getApiToken(userId: string, request: Request) {
@@ -282,7 +292,10 @@ export class AuthService {
     }
 
     // The token reads every note, locked ones too.
-    if (user.apiToken && !this.isConfirmed(request, userId, user.password)) {
+    if (
+      user.apiToken &&
+      !(await this.isConfirmed(request, userId, user.password))
+    ) {
       return { apiToken: null, isWithheld: true };
     }
 
@@ -325,7 +338,7 @@ export class AuthService {
       throw new ForbiddenException('Account pending approval');
     }
 
-    if (!this.isConfirmed(request, userId, user.password)) {
+    if (!(await this.isConfirmed(request, userId, user.password))) {
       throw new ForbiddenException('Confirm your password first');
     }
 
@@ -616,10 +629,19 @@ export class AuthService {
 
   /**
    * Create access and refresh token pair for a user.
-   * Used by login, register, and OIDC flows.
+   * Used by login, register, and OIDC flows. A session that is only renewed
+   * doesn't say when the person signed in.
    */
-  async createTokenPair(userId: string, email: string) {
-    const payload = { email, sub: userId };
+  async createTokenPair(
+    userId: string,
+    email: string,
+    { isSignIn = true }: { isSignIn?: boolean } = {},
+  ) {
+    const payload = {
+      email,
+      sub: userId,
+      ...(isSignIn && { signedInAt: Date.now() }),
+    };
 
     // Generate access token (short-lived)
     const accessToken = this.jwtService.sign(payload);

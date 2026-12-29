@@ -18,6 +18,7 @@ interface ToastItem {
   id: string;
   kind: Kind;
   message: string;
+  shown?: React.ReactNode;
   action?: ToastAction;
   duration: number;
   serial: number;
@@ -31,6 +32,8 @@ interface ToastOptions {
   undo?: () => void;
   retry?: () => void;
   action?: ToastAction;
+  /** Drawn in place of the message, which screen readers still get. */
+  shown?: React.ReactNode;
   /** Runs once when the toast goes away without its button being pressed. */
   onClose?: () => void;
 }
@@ -70,6 +73,7 @@ const useToastStore = create<ToastState>((set, get) => ({
         id,
         kind,
         message,
+        shown: options.shown,
         action,
         duration: options.duration ?? DURATION[kind],
         serial: ++serial,
@@ -274,7 +278,7 @@ function ToastView({
           item.swap && "animate-fade-in",
         )}
       >
-        {item.message}
+        {item.shown ?? item.message}
       </span>
       {item.action && (
         <button

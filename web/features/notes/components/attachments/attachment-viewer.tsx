@@ -158,7 +158,7 @@ export function Viewer({
                   <div className="vw-fail">
                     <CircleAlert aria-hidden />
                     {isAudio
-                      ? "Couldn’t load the recording"
+                      ? "Couldn’t load the media"
                       : "Couldn’t load the picture"}
                     <button type="button" onClick={retry}>
                       Try again

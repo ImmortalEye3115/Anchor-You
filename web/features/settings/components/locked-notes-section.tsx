@@ -11,6 +11,7 @@ import {
   saveLockDefaults,
 } from "@/features/locked-notes";
 import { type LockAfter, usePreferencesStore } from "@/features/preferences";
+import { NotesPinRows } from "./notes-pin-rows";
 import {
   Row,
   RowText,
@@ -62,13 +63,13 @@ export function LockedNotesSection() {
     <Section
       id="locked-notes"
       title="Locked notes"
-      description="Hide the contents of your notes behind a security check."
+      description="Hide the contents of notes behind a security check."
     >
       {defaults.isError && !defaults.data ? (
         <Row>
           <LoadFailedRow
             className="flex-1"
-            message="Couldn’t load your choices."
+            message="Failed to load settings."
             onRetry={() => defaults.refetch()}
             isRetrying={defaults.isFetching}
           />
@@ -77,7 +78,7 @@ export function LockedNotesSection() {
         <Row>
           <RowText
             title={<label htmlFor="lock-show-title">Show title</label>}
-            text="The title stays visible, and the note will still appear in search results."
+            text="The note’s title stays visible, and the note will still appear in search results."
             saved={<SaveStatus state={titleStatus} />}
           />
           <Switch
@@ -93,7 +94,7 @@ export function LockedNotesSection() {
       <Row>
         <RowText
           title="Lock after"
-          text="How long unlocked notes stay open in this browser when you’re not using Anchor."
+          text="Automatically relock notes after a period of inactivity."
         />
         <SegmentedControl
           aria-label="Lock after"
@@ -105,6 +106,7 @@ export function LockedNotesSection() {
           }}
         />
       </Row>
+      <NotesPinRows />
     </Section>
   );
 }

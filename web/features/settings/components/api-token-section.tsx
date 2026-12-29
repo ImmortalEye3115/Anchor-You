@@ -18,6 +18,7 @@ import {
 } from "@/features/auth/api";
 import { useAuthStore } from "@/features/auth/store";
 import { askForPassword } from "@/features/locked-notes";
+import { pinQuery } from "@/features/locked-notes/pin";
 import { copyText } from "@/lib/clipboard";
 import { useRetry } from "@/lib/hooks/use-retry";
 import { popIconIn, revealText } from "@/lib/motion";
@@ -44,6 +45,7 @@ export function ApiTokenSection() {
   const token = tokenQuery.data?.apiToken ?? null;
   const isWithheld = !!tokenQuery.data?.isWithheld;
   const hasPassword = useAuthStore((s) => s.user?.hasPassword !== false);
+  const pin = useQuery(pinQuery);
   const confirmIdentity = () =>
     askForPassword({
       title: "Confirm it’s you",
@@ -84,7 +86,7 @@ export function ApiTokenSection() {
 
   const generate = useMutation({
     mutationFn: async () => {
-      if (!hasPassword) return regenerateApiToken();
+      if (!hasPassword && !pin.data?.isSet) return regenerateApiToken();
       const unlockToken = await confirmIdentity();
       return unlockToken ? regenerateApiToken(unlockToken) : null;
     },
@@ -151,7 +153,7 @@ export function ApiTokenSection() {
         <Row>
           <RowText
             title="Token hidden"
-            text="Enter your password to see, copy or change it."
+            text="Enter your password to view or modify the token."
           />
           <Button
             variant="secondary"

@@ -2,16 +2,19 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HTTPError } from "ky";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth";
 import {
+  canLockNotes,
   LockedNoteGate,
   type LockOptions,
   lockNotes,
+  offerPin,
+  PIN_SETTINGS,
   removeLocks,
   useLocksStore,
 } from "@/features/locked-notes";
@@ -164,14 +167,19 @@ function NoteEditor({
     }
     await refreshNotes();
   };
+  const router = useRouter();
+  const openPinSettings = () => router.push(PIN_SETTINGS);
   const lockMutation = useMutation({
     mutationFn: async (options: LockOptions) => {
+      if (!lock && !(await canLockNotes(queryClient, openPinSettings)))
+        return null;
       await editor.flushEdits();
       // Else the page would ask for the password while it closes.
       if (!lock) setClosing(noteId, true);
       return lockNotes([noteId], options);
     },
     onSuccess: async (tokens) => {
+      if (!tokens) return;
       if (lock) return takeServerTags();
       // Locking closes the note, so what was just locked isn't left on screen.
       actions.goBack();
@@ -182,11 +190,12 @@ function NoteEditor({
           removeLocks([noteId], tokens).then(refreshNotes, () =>
             toast.error("Couldn’t undo that"),
           ),
+        onClose: () => void offerPin(queryClient, openPinSettings),
       });
     },
     onError: () => {
       setClosing(noteId, false);
-      toast.error(lock ? "Couldn’t change the lock" : "Couldn’t lock note");
+      toast.error("Error, try again later");
     },
   });
   const removeLockMutation = useMutation({
@@ -199,7 +208,7 @@ function NoteEditor({
       release(noteId);
       toast.success("Lock removed");
     },
-    onError: () => toast.error("Couldn’t remove the lock"),
+    onError: () => toast.error("Error, try again later"),
   });
   const relockThisNote = async () => {
     await editor.flushEdits();

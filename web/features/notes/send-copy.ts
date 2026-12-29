@@ -40,7 +40,7 @@ export async function sendCopy(
   } catch {
     toast.error(
       format === "copy"
-        ? "Couldn’t copy the text"
+        ? "Failed to copy"
         : "Couldn’t make a copy of this note",
     );
   }
