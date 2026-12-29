@@ -3808,9 +3808,34 @@
       }
     }
   },
-  "lockNeedsScreenLock": "Set up a screen lock on this phone first",
-  "@lockNeedsScreenLock": {
-    "description": "Error when notes can't be locked because the phone has no lock."
+  "lockNeedsPin": "Set a PIN in Settings to use locked notes",
+  "@lockNeedsPin": {
+    "description": "Error when nothing on this phone or in the account could open a locked note."
+  },
+  "lockOfferPin": "Set up a PIN for your locked notes in Settings",
+  "@lockOfferPin": {
+    "description": "Snackbar after someone locks their first note."
+  },
+  "lockWrongPin": "PIN incorrect",
+  "@lockWrongPin": {
+    "description": "Error under the PIN that opens a locked note."
+  },
+  "lockTooManyTries": "{seconds, plural, =1{Too many attempts. Try again in 1 second.} other{Too many attempts. Try again in {seconds} seconds.}}",
+  "@lockTooManyTries": {
+    "description": "Error under the PIN after several wrong ones.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "lockForgotPin": "Forgot PIN?",
+  "@lockForgotPin": {
+    "description": "Button under the PIN that goes to the password."
+  },
+  "lockPinSignIn": "Sign in again to reset your PIN.",
+  "@lockPinSignIn": {
+    "description": "Shown after Forgot PIN on accounts without a password."
   },
   "lockShowTitle": "Show title",
   "@lockShowTitle": {
@@ -3879,6 +3904,78 @@
   "lockDefaultsNotSaved": "Failed to save settings. Check your connection.",
   "@lockDefaultsNotSaved": {
     "description": "Error when a setting of the account can't reach the server."
+  },
+  "notesPin": "PIN",
+  "@notesPin": {
+    "description": "Setting for the PIN of locked notes, and the label of its field."
+  },
+  "notesPinHelp": "Unlock notes with a PIN when your device lock is unavailable.",
+  "@notesPinHelp": {
+    "description": "Under the PIN setting."
+  },
+  "notesPinSet": "Set PIN",
+  "@notesPinSet": {
+    "description": "Button of the PIN setting, and the title of its sheet."
+  },
+  "notesPinChange": "Change PIN",
+  "@notesPinChange": {
+    "description": "Button of the PIN setting, and the title of its sheet."
+  },
+  "notesPinRemove": "Remove PIN",
+  "@notesPinRemove": {
+    "description": "Button of the PIN setting and of its sheet."
+  },
+  "notesPinFallback": "Use PIN as fallback",
+  "@notesPinFallback": {
+    "description": "Switch between the PIN and the password of the account."
+  },
+  "notesPinFallbackHelp": "When off, your account password is used instead.",
+  "@notesPinFallbackHelp": {
+    "description": "Under the Use PIN as fallback switch."
+  },
+  "notesPinNew": "New PIN",
+  "@notesPinNew": {
+    "description": "Label of a field."
+  },
+  "notesPinConfirm": "Confirm PIN",
+  "@notesPinConfirm": {
+    "description": "Label of the field that repeats the new PIN."
+  },
+  "notesPinTooShort": "At least 4 digits.",
+  "@notesPinTooShort": {
+    "description": "Under the field for a new PIN."
+  },
+  "notesPinMismatch": "PINs don’t match",
+  "@notesPinMismatch": {
+    "description": "Error when the PIN is not repeated as typed before."
+  },
+  "notesPinWasSet": "PIN set",
+  "@notesPinWasSet": {
+    "description": "Snackbar after setting a PIN."
+  },
+  "notesPinWasChanged": "PIN changed",
+  "@notesPinWasChanged": {
+    "description": "Snackbar after changing the PIN."
+  },
+  "notesPinWasRemoved": "PIN removed",
+  "@notesPinWasRemoved": {
+    "description": "Snackbar after removing the PIN."
+  },
+  "notesPinNotSaved": "Failed to save PIN. Check your connection.",
+  "@notesPinNotSaved": {
+    "description": "Error when the PIN could not be set, changed or removed."
+  },
+  "notesPinRemoveQuestion": "Remove PIN?",
+  "@notesPinRemoveQuestion": {
+    "description": "Title of the sheet that removes the PIN."
+  },
+  "notesPinRemoveHelp": "Locked notes will use your account password instead.",
+  "@notesPinRemoveHelp": {
+    "description": "Under that question."
+  },
+  "notesPinChangeHelp": "Enter your password to change your PIN.",
+  "@notesPinChangeHelp": {
+    "description": "Under the title of the sheet that changes the PIN."
   },
   "noteBackground": "Background",
   "@noteBackground": {

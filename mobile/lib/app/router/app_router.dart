@@ -146,7 +146,9 @@ GoRouter goRouter(Ref ref) {
           ),
           GoRoute(
             path: _settingsPath,
-            builder: (context, state) => const SettingsScreen(),
+            builder: (context, state) => SettingsScreen(
+              showsLocks: state.uri.query == AppRoutes.lockSettingsQuery,
+            ),
             routes: [
               GoRoute(
                 path: _changePasswordPath,

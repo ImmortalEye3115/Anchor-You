@@ -1,6 +1,7 @@
 import 'package:anchor/features/auth/data/remote/auth_service.dart';
 import 'package:anchor/features/auth/domain/auth_failure.dart';
 import 'package:anchor/features/locked_notes/account_password.dart';
+import 'package:anchor/features/locked_notes/saved_secret.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

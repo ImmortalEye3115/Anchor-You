@@ -9,6 +9,7 @@ import 'package:anchor/features/locked_notes/lock_watcher.dart';
 import 'package:anchor/features/locked_notes/locked_card_cover.dart';
 import 'package:anchor/features/locked_notes/locked_note_gate.dart';
 import 'package:anchor/features/locked_notes/locked_notes.dart';
+import 'package:anchor/features/locked_notes/notes_pin.dart';
 import 'package:anchor/features/locked_notes/screen_lock.dart';
 import 'package:anchor/features/locked_notes/unlocked_notes.dart';
 import 'package:anchor/features/notes/data/repository/notes_repository.dart';
@@ -73,10 +74,33 @@ class _FakePassword implements AccountPassword {
   };
 }
 
+class _FakePin extends NotesPin {
+  _FakePin(this.status);
+
+  final PinStatus status;
+
+  @override
+  Future<PinStatus> build() async => status;
+
+  @override
+  Future<bool> refresh() async => true;
+
+  @override
+  Future<PinAnswer> check(String pin) async => switch (pin) {
+    '1234' => (result: PinResult.right, seconds: 0),
+    '9999' => (result: PinResult.wait, seconds: 30),
+    _ => (result: PinResult.wrong, seconds: 0),
+  };
+}
+
 class _SignedIn extends AuthController {
+  _SignedIn({this.hasPassword = true});
+
+  final bool hasPassword;
+
   @override
   Future<User?> build() async =>
-      const User(id: 'u1', email: 'a@b.c', name: 'A');
+      User(id: 'u1', email: 'a@b.c', name: 'A', hasPassword: hasPassword);
 }
 
 const _lockTag = Tag(id: 'h', name: lockTagName);
@@ -357,6 +381,8 @@ void main() {
       WidgetTester tester,
       _FakeLock lock, {
       Note note = _secret,
+      PinStatus pin = const PinStatus(),
+      bool hasPassword = true,
     }) async {
       final preferences = _MockPreferences();
       when(preferences.getLockAfterMinutes).thenAnswer((_) async => null);
@@ -368,13 +394,17 @@ void main() {
           lockDefaultsProvider.overrideWith(_Defaults.new),
           screenLockProvider.overrideWithValue(lock),
           accountPasswordProvider.overrideWithValue(_FakePassword()),
-          authControllerProvider.overrideWith(_SignedIn.new),
+          authControllerProvider.overrideWith(
+            () => _SignedIn(hasPassword: hasPassword),
+          ),
+          notesPinProvider.overrideWith(() => _FakePin(pin)),
           lockTagsProvider.overrideWith((ref) => Stream.value(_lockTags)),
           noteProvider('n1').overrideWith((ref) => Stream.value(note)),
         ],
       );
       addTearDown(container.dispose);
       container.read(unlockedNotesProvider.notifier).clock = () => now;
+      await container.read(authControllerProvider.future);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -483,6 +513,87 @@ void main() {
       expect(find.text('the words'), findsOneWidget);
       container.read(unlockedNotesProvider.notifier).relock('n1');
       await tester.pumpAndSettle();
+    });
+
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks for the PIN there once it is the fallback', (
+      tester,
+    ) async {
+      await pumpGate(
+        tester,
+        _FakeLock(isSetUp: false),
+        pin: const PinStatus(isSet: true, isFallback: true),
+      );
+      expect(find.text('PIN'), findsOneWidget);
+      await type(tester, '0000');
+      expect(find.text('PIN incorrect'), findsOneWidget);
+      expect(find.text('the words'), findsNothing);
+      await type(tester, '1234');
+      expect(find.text('the words'), findsOneWidget);
+      container.read(unlockedNotesProvider.notifier).relock('n1');
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('takes the password when the PIN is forgotten', (
+      tester,
+    ) async {
+      await pumpGate(
+        tester,
+        _FakeLock(isSetUp: false),
+        pin: const PinStatus(isSet: true, isFallback: true),
+      );
+      await type(tester, '9999');
+      expect(find.textContaining('Too many attempts'), findsOneWidget);
+      await tester.tap(find.text('Forgot PIN?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Password'), findsOneWidget);
+      expect(find.textContaining('Too many attempts'), findsNothing);
+      await type(tester, 'secret');
+      expect(find.text('the words'), findsOneWidget);
+      container.read(unlockedNotesProvider.notifier).relock('n1');
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('asks for the password while the switch is off', (
+      tester,
+    ) async {
+      await pumpGate(
+        tester,
+        _FakeLock(isSetUp: false),
+        pin: const PinStatus(isSet: true),
+      );
+      expect(find.text('Password'), findsOneWidget);
+    });
+
+    testWidgets('sends an account without a password to sign in again', (
+      tester,
+    ) async {
+      await pumpGate(
+        tester,
+        _FakeLock(isSetUp: false),
+        pin: const PinStatus(isSet: true),
+        hasPassword: false,
+      );
+      await tester.tap(find.text('Forgot PIN?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in again to reset your PIN.'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('asks for a PIN first when nothing could open notes', (
+      tester,
+    ) async {
+      await pumpGate(tester, _FakeLock(isSetUp: false), hasPassword: false);
+      expect(
+        find.text('Set a PIN in Settings to use locked notes'),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 11));
     });
 
     testWidgets('locks at once when all are locked again', (tester) async {

@@ -4336,11 +4336,41 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Lock removed} other{Lock removed from {count} notes}}'**
   String lockRemoved(int count);
 
-  /// Error when notes can't be locked because the phone has no lock.
+  /// Error when nothing on this phone or in the account could open a locked note.
   ///
   /// In en, this message translates to:
-  /// **'Set up a screen lock on this phone first'**
-  String get lockNeedsScreenLock;
+  /// **'Set a PIN in Settings to use locked notes'**
+  String get lockNeedsPin;
+
+  /// Snackbar after someone locks their first note.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a PIN for your locked notes in Settings'**
+  String get lockOfferPin;
+
+  /// Error under the PIN that opens a locked note.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN incorrect'**
+  String get lockWrongPin;
+
+  /// Error under the PIN after several wrong ones.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{Too many attempts. Try again in 1 second.} other{Too many attempts. Try again in {seconds} seconds.}}'**
+  String lockTooManyTries(int seconds);
+
+  /// Button under the PIN that goes to the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot PIN?'**
+  String get lockForgotPin;
+
+  /// Shown after Forgot PIN on accounts without a password.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to reset your PIN.'**
+  String get lockPinSignIn;
 
   /// Switch that keeps a locked note's title readable.
   ///
@@ -4413,6 +4443,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to save settings. Check your connection.'**
   String get lockDefaultsNotSaved;
+
+  /// Setting for the PIN of locked notes, and the label of its field.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get notesPin;
+
+  /// Under the PIN setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock notes with a PIN when your device lock is unavailable.'**
+  String get notesPinHelp;
+
+  /// Button of the PIN setting, and the title of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set PIN'**
+  String get notesPinSet;
+
+  /// Button of the PIN setting, and the title of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get notesPinChange;
+
+  /// Button of the PIN setting and of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove PIN'**
+  String get notesPinRemove;
+
+  /// Switch between the PIN and the password of the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Use PIN as fallback'**
+  String get notesPinFallback;
+
+  /// Under the Use PIN as fallback switch.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, your account password is used instead.'**
+  String get notesPinFallbackHelp;
+
+  /// Label of a field.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN'**
+  String get notesPinNew;
+
+  /// Label of the field that repeats the new PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm PIN'**
+  String get notesPinConfirm;
+
+  /// Under the field for a new PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 4 digits.'**
+  String get notesPinTooShort;
+
+  /// Error when the PIN is not repeated as typed before.
+  ///
+  /// In en, this message translates to:
+  /// **'PINs don’t match'**
+  String get notesPinMismatch;
+
+  /// Snackbar after setting a PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN set'**
+  String get notesPinWasSet;
+
+  /// Snackbar after changing the PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN changed'**
+  String get notesPinWasChanged;
+
+  /// Snackbar after removing the PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN removed'**
+  String get notesPinWasRemoved;
+
+  /// Error when the PIN could not be set, changed or removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save PIN. Check your connection.'**
+  String get notesPinNotSaved;
+
+  /// Title of the sheet that removes the PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove PIN?'**
+  String get notesPinRemoveQuestion;
+
+  /// Under that question.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked notes will use your account password instead.'**
+  String get notesPinRemoveHelp;
+
+  /// Under the title of the sheet that changes the PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to change your PIN.'**
+  String get notesPinChangeHelp;
 
   /// The note’s color or pattern.
   ///

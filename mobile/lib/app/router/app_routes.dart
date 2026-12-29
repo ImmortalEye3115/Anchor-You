@@ -16,6 +16,10 @@ class AppRoutes {
       '${history(noteId)}/$revisionId';
 
   static const settings = '/settings';
+
+  /// Opens the settings at the ones for locked notes.
+  static const lockSettings = '$settings?$lockSettingsQuery';
+  static const lockSettingsQuery = 'locked-notes';
   static const changePassword = '$settings/change-password';
   static const deleteAccount = '$settings/delete-account';
   static const editProfile = '$settings/edit-profile';

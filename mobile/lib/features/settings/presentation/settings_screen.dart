@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -21,8 +22,10 @@ import '../../../core/theme/note_typography.dart';
 import '../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../core/widgets/anchor_dialog.dart';
 import '../../../core/widgets/anchor_logo.dart';
+import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/button_row.dart';
 import '../../../core/widgets/check_circle.dart';
 import '../../../core/widgets/grouped_list.dart';
 import '../../../core/widgets/person_avatar.dart';
@@ -36,6 +39,8 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/oidc_config_provider.dart';
 import '../../locked_notes/lock_preferences.dart';
 import '../../locked_notes/locked_notes.dart';
+import '../../locked_notes/notes_pin.dart';
+import '../../locked_notes/pin_sheet.dart';
 import '../../look/font_list.dart';
 import '../../look/look_controller.dart';
 import '../../look/theme_colors.dart';
@@ -48,13 +53,17 @@ import 'editor_preferences_controller.dart';
 import 'theme_preferences_controller.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.showsLocks = false});
+
+  /// Starts at the settings for locked notes.
+  final bool showsLocks;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final _locks = GlobalKey();
   String _version = '';
 
   @override
@@ -62,6 +71,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.initState();
     PackageInfo.fromPlatform().then((info) {
       if (mounted) setState(() => _version = info.version);
+    });
+    if (!widget.showsLocks) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final section = _locks.currentContext;
+      if (section != null) unawaited(Scrollable.ensureVisible(section));
     });
   }
 
@@ -75,19 +89,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(16, context.density.space16, 16, 0),
-          sliver: SliverList.list(
-            children: [
-              if (user != null) _AccountCard(user: user),
-              gap,
-              const _AppearanceSection(),
-              gap,
-              const _LockedNotesSection(),
-              gap,
-              _AccountSection(user: user),
-              gap,
-              const _HelpSection(),
-              _About(version: _version),
-            ],
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (user != null) _AccountCard(user: user),
+                gap,
+                const _AppearanceSection(),
+                gap,
+                _LockedNotesSection(key: _locks),
+                gap,
+                _AccountSection(user: user),
+                gap,
+                const _HelpSection(),
+                _About(version: _version),
+              ],
+            ),
           ),
         ),
       ],
@@ -291,7 +308,7 @@ class _ThemePicker extends ConsumerWidget {
 }
 
 class _LockedNotesSection extends ConsumerStatefulWidget {
-  const _LockedNotesSection();
+  const _LockedNotesSection({super.key});
 
   @override
   ConsumerState<_LockedNotesSection> createState() =>
@@ -304,6 +321,41 @@ class _LockedNotesSectionState extends ConsumerState<_LockedNotesSection> {
     super.initState();
     // Another device may have changed them.
     ref.read(lockDefaultsProvider.notifier).refresh();
+    ref.read(notesPinProvider.notifier).refresh();
+  }
+
+  Future<void> _changePin(PinTask task) async {
+    final l10n = context.l10n;
+    // What it asks for first is the server's to say.
+    final pin = await ref.read(notesPinProvider.notifier).fetch();
+    if (!mounted) return;
+    if (pin == null) {
+      AppSnackbar.show(
+        context,
+        l10n.notesPinNotSaved,
+        kind: SnackbarKind.error,
+      );
+      return;
+    }
+    final isDone = await showPinSheet(context, task, pin.proof);
+    if (!isDone || !mounted) return;
+    AppSnackbar.show(context, switch (task) {
+      PinTask.set => l10n.notesPinWasSet,
+      PinTask.change => l10n.notesPinWasChanged,
+      PinTask.remove => l10n.notesPinWasRemoved,
+    }, kind: SnackbarKind.success);
+  }
+
+  Future<void> _changeFallback(bool isOn) async {
+    final isSaved = await ref
+        .read(notesPinProvider.notifier)
+        .setFallback(isOn);
+    if (isSaved || !mounted) return;
+    AppSnackbar.show(
+      context,
+      context.l10n.lockDefaultsNotSaved,
+      kind: SnackbarKind.error,
+    );
   }
 
   Future<void> _change(LockOptions options) async {
@@ -321,6 +373,9 @@ class _LockedNotesSectionState extends ConsumerState<_LockedNotesSection> {
   @override
   Widget build(BuildContext context) {
     final defaults = ref.watch(lockDefaultsProvider).value;
+    final pin = ref.watch(notesPinProvider).value ?? const PinStatus();
+    final hasPassword =
+        ref.watch(authControllerProvider).value?.hasPassword ?? true;
     final l10n = context.l10n;
     return Section(
       label: l10n.settingsLockedNotes,
@@ -350,6 +405,39 @@ class _LockedNotesSectionState extends ConsumerState<_LockedNotesSection> {
               onChanged: ref.read(lockAfterProvider.notifier).set,
             ),
           ),
+          StackedListTile(
+            label: l10n.notesPin,
+            subtitle: l10n.notesPinHelp,
+            child: ButtonRow(
+              spacing: 12,
+              stackSpacing: context.density.space8,
+              children: [
+                AppButton(
+                  label: pin.isSet ? l10n.notesPinChange : l10n.notesPinSet,
+                  kind: AppButtonKind.secondary,
+                  size: AppButtonSize.medium,
+                  onPressed: () =>
+                      _changePin(pin.isSet ? PinTask.change : PinTask.set),
+                ),
+                // Nothing else opens the notes of an account without a
+                // password.
+                if (pin.isSet && hasPassword)
+                  AppButton(
+                    label: l10n.notesPinRemove,
+                    kind: AppButtonKind.dangerText,
+                    size: AppButtonSize.medium,
+                    onPressed: () => _changePin(PinTask.remove),
+                  ),
+              ],
+            ),
+          ),
+          if (hasPassword)
+            SwitchRow(
+              label: l10n.notesPinFallback,
+              subtitle: l10n.notesPinFallbackHelp,
+              value: pin.isSet && pin.isFallback,
+              onChanged: pin.isSet ? _changeFallback : null,
+            ),
         ],
       ),
     );

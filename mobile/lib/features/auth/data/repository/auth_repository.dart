@@ -93,6 +93,9 @@ class AuthRepository {
     await _storage.delete(key: StorageKeys.refreshToken);
     await _storage.delete(key: StorageKeys.userData);
     await _storage.delete(key: StorageKeys.lockPassword);
+    await _storage.delete(key: StorageKeys.notesPin);
+    await _storage.delete(key: StorageKeys.notesPinStatus);
+    await _storage.delete(key: StorageKeys.notesPinTries);
   }
 
   Future<String?> getToken() {

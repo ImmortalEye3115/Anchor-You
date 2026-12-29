@@ -2827,7 +2827,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lockNeedsScreenLock => 'Set up a screen lock on this phone first';
+  String get lockNeedsPin => 'Set a PIN in Settings to use locked notes';
+
+  @override
+  String get lockOfferPin =>
+      'Set up a PIN for your locked notes in Settings';
+
+  @override
+  String get lockWrongPin => 'PIN incorrect';
+
+  @override
+  String lockTooManyTries(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Too many attempts. Try again in $seconds seconds.',
+      one: 'Too many attempts. Try again in 1 second.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockForgotPin => 'Forgot PIN?';
+
+  @override
+  String get lockPinSignIn => 'Sign in again to reset your PIN.';
 
   @override
   String get lockShowTitle => 'Show title';
@@ -2893,6 +2917,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lockDefaultsNotSaved =>
       'Failed to save settings. Check your connection.';
+
+  @override
+  String get notesPin => 'PIN';
+
+  @override
+  String get notesPinHelp =>
+      'Unlock notes with a PIN when your device lock is unavailable.';
+
+  @override
+  String get notesPinSet => 'Set PIN';
+
+  @override
+  String get notesPinChange => 'Change PIN';
+
+  @override
+  String get notesPinRemove => 'Remove PIN';
+
+  @override
+  String get notesPinFallback => 'Use PIN as fallback';
+
+  @override
+  String get notesPinFallbackHelp =>
+      'When off, your account password is used instead.';
+
+  @override
+  String get notesPinNew => 'New PIN';
+
+  @override
+  String get notesPinConfirm => 'Confirm PIN';
+
+  @override
+  String get notesPinTooShort => 'At least 4 digits.';
+
+  @override
+  String get notesPinMismatch => 'PINs don’t match';
+
+  @override
+  String get notesPinWasSet => 'PIN set';
+
+  @override
+  String get notesPinWasChanged => 'PIN changed';
+
+  @override
+  String get notesPinWasRemoved => 'PIN removed';
+
+  @override
+  String get notesPinNotSaved =>
+      'Failed to save PIN. Check your connection.';
+
+  @override
+  String get notesPinRemoveQuestion => 'Remove PIN?';
+
+  @override
+  String get notesPinRemoveHelp =>
+      'Locked notes will use your account password instead.';
+
+  @override
+  String get notesPinChangeHelp => 'Enter your password to change your PIN.';
 
   @override
   String get noteBackground => 'Background';

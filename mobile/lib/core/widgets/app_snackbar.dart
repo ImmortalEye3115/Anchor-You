@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show FlutterView;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -26,31 +27,70 @@ abstract final class AppSnackbar {
     String? actionLabel,
     VoidCallback? onAction,
     ValueChanged<bool>? onClosed,
-  }) {
+  }) => SnackbarPlace.of(context)?.show(
+    message,
+    kind: kind,
+    actionLabel: actionLabel,
+    onAction: onAction,
+    onClosed: onClosed,
+  );
+}
+
+/// Where a message shows. Kept, it takes one that comes after its page closed.
+class SnackbarPlace {
+  const SnackbarPlace._(
+    this._overlay,
+    this._view,
+    this._direction,
+    this._page,
+    this._navigator,
+  );
+
+  static SnackbarPlace? of(BuildContext context) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
+    if (overlay == null) return null;
+    return SnackbarPlace._(
+      overlay,
+      View.of(context),
+      Directionality.of(context),
+      ModalRoute.of(context),
+      Navigator.maybeOf(context),
+    );
+  }
+
+  final OverlayState _overlay;
+  final FlutterView _view;
+  final TextDirection _direction;
+  final Route<Object?>? _page;
+  final NavigatorState? _navigator;
+
+  /// [onClosed] gets whether the action button was pressed.
+  void show(
+    String message, {
+    SnackbarKind kind = SnackbarKind.done,
+    String? actionLabel,
+    VoidCallback? onAction,
+    ValueChanged<bool>? onClosed,
+  }) {
+    if (!_overlay.mounted) return;
     if (kind == SnackbarKind.success) Haptics.success();
     if (kind == SnackbarKind.error) Haptics.warning();
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      message,
-      Directionality.of(context),
-    );
+    SemanticsService.sendAnnouncement(_view, message, _direction);
     final data = _SnackData(
       message: message,
       kind: kind,
       actionLabel: actionLabel,
       onAction: onAction,
       onClosed: onClosed,
-      page: ModalRoute.of(context),
-      navigator: Navigator.maybeOf(context),
+      page: _page,
+      navigator: _navigator,
     );
-    final current = _current;
+    final current = AppSnackbar._current;
     if (current != null && current.isShowing) {
       current.replace(data);
       return;
     }
-    _current = _SnackbarController(overlay, data);
+    AppSnackbar._current = _SnackbarController(_overlay, data);
   }
 }
 

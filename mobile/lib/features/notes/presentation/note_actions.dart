@@ -216,6 +216,8 @@ class NoteActions {
     if (!await canConfirmPerson(context, ref)) return;
     final options = await ref.read(lockDefaultsProvider.future);
     if (!context.mounted) return;
+    // The note's page is gone by the time this shows.
+    final offerPin = pinOffer(context, ref);
     final locked = ref.read(lockedNotesProvider);
     final ids = [
       for (final n in notes)
@@ -230,6 +232,9 @@ class NoteActions {
       l10n.lockDone(ids.length),
       actionLabel: l10n.commonUndo,
       onAction: () => locked.removeLock(ids),
+      onClosed: (isUndone) {
+        if (!isUndone) offerPin();
+      },
     );
   }
 
