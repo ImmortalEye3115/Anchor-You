@@ -33,7 +33,7 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.light(),
-          localizationsDelegates: appLocalizationsDelegates,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => TextButton(
