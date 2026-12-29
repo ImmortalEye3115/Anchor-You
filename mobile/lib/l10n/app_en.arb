@@ -840,19 +840,19 @@
   "@settingsAppearance": {
     "description": "Section label in Settings for theme and density."
   },
-  "settingsMaterialYou": "Wallpaper colors",
+  "settingsMaterialYou": "Dynamic",
   "@settingsMaterialYou": {
     "description": "Switch in Settings that colors the app from the Android wallpaper."
   },
-  "settingsMaterialYouHelp": "Match the app and its icon to your wallpaper. Some home screens drop the app’s icon when it changes; you can add it back from the app list.",
+  "settingsMaterialYouHelp": "Set the theme colors to match your system’s theme.",
   "@settingsMaterialYouHelp": {
-    "description": "Under the Wallpaper colors switch."
+    "description": "Under the Dynamic switch."
   },
   "themeColor": "Theme color",
   "@themeColor": {
     "description": "Setting that picks the color of the app and its icon."
   },
-  "themeColorHelp": "Changes the colors and the icon on this phone.",
+  "themeColorHelp": "Changes the colors and app icon on this device.",
   "@themeColorHelp": {
     "description": "Under Theme color."
   },
@@ -898,7 +898,7 @@
       }
     }
   },
-  "themeIsHere": "{color}, only on this phone. The default is {normal}.",
+  "themeIsHere": "{color}, only on this device. The default is {normal}.",
   "@themeIsHere": {
     "description": "Beside the buttons under the theme colors.",
     "placeholders": {
@@ -912,15 +912,21 @@
       }
     }
   },
-  "themeIsWallpaper": "Using your wallpaper’s colors.",
+  "themeIsWallpaper": "Using your system colors. The default is {normal}.",
   "@themeIsWallpaper": {
-    "description": "Beside the buttons under the theme colors, while Wallpaper colors is on."
+    "description": "Beside the buttons under the theme colors, while Dynamic is on.",
+    "placeholders": {
+      "normal": {
+        "type": "String",
+        "example": "Blue"
+      }
+    }
   },
   "themeSetDefault": "Set as default",
   "@themeSetDefault": {
     "description": "Button that uses the theme color on all the account’s devices."
   },
-  "themeDefaultSet": "{color} is now the default",
+  "themeDefaultSet": "{color} set as default",
   "@themeDefaultSet": {
     "description": "Message after Set as default.",
     "placeholders": {
@@ -934,11 +940,11 @@
   "@themeRestore": {
     "description": "Button that goes back to the usual theme color on all devices."
   },
-  "themeRestoreTitle": "Restore the default color?",
+  "themeRestoreTitle": "Restore default color?",
   "@themeRestoreTitle": {
     "description": "Title of the question before the usual theme color comes back."
   },
-  "themeRestoreMessage": "All your devices go back to Blue, or to the wallpaper’s colors on phones that use them.",
+  "themeRestoreMessage": "All devices will default back to Blue.",
   "@themeRestoreMessage": {
     "description": "Text of the question before the usual theme color comes back."
   },
@@ -950,7 +956,7 @@
   "@lookNotSaved": {
     "description": "Message when a default color or font could not be saved."
   },
-  "lookNotUndone": "Couldn’t undo that. Check your connection.",
+  "lookNotUndone": "Undo failed. Check your connection.",
   "@lookNotUndone": {
     "description": "Message when Undo of a default color or font failed."
   },
@@ -962,7 +968,7 @@
   "@customColorField": {
     "description": "Label of the field for a theme color."
   },
-  "customColorInvalid": "Type it like #374A8B or 55, 74, 139.",
+  "customColorInvalid": "Supports hex (#374A8B) and RGB (55, 74, 139) values.",
   "@customColorInvalid": {
     "description": "Error under the field for a theme color."
   },
@@ -998,7 +1004,7 @@
   "@settingsFont": {
     "description": "Setting that picks the typeface used in notes."
   },
-  "settingsFontHelp": "For the whole app on this phone. The star makes it the default on all your devices.",
+  "settingsFontHelp": "Change the font used on this device. Use the star to set the default font used across all devices.",
   "@settingsFontHelp": {
     "description": "Under Font."
   },
@@ -1012,15 +1018,9 @@
       }
     }
   },
-  "fontDefaultSet": "Default font set to {font}",
+  "fontDefaultSet": "Default font set",
   "@fontDefaultSet": {
-    "description": "Message after the star beside a font was tapped.",
-    "placeholders": {
-      "font": {
-        "type": "String",
-        "example": "Serif"
-      }
-    }
+    "description": "Message after the star beside a font was tapped."
   },
   "fontUpload": "Upload font",
   "@fontUpload": {
@@ -1030,25 +1030,19 @@
   "@fontUploading": {
     "description": "The Upload font button while it works."
   },
-  "fontUploadHelp": ".ttf or .otf. Pick the regular, bold and italic files together.",
+  "fontUploadHelp": ".ttf and .otf files are supported.",
   "@fontUploadHelp": {
     "description": "Under the Upload font button."
   },
-  "fontAdded": "{font} added",
+  "fontAdded": "Font added",
   "@fontAdded": {
-    "description": "Message after a font was uploaded.",
-    "placeholders": {
-      "font": {
-        "type": "String",
-        "example": "Inter"
-      }
-    }
+    "description": "Message after a font was uploaded."
   },
-  "fontNotAFont": "That isn’t a .ttf or .otf font",
+  "fontNotAFont": "Only .ttf and .otf supported",
   "@fontNotAFont": {
     "description": "Message when a picked file is not a font."
   },
-  "fontNotUploaded": "Couldn’t upload the font. Check your connection.",
+  "fontNotUploaded": "Font upload failed. Check your connection.",
   "@fontNotUploaded": {
     "description": "Message when a font could not be uploaded."
   },
@@ -1072,7 +1066,7 @@
       }
     }
   },
-  "fontDeleteMessage": "Devices that use it go back to the usual font.",
+  "fontDeleteMessage": "Devices that use it go back to the default.",
   "@fontDeleteMessage": {
     "description": "Text of the question before an uploaded font is deleted."
   },
@@ -1234,21 +1228,17 @@
       }
     }
   },
+  "settingsFork": "Anchor You, a fork of Anchor by",
+  "@settingsFork": {
+    "description": "At the bottom of Settings, before the name of the original’s developer, a link."
+  },
+  "settingsForkBy": "Fork by",
+  "@settingsForkBy": {
+    "description": "At the bottom of Settings, before the name of the fork’s developer, a link."
+  },
   "settingsAppNameShort": "Anchor",
   "@settingsAppNameShort": {
     "description": "The app’s short name, at the top of the menu and the bottom of Settings."
-  },
-  "settingsFork": "Anchor You, a fork of Anchor by ZhFahim",
-  "@settingsFork": {
-    "description": "Under the app’s name at the bottom of Settings."
-  },
-  "settingsForkLink": "Anchor You",
-  "@settingsForkLink": {
-    "description": "Link to this app’s project at the bottom of Settings."
-  },
-  "settingsOriginalLink": "Original Anchor",
-  "@settingsOriginalLink": {
-    "description": "Link to the original project at the bottom of Settings."
   },
   "logsTitle": "Logs",
   "@logsTitle": {
@@ -2462,7 +2452,7 @@
   "@sendCopyFailed": {
     "description": "Error when the copy of a note could not be made."
   },
-  "sendCopyMissingFiles": "Some pictures or audio aren’t on this phone. Connect to the internet and try again.",
+  "sendCopyMissingFiles": "Some media files are not on this device. Check your connection and try again.",
   "@sendCopyMissingFiles": {
     "description": "Error when a copy needs files that were not downloaded yet."
   },
@@ -2754,7 +2744,7 @@
   "@remindersEmptyTitle": {
     "description": "Title of the Reminders page when no note has one."
   },
-  "remindersEmptyHelp": "Use the bell in a note to be reminded of it. It shows up here, soonest first.",
+  "remindersEmptyHelp": "Set reminders with the bell icon in a note. They will show up here, soonest first.",
   "@remindersEmptyHelp": {
     "description": "Text of the Reminders page when no note has one."
   },
@@ -3001,7 +2991,7 @@
       }
     }
   },
-  "mediaDeleteMessage": "It’s used in the text too, and will be taken out there.",
+  "mediaDeleteMessage": "It is used within the note, and will be deleted there as well.",
   "@mediaDeleteMessage": {
     "description": "Text of the question before a file that is also in the text is deleted."
   },
@@ -3779,6 +3769,27 @@
   "@lockConfirm": {
     "description": "Title of the system prompt for a fingerprint, face or PIN."
   },
+  "lockAgainAfter": "{minutes, plural, =1{Will lock again after 1 minute of inactivity, or when you close the app.} other{Will lock again after {minutes} minutes of inactivity, or when you close the app.}}",
+  "@lockAgainAfter": {
+    "description": "In the window that asks for the password, under its title.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "lockWrongPassword": "That isn’t your password.",
+  "@lockWrongPassword": {
+    "description": "Error under the password that opens a locked note."
+  },
+  "lockPasswordOffline": "Connect to your server to unlock.",
+  "@lockPasswordOffline": {
+    "description": "Error under that password when the server can’t be reached and never checked it for this phone."
+  },
+  "lockPasswordFailed": "Error, try again later",
+  "@lockPasswordFailed": {
+    "description": "Error under that password when the check failed."
+  },
   "lockDone": "{count, plural, =1{Note locked} other{{count} notes locked}}",
   "@lockDone": {
     "description": "Snackbar after locking notes.",
@@ -3805,13 +3816,18 @@
   "@lockShowTitle": {
     "description": "Switch that keeps a locked note's title readable."
   },
-  "lockShowTitleHelp": "The title stays visible, and the note will still appear in search results.",
+  "lockShowTitleHelp": "The note’s title stays visible, and the note will still appear in search results.",
   "@lockShowTitleHelp": {
     "description": "Under the Show title switch."
   },
-  "lockSoon": "Locking your notes in 30 seconds",
+  "lockSoon": "{seconds, plural, =1{Locking your notes in 1 second} other{Locking your notes in {seconds} seconds}}",
   "@lockSoon": {
-    "description": "Notice shortly before unlocked notes lock by themselves."
+    "description": "Notice shortly before unlocked notes lock by themselves.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "lockStayUnlocked": "Stay unlocked",
   "@lockStayUnlocked": {
@@ -3847,7 +3863,7 @@
   "@settingsLockAfter": {
     "description": "Setting for how long unlocked notes stay open."
   },
-  "settingsLockAfterHelp": "Without anyone using Anchor on this phone.",
+  "settingsLockAfterHelp": "Automatically relock notes after a period of inactivity.",
   "@settingsLockAfterHelp": {
     "description": "Under the Lock after setting."
   },
@@ -3860,7 +3876,7 @@
       }
     }
   },
-  "lockDefaultsNotSaved": "Couldn’t save that. Check your connection.",
+  "lockDefaultsNotSaved": "Failed to save settings. Check your connection.",
   "@lockDefaultsNotSaved": {
     "description": "Error when a setting of the account can't reach the server."
   },
@@ -4042,7 +4058,7 @@
   "@audioSaved": {
     "description": "Toast after saving an audio file."
   },
-  "audioSaveFailed": "Couldn’t save the audio file",
+  "audioSaveFailed": "Couldn’t save the media file",
   "@audioSaveFailed": {
     "description": "Toast when saving an audio file failed."
   },

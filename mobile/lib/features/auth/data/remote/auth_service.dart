@@ -52,6 +52,20 @@ class AuthService {
     );
   }
 
+  /// False when it is wrong.
+  Future<bool> verifyPassword(String password) async {
+    try {
+      await _dio.post(
+        '/api/auth/verify-password',
+        data: {'password': password},
+      );
+      return true;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == HttpStatus.forbidden) return false;
+      throw authFailureOf(error);
+    }
+  }
+
   Future<void> deleteAccount(String? password) async {
     await _send<Object?>(
       () =>

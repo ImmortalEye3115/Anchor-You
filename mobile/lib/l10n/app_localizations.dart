@@ -1135,13 +1135,13 @@ abstract class AppLocalizations {
   /// Switch in Settings that colors the app from the Android wallpaper.
   ///
   /// In en, this message translates to:
-  /// **'Wallpaper colors'**
+  /// **'Dynamic'**
   String get settingsMaterialYou;
 
-  /// Under the Wallpaper colors switch.
+  /// Under the Dynamic switch.
   ///
   /// In en, this message translates to:
-  /// **'Match the app and its icon to your wallpaper. Some home screens drop the app’s icon when it changes; you can add it back from the app list.'**
+  /// **'Set the theme colors to match your system’s theme.'**
   String get settingsMaterialYouHelp;
 
   /// Setting that picks the color of the app and its icon.
@@ -1153,7 +1153,7 @@ abstract class AppLocalizations {
   /// Under Theme color.
   ///
   /// In en, this message translates to:
-  /// **'Changes the colors and the icon on this phone.'**
+  /// **'Changes the colors and app icon on this device.'**
   String get themeColorHelp;
 
   /// The theme with the original app’s orange look and icon.
@@ -1213,14 +1213,14 @@ abstract class AppLocalizations {
   /// Beside the buttons under the theme colors.
   ///
   /// In en, this message translates to:
-  /// **'{color}, only on this phone. The default is {normal}.'**
+  /// **'{color}, only on this device. The default is {normal}.'**
   String themeIsHere(String color, String normal);
 
-  /// Beside the buttons under the theme colors, while Wallpaper colors is on.
+  /// Beside the buttons under the theme colors, while Dynamic is on.
   ///
   /// In en, this message translates to:
-  /// **'Using your wallpaper’s colors.'**
-  String get themeIsWallpaper;
+  /// **'Using your system colors. The default is {normal}.'**
+  String themeIsWallpaper(String normal);
 
   /// Button that uses the theme color on all the account’s devices.
   ///
@@ -1231,7 +1231,7 @@ abstract class AppLocalizations {
   /// Message after Set as default.
   ///
   /// In en, this message translates to:
-  /// **'{color} is now the default'**
+  /// **'{color} set as default'**
   String themeDefaultSet(String color);
 
   /// Button that goes back to the usual theme color on all devices.
@@ -1243,13 +1243,13 @@ abstract class AppLocalizations {
   /// Title of the question before the usual theme color comes back.
   ///
   /// In en, this message translates to:
-  /// **'Restore the default color?'**
+  /// **'Restore default color?'**
   String get themeRestoreTitle;
 
   /// Text of the question before the usual theme color comes back.
   ///
   /// In en, this message translates to:
-  /// **'All your devices go back to Blue, or to the wallpaper’s colors on phones that use them.'**
+  /// **'All devices will default back to Blue.'**
   String get themeRestoreMessage;
 
   /// Message after Restore default.
@@ -1267,7 +1267,7 @@ abstract class AppLocalizations {
   /// Message when Undo of a default color or font failed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t undo that. Check your connection.'**
+  /// **'Undo failed. Check your connection.'**
   String get lookNotUndone;
 
   /// Button and sheet title for a theme color of one’s own.
@@ -1285,7 +1285,7 @@ abstract class AppLocalizations {
   /// Error under the field for a theme color.
   ///
   /// In en, this message translates to:
-  /// **'Type it like #374A8B or 55, 74, 139.'**
+  /// **'Supports hex (#374A8B) and RGB (55, 74, 139) values.'**
   String get customColorInvalid;
 
   /// Button that takes the theme color picked in the sheet.
@@ -1339,7 +1339,7 @@ abstract class AppLocalizations {
   /// Under Font.
   ///
   /// In en, this message translates to:
-  /// **'For the whole app on this phone. The star makes it the default on all your devices.'**
+  /// **'Change the font used on this device. Use the star to set the default font used across all devices.'**
   String get settingsFontHelp;
 
   /// Screen reader label of the star beside a font.
@@ -1351,8 +1351,8 @@ abstract class AppLocalizations {
   /// Message after the star beside a font was tapped.
   ///
   /// In en, this message translates to:
-  /// **'Default font set to {font}'**
-  String fontDefaultSet(String font);
+  /// **'Default font set'**
+  String get fontDefaultSet;
 
   /// Button that adds a font from the phone’s files.
   ///
@@ -1369,25 +1369,25 @@ abstract class AppLocalizations {
   /// Under the Upload font button.
   ///
   /// In en, this message translates to:
-  /// **'.ttf or .otf. Pick the regular, bold and italic files together.'**
+  /// **'.ttf and .otf files are supported.'**
   String get fontUploadHelp;
 
   /// Message after a font was uploaded.
   ///
   /// In en, this message translates to:
-  /// **'{font} added'**
-  String fontAdded(String font);
+  /// **'Font added'**
+  String get fontAdded;
 
   /// Message when a picked file is not a font.
   ///
   /// In en, this message translates to:
-  /// **'That isn’t a .ttf or .otf font'**
+  /// **'Only .ttf and .otf supported'**
   String get fontNotAFont;
 
   /// Message when a font could not be uploaded.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t upload the font. Check your connection.'**
+  /// **'Font upload failed. Check your connection.'**
   String get fontNotUploaded;
 
   /// Screen reader label of the button that deletes an uploaded font.
@@ -1405,7 +1405,7 @@ abstract class AppLocalizations {
   /// Text of the question before an uploaded font is deleted.
   ///
   /// In en, this message translates to:
-  /// **'Devices that use it go back to the usual font.'**
+  /// **'Devices that use it go back to the default.'**
   String get fontDeleteMessage;
 
   /// Button that deletes an uploaded font.
@@ -1576,29 +1576,23 @@ abstract class AppLocalizations {
   /// **'Anchor Notes {version}'**
   String settingsAppVersion(String version);
 
+  /// At the bottom of Settings, before the name of the original’s developer, a link.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor You, a fork of Anchor by'**
+  String get settingsFork;
+
+  /// At the bottom of Settings, before the name of the fork’s developer, a link.
+  ///
+  /// In en, this message translates to:
+  /// **'Fork by'**
+  String get settingsForkBy;
+
   /// The app’s short name, at the top of the menu and the bottom of Settings.
   ///
   /// In en, this message translates to:
   /// **'Anchor'**
   String get settingsAppNameShort;
-
-  /// Under the app’s name at the bottom of Settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Anchor You, a fork of Anchor by ZhFahim'**
-  String get settingsFork;
-
-  /// Link to this app’s project at the bottom of Settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Anchor You'**
-  String get settingsForkLink;
-
-  /// Link to the original project at the bottom of Settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Original Anchor'**
-  String get settingsOriginalLink;
 
   /// Title of the logs page and of its menu of actions.
   ///
@@ -2869,7 +2863,7 @@ abstract class AppLocalizations {
   /// Error when a copy needs files that were not downloaded yet.
   ///
   /// In en, this message translates to:
-  /// **'Some pictures or audio aren’t on this phone. Connect to the internet and try again.'**
+  /// **'Some media files are not on this device. Check your connection and try again.'**
   String get sendCopyMissingFiles;
 
   /// Menu item and button that open a note’s earlier versions; also that page’s title.
@@ -3121,7 +3115,7 @@ abstract class AppLocalizations {
   /// Text of the Reminders page when no note has one.
   ///
   /// In en, this message translates to:
-  /// **'Use the bell in a note to be reminded of it. It shows up here, soonest first.'**
+  /// **'Set reminders with the bell icon in a note. They will show up here, soonest first.'**
   String get remindersEmptyHelp;
 
   /// Empty-screen title when the trash has no notes.
@@ -3385,7 +3379,7 @@ abstract class AppLocalizations {
   /// Text of the question before a file that is also in the text is deleted.
   ///
   /// In en, this message translates to:
-  /// **'It’s used in the text too, and will be taken out there.'**
+  /// **'It is used within the note, and will be deleted there as well.'**
   String get mediaDeleteMessage;
 
   /// Button that deletes a picture or audio which is also in the text.
@@ -4306,6 +4300,30 @@ abstract class AppLocalizations {
   /// **'Unlock note'**
   String get lockConfirm;
 
+  /// In the window that asks for the password, under its title.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Will lock again after 1 minute of inactivity, or when you close the app.} other{Will lock again after {minutes} minutes of inactivity, or when you close the app.}}'**
+  String lockAgainAfter(int minutes);
+
+  /// Error under the password that opens a locked note.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t your password.'**
+  String get lockWrongPassword;
+
+  /// Error under that password when the server can’t be reached and never checked it for this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to your server to unlock.'**
+  String get lockPasswordOffline;
+
+  /// Error under that password when the check failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Error, try again later'**
+  String get lockPasswordFailed;
+
   /// Snackbar after locking notes.
   ///
   /// In en, this message translates to:
@@ -4333,14 +4351,14 @@ abstract class AppLocalizations {
   /// Under the Show title switch.
   ///
   /// In en, this message translates to:
-  /// **'The title stays visible, and the note will still appear in search results.'**
+  /// **'The note’s title stays visible, and the note will still appear in search results.'**
   String get lockShowTitleHelp;
 
   /// Notice shortly before unlocked notes lock by themselves.
   ///
   /// In en, this message translates to:
-  /// **'Locking your notes in 30 seconds'**
-  String get lockSoon;
+  /// **'{seconds, plural, =1{Locking your notes in 1 second} other{Locking your notes in {seconds} seconds}}'**
+  String lockSoon(int seconds);
 
   /// Button on that notice.
   ///
@@ -4381,7 +4399,7 @@ abstract class AppLocalizations {
   /// Under the Lock after setting.
   ///
   /// In en, this message translates to:
-  /// **'Without anyone using Anchor on this phone.'**
+  /// **'Automatically relock notes after a period of inactivity.'**
   String get settingsLockAfterHelp;
 
   /// A choice of the Lock after setting, in minutes.
@@ -4393,7 +4411,7 @@ abstract class AppLocalizations {
   /// Error when a setting of the account can't reach the server.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t save that. Check your connection.'**
+  /// **'Failed to save settings. Check your connection.'**
   String get lockDefaultsNotSaved;
 
   /// The note’s color or pattern.
@@ -4657,7 +4675,7 @@ abstract class AppLocalizations {
   /// Toast when saving an audio file failed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t save the audio file'**
+  /// **'Couldn’t save the media file'**
   String get audioSaveFailed;
 
   /// Placeholder of the note title.

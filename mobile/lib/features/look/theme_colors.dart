@@ -157,7 +157,9 @@ class _ThemeColorsState extends ConsumerState<ThemeColors> {
             Expanded(
               child: Text(
                 usesWallpaper
-                    ? l10n.themeIsWallpaper
+                    ? l10n.themeIsWallpaper(
+                        themeNameIn(l10n, look.defaultTheme),
+                      )
                     : isDefault
                     ? l10n.themeIsDefault(name)
                     : l10n.themeIsHere(

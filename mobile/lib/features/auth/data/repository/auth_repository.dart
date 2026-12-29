@@ -92,6 +92,7 @@ class AuthRepository {
     await _storage.delete(key: StorageKeys.accessToken);
     await _storage.delete(key: StorageKeys.refreshToken);
     await _storage.delete(key: StorageKeys.userData);
+    await _storage.delete(key: StorageKeys.lockPassword);
   }
 
   Future<String?> getToken() {
@@ -105,6 +106,7 @@ class AuthRepository {
     String newPassword,
   ) async {
     await _authService.changePassword(currentPassword, newPassword);
+    await _storage.delete(key: StorageKeys.lockPassword);
   }
 
   /// Profile answers may leave out hasPassword; the stored value is kept then.

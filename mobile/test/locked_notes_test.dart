@@ -1,6 +1,9 @@
 import 'package:anchor/core/session/active_user_id_provider.dart';
 import 'package:anchor/core/storage/preferences_repository.dart';
 import 'package:anchor/core/theme/app_theme.dart';
+import 'package:anchor/features/auth/domain/user.dart';
+import 'package:anchor/features/auth/presentation/auth_controller.dart';
+import 'package:anchor/features/locked_notes/account_password.dart';
 import 'package:anchor/features/locked_notes/lock_preferences.dart';
 import 'package:anchor/features/locked_notes/lock_watcher.dart';
 import 'package:anchor/features/locked_notes/locked_card_cover.dart';
@@ -41,14 +44,15 @@ class _NoUser extends ActiveUserId {
 }
 
 class _FakeLock implements ScreenLock {
-  _FakeLock({this.answer = true});
+  _FakeLock({this.answer = true, this.isSetUp = true});
 
   bool answer;
+  final bool isSetUp;
   int asked = 0;
   final List<bool> private = [];
 
   @override
-  Future<bool> isAvailable() async => true;
+  Future<bool> isAvailable() async => isSetUp;
 
   @override
   Future<bool> confirm(String title) async {
@@ -58,6 +62,21 @@ class _FakeLock implements ScreenLock {
 
   @override
   Future<void> setPrivate(bool isPrivate) async => private.add(isPrivate);
+}
+
+class _FakePassword implements AccountPassword {
+  @override
+  Future<PasswordAnswer> check(String password) async => switch (password) {
+    'secret' => PasswordAnswer.right,
+    'offline' => PasswordAnswer.unknown,
+    _ => PasswordAnswer.wrong,
+  };
+}
+
+class _SignedIn extends AuthController {
+  @override
+  Future<User?> build() async =>
+      const User(id: 'u1', email: 'a@b.c', name: 'A');
 }
 
 const _lockTag = Tag(id: 'h', name: lockTagName);
@@ -348,6 +367,8 @@ void main() {
           preferencesRepositoryProvider.overrideWithValue(preferences),
           lockDefaultsProvider.overrideWith(_Defaults.new),
           screenLockProvider.overrideWithValue(lock),
+          accountPasswordProvider.overrideWithValue(_FakePassword()),
+          authControllerProvider.overrideWith(_SignedIn.new),
           lockTagsProvider.overrideWith((ref) => Stream.value(_lockTags)),
           noteProvider('n1').overrideWith((ref) => Stream.value(note)),
         ],
@@ -402,7 +423,7 @@ void main() {
     ) async {
       final lock = _FakeLock();
       await pumpGate(tester, lock);
-      const minutes = Duration(minutes: 9);
+      const minutes = Duration(minutes: 8, seconds: 50);
       await wait(tester, minutes);
       expect(find.text('Stay unlocked'), findsNothing);
 
@@ -419,12 +440,46 @@ void main() {
       await wait(tester, minutes);
       await wait(tester, const Duration(seconds: 31));
       expect(find.text('Stay unlocked'), findsOneWidget);
-      await wait(tester, const Duration(seconds: 30));
+      expect(find.text('Locking your notes in 39 seconds'), findsOneWidget);
+      await wait(tester, const Duration(seconds: 40));
       expect(find.text('Stay unlocked'), findsNothing);
       expect(find.text('the words'), findsNothing);
       expect(find.text('Locked note'), findsOneWidget);
       expect(container.read(unlockedNotesProvider), isEmpty);
       expect(lock.asked, 1);
+    });
+
+    testWidgets('asks for the password on a phone without a lock', (
+      tester,
+    ) async {
+      final lock = _FakeLock(isSetUp: false);
+      await pumpGate(tester, lock);
+      await tester.pumpAndSettle();
+      expect(lock.asked, 0);
+      expect(find.text('the words'), findsNothing);
+      expect(
+        find.text(
+          'Will lock again after 10 minutes of inactivity, or when you close '
+          'the app.',
+        ),
+        findsOneWidget,
+      );
+
+      Future<void> type(String password) async {
+        await tester.enterText(find.byType(TextField), password);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+      }
+
+      await type('wrong');
+      expect(find.text('That isn’t your password.'), findsOneWidget);
+      await type('offline');
+      expect(find.text('Connect to your server to unlock.'), findsOneWidget);
+      expect(find.text('the words'), findsNothing);
+      await type('secret');
+      expect(find.text('the words'), findsOneWidget);
+      container.read(unlockedNotesProvider.notifier).relock('n1');
+      await tester.pumpAndSettle();
     });
 
     testWidgets('locks at once when all are locked again', (tester) async {

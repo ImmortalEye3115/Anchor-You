@@ -612,17 +612,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearance => 'Appearance';
 
   @override
-  String get settingsMaterialYou => 'Wallpaper colors';
+  String get settingsMaterialYou => 'Dynamic';
 
   @override
-  String get settingsMaterialYouHelp => 'Match the app and its icon to your wallpaper. Some home screens drop the app’s icon when it changes; you can add it back from the app list.';
+  String get settingsMaterialYouHelp => 'Set the theme colors to match your system’s theme.';
 
   @override
   String get themeColor => 'Theme color';
 
   @override
   String get themeColorHelp =>
-      'Changes the colors and the icon on this phone.';
+      'Changes the colors and app icon on this device.';
 
   @override
   String get themeOriginal => 'Original Anchor';
@@ -655,29 +655,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String themeIsHere(String color, String normal) {
-    return '$color, only on this phone. The default is $normal.';
+    return '$color, only on this device. The default is $normal.';
   }
 
   @override
-  String get themeIsWallpaper => 'Using your wallpaper’s colors.';
+  String themeIsWallpaper(String normal) {
+    return 'Using your system colors. The default is $normal.';
+  }
 
   @override
   String get themeSetDefault => 'Set as default';
 
   @override
   String themeDefaultSet(String color) {
-    return '$color is now the default';
+    return '$color set as default';
   }
 
   @override
   String get themeRestore => 'Restore default';
 
   @override
-  String get themeRestoreTitle => 'Restore the default color?';
+  String get themeRestoreTitle => 'Restore default color?';
 
   @override
   String get themeRestoreMessage =>
-      'All your devices go back to Blue, or to the wallpaper’s colors on phones that use them.';
+      'All devices will default back to Blue.';
 
   @override
   String get themeRestored => 'Default color restored';
@@ -687,7 +689,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn’t save the default. Check your connection.';
 
   @override
-  String get lookNotUndone => 'Couldn’t undo that. Check your connection.';
+  String get lookNotUndone => 'Undo failed. Check your connection.';
 
   @override
   String get customColor => 'Custom color';
@@ -696,7 +698,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customColorField => 'Hex or RGB';
 
   @override
-  String get customColorInvalid => 'Type it like #374A8B or 55, 74, 139.';
+  String get customColorInvalid => 'Supports hex (#374A8B) and RGB (55, 74, 139) values.';
 
   @override
   String get customColorUse => 'Use this color';
@@ -724,7 +726,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsFontHelp =>
-      'For the whole app on this phone. The star makes it the default on all your devices.';
+      'Change the font used on this device. Use the star to set the default font used across all devices.';
 
   @override
   String fontUseEverywhere(String font) {
@@ -732,9 +734,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String fontDefaultSet(String font) {
-    return 'Default font set to $font';
-  }
+  String get fontDefaultSet => 'Default font set';
 
   @override
   String get fontUpload => 'Upload font';
@@ -744,19 +744,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fontUploadHelp =>
-      '.ttf or .otf. Pick the regular, bold and italic files together.';
+      '.ttf and .otf files are supported.';
 
   @override
-  String fontAdded(String font) {
-    return '$font added';
-  }
+  String get fontAdded => 'Font added';
 
   @override
-  String get fontNotAFont => 'That isn’t a .ttf or .otf font';
+  String get fontNotAFont => 'Only .ttf and .otf supported';
 
   @override
   String get fontNotUploaded =>
-      'Couldn’t upload the font. Check your connection.';
+      'Font upload failed. Check your connection.';
 
   @override
   String fontDelete(String font) {
@@ -770,7 +768,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fontDeleteMessage =>
-      'Devices that use it go back to the usual font.';
+      'Devices that use it go back to the default.';
 
   @override
   String get fontDeleteConfirm => 'Delete font';
@@ -884,16 +882,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsFork => 'Anchor You, a fork of Anchor by';
+
+  @override
+  String get settingsForkBy => 'Fork by';
+
+  @override
   String get settingsAppNameShort => 'Anchor';
-
-  @override
-  String get settingsFork => 'Anchor You, a fork of Anchor by ZhFahim';
-
-  @override
-  String get settingsForkLink => 'Anchor You';
-
-  @override
-  String get settingsOriginalLink => 'Original Anchor';
 
   @override
   String get logsTitle => 'Logs';
@@ -1780,7 +1775,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendCopyMissingFiles =>
-      'Some pictures or audio aren’t on this phone. Connect to the internet and try again.';
+      'Some media files are not on this device. Check your connection and try again.';
 
   @override
   String get actionHistory => 'Version history';
@@ -2056,7 +2051,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindersEmptyHelp =>
-      'Use the bell in a note to be reminded of it. It shows up here, soonest first.';
+      'Set reminders with the bell icon in a note. They will show up here, soonest first.';
 
   @override
   String get trashEmptyStateTitle => 'Trash is empty';
@@ -2220,7 +2215,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaDeleteMessage =>
-      'It’s used in the text too, and will be taken out there.';
+      'It is used within the note, and will be deleted there as well.';
 
   @override
   String get mediaDelete => 'Delete';
@@ -2788,6 +2783,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockConfirm => 'Unlock note';
 
   @override
+  String lockAgainAfter(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other:
+          'Will lock again after $minutes minutes of inactivity, or when you close the app.',
+      one:
+          'Will lock again after 1 minute of inactivity, or when you close the app.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockWrongPassword => 'That isn’t your password.';
+
+  @override
+  String get lockPasswordOffline => 'Connect to your server to unlock.';
+
+  @override
+  String get lockPasswordFailed => 'Error, try again later';
+
+  @override
   String lockDone(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2817,10 +2834,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockShowTitleHelp =>
-      'The title stays visible, and the note will still appear in search results.';
+      'The note’s title stays visible, and the note will still appear in search results.';
 
   @override
-  String get lockSoon => 'Locking your notes in 30 seconds';
+  String lockSoon(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Locking your notes in $seconds seconds',
+      one: 'Locking your notes in 1 second',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get lockStayUnlocked => 'Stay unlocked';
@@ -2858,7 +2883,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLockAfterHelp =>
-      'Without anyone using Anchor on this phone.';
+      'Automatically relock notes after a period of inactivity.';
 
   @override
   String settingsLockAfterMinutes(int count) {
@@ -2867,7 +2892,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockDefaultsNotSaved =>
-      'Couldn’t save that. Check your connection.';
+      'Failed to save settings. Check your connection.';
 
   @override
   String get noteBackground => 'Background';
@@ -3005,7 +3030,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioSaved => 'Saved';
 
   @override
-  String get audioSaveFailed => 'Couldn’t save the audio file';
+  String get audioSaveFailed => 'Couldn’t save the media file';
 
   @override
   String get noteTitleHint => 'Title';

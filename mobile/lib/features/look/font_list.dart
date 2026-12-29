@@ -44,7 +44,7 @@ class _FontListState extends ConsumerState<FontList> {
     await look.loadFonts();
   }
 
-  Future<void> _setDefault(String id, String name) async {
+  Future<void> _setDefault(String id) async {
     setState(() => _isSaving = true);
     Haptics.selection();
     final before = await _look.setDefaultFont(id);
@@ -53,7 +53,7 @@ class _FontListState extends ConsumerState<FontList> {
     showDefaultSaved(
       context,
       before: before,
-      message: context.l10n.fontDefaultSet(name),
+      message: context.l10n.fontDefaultSet,
       onUndo: _look.undoFont,
     );
   }
@@ -67,14 +67,14 @@ class _FontListState extends ConsumerState<FontList> {
     ];
     if (picked.isEmpty || !mounted) return;
     setState(() => _isUploading = true);
-    final (font, failure) = await _look.uploadFont(picked);
+    final (_, failure) = await _look.uploadFont(picked);
     if (!mounted) return;
     setState(() => _isUploading = false);
     final l10n = context.l10n;
     AppSnackbar.show(
       context,
       switch (failure) {
-        null => l10n.fontAdded(font!.name),
+        null => l10n.fontAdded,
         FontUploadFailure.notAFont => l10n.fontNotAFont,
         FontUploadFailure.failed => l10n.fontNotUploaded,
       },
@@ -114,7 +114,7 @@ class _FontListState extends ConsumerState<FontList> {
       onStar:
           _isSaving || (look.defaultFontId == id && look.fontId == id)
           ? null
-          : () => _setDefault(id, name),
+          : () => _setDefault(id),
       onDelete: upload == null ? null : () => _delete(upload),
     );
     return Column(

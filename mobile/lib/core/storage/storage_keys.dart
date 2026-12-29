@@ -11,6 +11,7 @@ class StorageKeys {
   static const materialYou = 'material_you';
   static const look = 'look';
   static const lockAfterMinutes = 'locks_lock_after_minutes';
+  static const lockPassword = 'locks_password';
   static const lockShowsTitle = 'locks_show_title';
   static const displayDensity = 'display_density';
   static const sortChecklistItems = 'editor_sort_checklist_items';

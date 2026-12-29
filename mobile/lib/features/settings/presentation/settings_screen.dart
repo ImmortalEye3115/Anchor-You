@@ -730,42 +730,43 @@ class _About extends ConsumerWidget {
               color: colors.appText,
             ),
           ),
-          Text(
-            context.l10n.settingsFork,
-            style: style,
-            textAlign: TextAlign.center,
-          ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            children: [
-              for (final (label, link) in [
-                (
-                  context.l10n.settingsForkLink,
-                  'https://github.com/ImmortalEye3115/Anchor-You',
-                ),
-                (
-                  context.l10n.settingsOriginalLink,
-                  'https://github.com/ZhFahim/anchor',
-                ),
-              ])
+          for (final (text, name, link) in [
+            (
+              context.l10n.settingsFork,
+              'ZhFahim',
+              'https://github.com/ZhFahim/anchor',
+            ),
+            (
+              context.l10n.settingsForkBy,
+              'ImmortalEye',
+              'https://github.com/ImmortalEye3115/Anchor-You',
+            ),
+          ])
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(text, style: style),
                 Pressable(
                   style: PressStyle.plain,
                   onTap: () => launchExternal(context, link),
-                  semanticLabel: label,
+                  semanticLabel: name,
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
                     child: Text(
-                      label,
-                      style: AppTypography.secondary.copyWith(
+                      name,
+                      style: style.copyWith(
                         fontWeight: FontWeight.w600,
                         color: colors.accentInk,
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ],
+            ),
           server,
         ],
       ),

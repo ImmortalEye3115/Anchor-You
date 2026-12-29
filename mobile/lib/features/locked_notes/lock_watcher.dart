@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -60,17 +61,42 @@ class _LockWatcherState extends ConsumerState<LockWatcher> {
         fit: StackFit.expand,
         children: [
           widget.child,
-          if (isSoon) _LockingSoonNotice(onStay: _unlocked.used),
+          if (isSoon) _LockingSoonNotice(unlocked: _unlocked),
         ],
       ),
     );
   }
 }
 
-class _LockingSoonNotice extends StatelessWidget {
-  const _LockingSoonNotice({required this.onStay});
+class _LockingSoonNotice extends StatefulWidget {
+  const _LockingSoonNotice({required this.unlocked});
 
-  final VoidCallback onStay;
+  final UnlockedNotes unlocked;
+
+  @override
+  State<_LockingSoonNotice> createState() => _LockingSoonNoticeState();
+}
+
+class _LockingSoonNoticeState extends State<_LockingSoonNotice> {
+  // Screen readers hear this one, and not every second.
+  late final int _first = widget.unlocked.secondsLeft;
+  late int _seconds = _first;
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      final seconds = widget.unlocked.secondsLeft;
+      if (seconds != _seconds) setState(() => _seconds = seconds);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,9 +122,17 @@ class _LockingSoonNotice extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: AnchorTokens.space8,
                 children: [
-                  Flexible(child: Text(l10n.lockSoon, style: style)),
+                  Flexible(
+                    child: Text(
+                      l10n.lockSoon(_seconds),
+                      semanticsLabel: l10n.lockSoon(_first),
+                      style: style.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
                   TextButton(
-                    onPressed: onStay,
+                    onPressed: widget.unlocked.used,
                     child: Text(
                       l10n.lockStayUnlocked,
                       style: style.copyWith(fontWeight: FontWeight.w600),

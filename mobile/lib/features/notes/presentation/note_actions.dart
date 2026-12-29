@@ -10,7 +10,6 @@ import '../../../core/widgets/choice_sheet.dart';
 import '../../../l10n/l10n.dart';
 import '../../locked_notes/lock_preferences.dart';
 import '../../locked_notes/locked_notes.dart';
-import '../../locked_notes/screen_lock.dart';
 import '../../locked_notes/unlock_note.dart';
 import '../../locked_notes/unlocked_notes.dart';
 import '../../tags/presentation/widgets/tag_sheets.dart';
@@ -214,15 +213,7 @@ class NoteActions {
     if (notes.isEmpty) return;
     final l10n = context.l10n;
     final tags = _lockTags;
-    final canUnlock = await ref.read(screenLockProvider).isAvailable();
-    if (!context.mounted) return;
-    if (!canUnlock) {
-      return AppSnackbar.show(
-        context,
-        l10n.lockNeedsScreenLock,
-        kind: SnackbarKind.error,
-      );
-    }
+    if (!await canConfirmPerson(context, ref)) return;
     final options = await ref.read(lockDefaultsProvider.future);
     if (!context.mounted) return;
     final locked = ref.read(lockedNotesProvider);
@@ -242,7 +233,7 @@ class NoteActions {
     );
   }
 
-  /// Takes the phone's lock unless the notes are [isUnlocked] already.
+  /// Asks who is there unless the notes are [isUnlocked] already.
   Future<void> removeLock(
     List<Note> notes, {
     bool isUnlocked = false,
@@ -252,11 +243,7 @@ class NoteActions {
     final l10n = context.l10n;
     final tags = _lockTags;
     if (!isUnlocked) {
-      final isConfirmed = await confirmScreenLock(
-        context,
-        ref,
-        title: l10n.actionRemoveLock,
-      );
+      final isConfirmed = await confirmRemoveLock(context, ref);
       if (!isConfirmed || !context.mounted) return;
     }
     final locked = ref.read(lockedNotesProvider);

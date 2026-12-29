@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,7 +46,7 @@ class ClosingNotes extends Notifier<Set<String>> {
 }
 
 class UnlockedNotes extends Notifier<Set<String>> {
-  static const warningTime = Duration(seconds: 30);
+  static const _warningTime = Duration(minutes: 1);
 
   final Set<String> _onScreen = {};
   DateTime _usedAt = DateTime(0);
@@ -106,6 +107,18 @@ class UnlockedNotes extends Notifier<Set<String>> {
     ref.read(screenLockProvider).setPrivate(_onScreen.isNotEmpty),
   );
 
+  /// Shorter for a wait of a minute, or the notice would never leave.
+  Duration get _warning {
+    final half = ref.read(lockAfterProvider) ~/ 2;
+    return half < _warningTime ? half : _warningTime;
+  }
+
+  /// The time until the notes lock, in whole seconds.
+  int get secondsLeft => math.max(
+    1,
+    (_left().inMilliseconds / Duration.millisecondsPerSecond).ceil(),
+  );
+
   Duration _left() =>
       ref.read(lockAfterProvider) - clock().difference(_usedAt);
 
@@ -116,9 +129,10 @@ class UnlockedNotes extends Notifier<Set<String>> {
     if (state.isEmpty) return _setSoon(false);
     final left = _left();
     if (left <= Duration.zero) return relockAll();
-    final isSoon = left <= warningTime;
+    final warning = _warning;
+    final isSoon = left <= warning;
     _setSoon(isSoon);
-    _timer = Timer(isSoon ? left : left - warningTime, checkTime);
+    _timer = Timer(isSoon ? left : left - warning, checkTime);
   }
 
   void _setSoon(bool isSoon) {
