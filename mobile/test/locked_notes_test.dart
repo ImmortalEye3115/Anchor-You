@@ -589,6 +589,10 @@ void main() {
       tester,
     ) async {
       await pumpGate(tester, _FakeLock(isSetUp: false), hasPassword: false);
+      // The message's own clock ran out while the page settled.
+      await tester.tap(find.text('Unlock'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
         find.text('Set a PIN in Settings to use locked notes'),
         findsOneWidget,

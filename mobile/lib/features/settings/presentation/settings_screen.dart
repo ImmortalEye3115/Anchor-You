@@ -63,7 +63,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final _locks = GlobalKey();
+  final _aboveLocks = GlobalKey();
   String _version = '';
 
   @override
@@ -74,8 +74,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
     if (!widget.showsLocks) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final section = _locks.currentContext;
-      if (section != null) unawaited(Scrollable.ensureVisible(section));
+      final gap = _aboveLocks.currentContext;
+      if (gap == null) return;
+      // Clear of the bar at the top.
+      unawaited(Scrollable.ensureVisible(gap, alignment: 0.12));
     });
   }
 
@@ -96,8 +98,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 if (user != null) _AccountCard(user: user),
                 gap,
                 const _AppearanceSection(),
-                gap,
-                _LockedNotesSection(key: _locks),
+                KeyedSubtree(key: _aboveLocks, child: gap),
+                const _LockedNotesSection(),
                 gap,
                 _AccountSection(user: user),
                 gap,
@@ -308,7 +310,7 @@ class _ThemePicker extends ConsumerWidget {
 }
 
 class _LockedNotesSection extends ConsumerStatefulWidget {
-  const _LockedNotesSection({super.key});
+  const _LockedNotesSection();
 
   @override
   ConsumerState<_LockedNotesSection> createState() =>
