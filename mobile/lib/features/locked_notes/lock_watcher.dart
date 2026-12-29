@@ -103,11 +103,12 @@ class _LockingSoonNoticeState extends State<_LockingSoonNotice> {
     final colors = context.anchor;
     final l10n = context.l10n;
     final media = MediaQuery.of(context);
+    final sides = context.safeSides;
     final inset = math.max(media.viewInsets.bottom, media.viewPadding.bottom);
     final style = AppTypography.secondary.copyWith(color: colors.appPage);
     return Positioned(
-      left: AnchorTokens.space16,
-      right: AnchorTokens.space16,
+      left: AnchorTokens.space16 + sides.left,
+      right: AnchorTokens.space16 + sides.right,
       bottom: inset + AnchorTokens.space16,
       child: Center(
         child: Semantics(

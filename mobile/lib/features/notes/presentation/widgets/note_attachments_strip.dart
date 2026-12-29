@@ -206,10 +206,12 @@ class NoteAttachmentsStripState extends ConsumerState<NoteAttachmentsStrip> {
                           height: AttachmentTile.height + 8,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 4,
-                            ),
+                            padding:
+                                const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 4,
+                                ) +
+                                context.safeSides,
                             physics: const BouncingScrollPhysics(),
                             itemCount: tiles.length,
                             separatorBuilder: (_, _) =>
@@ -277,7 +279,9 @@ class _Heading extends ConsumerWidget {
       },
       semanticLabel: isFolded ? l10n.mediaShow(count) : l10n.mediaHide(count),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 8) +
+            context.safeSides,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 4,
@@ -328,7 +332,9 @@ class AddMediaButton extends StatelessWidget {
           onTap: onTap,
           semanticLabel: context.l10n.attachmentAddLabel,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 8) +
+                context.safeSides,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 4,

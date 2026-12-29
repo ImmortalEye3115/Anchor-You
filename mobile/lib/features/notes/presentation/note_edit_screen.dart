@@ -740,12 +740,10 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     final writing = _writing && !_isReadOnly;
     final density = context.density;
     final titleStyle = context.noteTypography.title;
-    final titlePadding = EdgeInsets.fromLTRB(
-      AnchorTokens.spaceGutterPhone,
-      0,
-      AnchorTokens.spaceGutterPhone,
-      density.space8,
-    );
+    final gutters =
+        const EdgeInsets.symmetric(horizontal: AnchorTokens.spaceGutterPhone) +
+        context.safeSides;
+    final titlePadding = gutters.copyWith(bottom: density.space8);
     final safeBottom = context.safeBottomAtRest;
     final underText = _isReadOnly
         ? safeBottom + 8 + _readOnlyBarHeight + density.space24
@@ -830,12 +828,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
               ),
         if (note != null || _draft.isNew)
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              AnchorTokens.spaceGutterPhone,
-              0,
-              AnchorTokens.spaceGutterPhone,
-              density.space12,
-            ),
+            padding: gutters.copyWith(bottom: density.space12),
             child: NoteMetaLine(
               note: note,
               appearance: appearance,
@@ -844,12 +837,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
             ),
           ),
         Padding(
-          padding: EdgeInsets.fromLTRB(
-            AnchorTokens.spaceGutterPhone,
-            0,
-            AnchorTokens.spaceGutterPhone,
-            density.space16,
-          ),
+          padding: gutters.copyWith(bottom: density.space16),
           child: NoteTagRow(
             tagIds: _draft.tagIds,
             reminder: note?.reminder,
@@ -883,12 +871,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
               Stack(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AnchorTokens.spaceGutterPhone,
-                      AnchorTokens.space4,
-                      AnchorTokens.spaceGutterPhone,
-                      0,
-                    ),
+                    padding: gutters.copyWith(top: AnchorTokens.space4),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
                         minHeight: showsEmptyNoteActions
@@ -904,7 +887,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
                       right: isLeft ? null : 0,
                       top: 0,
                       bottom: 0,
-                      width: AnchorTokens.spaceGutterPhone,
+                      width: isLeft ? gutters.left : gutters.right,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTapUp: (details) =>
@@ -915,12 +898,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
               ),
               if (showsEmptyNoteActions && _markdown == null)
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AnchorTokens.spaceGutterPhone,
-                    density.space16,
-                    AnchorTokens.spaceGutterPhone,
-                    0,
-                  ),
+                  padding: gutters.copyWith(top: density.space16),
                   child: EmptyNoteActions(
                     appearance: appearance,
                     onChecklist: () =>
@@ -1080,31 +1058,26 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
               ),
             ),
             if (_isReadOnly && note != null && !note.isDeleted)
-              Positioned(
-                left: AnchorTokens.spaceGutterPhone,
-                right: AnchorTokens.spaceGutterPhone,
+              PositionedBottomBar(
                 bottom: safeBottom + 8,
-                child: BottomBarFrame(
-                  bottom: safeBottom + 8,
-                  onHeightChanged: (height) =>
-                      setState(() => _readOnlyBarHeight = height),
-                  child: AnimatedBuilder(
-                    animation: _nudge,
-                    builder: (context, child) => Transform.translate(
-                      offset: Offset(
-                        math.sin(_nudge.value * math.pi * 6) *
-                            6 *
-                            (1 - _nudge.value),
-                        0,
-                      ),
-                      child: child,
+                onHeightChanged: (height) =>
+                    setState(() => _readOnlyBarHeight = height),
+                child: AnimatedBuilder(
+                  animation: _nudge,
+                  builder: (context, child) => Transform.translate(
+                    offset: Offset(
+                      math.sin(_nudge.value * math.pi * 6) *
+                          6 *
+                          (1 - _nudge.value),
+                      0,
                     ),
-                    child: ReadOnlyBottomBar(
-                      note: note,
-                      appearance: appearance,
-                      onRestore: _restoreFromTrash,
-                      onDeleteForever: _deleteForever,
-                    ),
+                    child: child,
+                  ),
+                  child: ReadOnlyBottomBar(
+                    note: note,
+                    appearance: appearance,
+                    onRestore: _restoreFromTrash,
+                    onDeleteForever: _deleteForever,
                   ),
                 ),
               ),

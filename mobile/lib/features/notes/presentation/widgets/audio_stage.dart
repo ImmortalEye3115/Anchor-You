@@ -112,7 +112,7 @@ class _AudioStageState extends ConsumerState<AudioStage> {
         ? l10n.commonPauseItem(widget.name)
         : l10n.commonPlayItem(widget.name);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 24) + context.safeSides,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 24,
