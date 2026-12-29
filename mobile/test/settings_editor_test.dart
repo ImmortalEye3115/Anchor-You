@@ -196,7 +196,7 @@ void main() {
 
     expect(container.read(themeSeedProvider), const Color(0xFF386A20));
     expect(
-      find.text('Green, only on this phone. The default is Blue.'),
+      find.text('Green, only on this device. The default is Blue.'),
       findsOneWidget,
     );
     final saved = await loadLook(container.read(preferencesRepositoryProvider));
@@ -221,7 +221,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'nope');
     await tester.pump();
     expect(
-      find.text('Type it like #374A8B or 55, 74, 139.'),
+      find.text('Supports hex (#374A8B) and RGB (55, 74, 139) values.'),
       findsOneWidget,
     );
     await tester.enterText(find.byType(TextField), '200, 90, 20');
