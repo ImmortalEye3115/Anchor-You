@@ -3778,11 +3778,11 @@
       }
     }
   },
-  "lockWrongPassword": "That isn’t your password.",
+  "lockWrongPassword": "Password incorrect",
   "@lockWrongPassword": {
     "description": "Error under the password that opens a locked note."
   },
-  "lockPasswordOffline": "Connect to your server to unlock.",
+  "lockPasswordOffline": "Initial setup: Connect to your server to unlock.",
   "@lockPasswordOffline": {
     "description": "Error under that password when the server can’t be reached and never checked it for this phone."
   },

@@ -2796,10 +2796,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lockWrongPassword => 'That isn’t your password.';
+  String get lockWrongPassword => 'Password incorrect';
 
   @override
-  String get lockPasswordOffline => 'Connect to your server to unlock.';
+  String get lockPasswordOffline => 'Initial setup: Connect to your server to unlock.';
 
   @override
   String get lockPasswordFailed => 'Error, try again later';

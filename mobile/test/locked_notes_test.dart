@@ -472,9 +472,12 @@ void main() {
       }
 
       await type('wrong');
-      expect(find.text('That isn’t your password.'), findsOneWidget);
+      expect(find.text('Password incorrect'), findsOneWidget);
       await type('offline');
-      expect(find.text('Connect to your server to unlock.'), findsOneWidget);
+      expect(
+        find.text('Initial setup: Connect to your server to unlock.'),
+        findsOneWidget,
+      );
       expect(find.text('the words'), findsNothing);
       await type('secret');
       expect(find.text('the words'), findsOneWidget);

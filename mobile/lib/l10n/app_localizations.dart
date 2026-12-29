@@ -4309,13 +4309,13 @@ abstract class AppLocalizations {
   /// Error under the password that opens a locked note.
   ///
   /// In en, this message translates to:
-  /// **'That isn’t your password.'**
+  /// **'Password incorrect'**
   String get lockWrongPassword;
 
   /// Error under that password when the server can’t be reached and never checked it for this phone.
   ///
   /// In en, this message translates to:
-  /// **'Connect to your server to unlock.'**
+  /// **'Initial setup: Connect to your server to unlock.'**
   String get lockPasswordOffline;
 
   /// Error under that password when the check failed.
