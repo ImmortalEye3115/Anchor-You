@@ -64,11 +64,18 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           load: true
           tags: anchor:test
+          # Always installs the latest system packages
+          no-cache-filters: runner
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
 
       - name: Test image
-        run: sh docker/test-image.sh anchor:test
+        run: sh docker/test-image.sh anchor:test ghcr.io/zhfahim/anchor:latest
+
+      # What Anchor You ran on last, with its own data.
+      - name: Test the update
+        if: inputs.push
+        run: sh docker/test-image.sh anchor:test "$REGISTRY/$(echo "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]'):material-you"
 
       - name: Set image name
         if: inputs.push
