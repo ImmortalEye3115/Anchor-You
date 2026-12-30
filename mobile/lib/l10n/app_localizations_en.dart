@@ -2854,13 +2854,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockPinSignIn => 'Sign in again to reset your PIN.';
 
   @override
-  String get lockShowTitle => 'Show title';
-
-  @override
-  String get lockShowTitleHelp =>
-      'The note’s title stays visible, and the note will still appear in search results.';
-
-  @override
   String lockSoon(int seconds) {
     String _temp0 = intl.Intl.pluralLogic(
       seconds,

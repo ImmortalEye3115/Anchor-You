@@ -3837,14 +3837,6 @@
   "@lockPinSignIn": {
     "description": "Shown after Forgot PIN on accounts without a password."
   },
-  "lockShowTitle": "Show title",
-  "@lockShowTitle": {
-    "description": "Switch that keeps a locked note's title readable."
-  },
-  "lockShowTitleHelp": "The note’s title stays visible, and the note will still appear in search results.",
-  "@lockShowTitleHelp": {
-    "description": "Under the Show title switch."
-  },
   "lockSoon": "{seconds, plural, =1{Locking your notes in 1 second} other{Locking your notes in {seconds} seconds}}",
   "@lockSoon": {
     "description": "Notice shortly before unlocked notes lock by themselves.",

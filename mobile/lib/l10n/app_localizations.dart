@@ -4372,18 +4372,6 @@ abstract class AppLocalizations {
   /// **'Sign in again to reset your PIN.'**
   String get lockPinSignIn;
 
-  /// Switch that keeps a locked note's title readable.
-  ///
-  /// In en, this message translates to:
-  /// **'Show title'**
-  String get lockShowTitle;
-
-  /// Under the Show title switch.
-  ///
-  /// In en, this message translates to:
-  /// **'The note’s title stays visible, and the note will still appear in search results.'**
-  String get lockShowTitleHelp;
-
   /// Notice shortly before unlocked notes lock by themselves.
   ///
   /// In en, this message translates to:

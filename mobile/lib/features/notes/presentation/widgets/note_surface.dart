@@ -40,12 +40,16 @@ class NoteSurfacePainter extends CustomPainter {
     required this.appearance,
     required this.devicePixelRatio,
     this.offset = Offset.zero,
+    this.fill,
   });
 
   final NoteAppearance appearance;
   final double devicePixelRatio;
 
   final Offset offset;
+
+  /// Instead of the note's own color, under its pattern.
+  final Color? fill;
 
   static final Map<String, ui.Image> _tiles = {};
 
@@ -84,7 +88,7 @@ class NoteSurfacePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = appearance.colors.bg);
+    canvas.drawRect(rect, Paint()..color = fill ?? appearance.colors.bg);
     final kind = appearance.pattern;
     if (kind == null) return;
     final image = _tile(kind, appearance.colors.pattern, devicePixelRatio);
@@ -110,6 +114,7 @@ class NoteSurfacePainter extends CustomPainter {
       old.appearance.background.id != appearance.background.id ||
       old.appearance.colors.bg != appearance.colors.bg ||
       old.offset != offset ||
+      old.fill != fill ||
       old.devicePixelRatio != devicePixelRatio;
 }
 
@@ -119,11 +124,13 @@ class NoteSurface extends StatelessWidget {
     required this.appearance,
     this.child,
     this.offset = Offset.zero,
+    this.fill,
   });
 
   final NoteAppearance appearance;
   final Widget? child;
   final Offset offset;
+  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +139,7 @@ class NoteSurface extends StatelessWidget {
         appearance: appearance,
         devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
         offset: offset,
+        fill: fill,
       ),
       child: child ?? const SizedBox.expand(),
     );

@@ -1,13 +1,9 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/network/dio_provider.dart';
-import '../../core/session/active_user_id_provider.dart';
 import '../../core/storage/preferences_repository.dart';
-import 'locked_notes.dart';
 
 const lockAfterChoices = [
   Duration(minutes: 1),
@@ -46,65 +42,5 @@ class LockAfter extends Notifier<Duration> {
     await ref
         .read(preferencesRepositoryProvider)
         .setLockAfterMinutes(lockAfter.inMinutes);
-  }
-}
-
-/// What a note starts with when it is locked: the account's choice, with a
-/// copy on this phone for when the server is out of reach.
-final lockDefaultsProvider = AsyncNotifierProvider<LockDefaults, LockOptions>(
-  LockDefaults.new,
-);
-
-class LockDefaults extends AsyncNotifier<LockOptions> {
-  static const _path = '/api/preferences';
-  static const _title = 'lockShowsTitle';
-
-  @override
-  Future<LockOptions> build() async {
-    final userId = ref.watch(activeUserIdProvider);
-    final saved = await ref
-        .read(preferencesRepositoryProvider)
-        .getLockShowsTitle();
-    if (userId != null) unawaited(refresh());
-    return LockOptions(showsTitle: saved ?? false);
-  }
-
-  Future<void> refresh() async {
-    try {
-      final response = await ref
-          .read(dioProvider)
-          .get<Object?>(_path);
-      final data = response.data;
-      if (!ref.mounted || data is! Map) return;
-      await _keep(LockOptions(showsTitle: data[_title] == true));
-    } on DioException {
-      // Offline, or a server without this; the copy here stays.
-    }
-  }
-
-  /// False when the server couldn't be told, and nothing changed.
-  Future<bool> change(LockOptions options) async {
-    final before = state.value ?? const LockOptions();
-    state = AsyncData(options);
-    try {
-      await ref
-          .read(dioProvider)
-          .patch<void>(
-            _path,
-            data: {_title: options.showsTitle},
-          );
-    } on DioException {
-      if (ref.mounted) state = AsyncData(before);
-      return false;
-    }
-    if (ref.mounted) await _keep(options);
-    return true;
-  }
-
-  Future<void> _keep(LockOptions options) async {
-    state = AsyncData(options);
-    await ref
-        .read(preferencesRepositoryProvider)
-        .setLockShowsTitle(options.showsTitle);
   }
 }

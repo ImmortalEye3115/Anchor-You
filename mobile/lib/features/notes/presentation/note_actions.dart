@@ -8,7 +8,6 @@ import '../../../core/widgets/anchor_dialog.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/choice_sheet.dart';
 import '../../../l10n/l10n.dart';
-import '../../locked_notes/lock_preferences.dart';
 import '../../locked_notes/locked_notes.dart';
 import '../../locked_notes/unlock_note.dart';
 import '../../locked_notes/unlocked_notes.dart';
@@ -204,7 +203,7 @@ class NoteActions {
     return notes.isNotEmpty && notes.every((n) => n.isLockedBy(tags));
   }
 
-  /// Locks the notes that aren't yet, with the person's usual choice.
+  /// Locks the notes that aren't yet.
   Future<void> lock(
     List<Note> notes, {
     FutureOr<void> Function()? beforeChange,
@@ -214,7 +213,6 @@ class NoteActions {
     final l10n = context.l10n;
     final tags = _lockTags;
     if (!await canConfirmPerson(context, ref)) return;
-    final options = await ref.read(lockDefaultsProvider.future);
     if (!context.mounted) return;
     // The note's page is gone by the time this shows.
     final offerPin = pinOffer(context, ref);
@@ -224,7 +222,7 @@ class NoteActions {
         if (!n.isLockedBy(tags)) n.id,
     ];
     await beforeChange?.call();
-    await locked.lock(ids, options);
+    await locked.lock(ids);
     if (!context.mounted) return;
     afterChange?.call();
     AppSnackbar.show(
@@ -246,30 +244,22 @@ class NoteActions {
   }) async {
     if (notes.isEmpty) return;
     final l10n = context.l10n;
-    final tags = _lockTags;
     if (!isUnlocked) {
       final isConfirmed = await confirmRemoveLock(context, ref);
       if (!isConfirmed || !context.mounted) return;
     }
     final locked = ref.read(lockedNotesProvider);
     final unlocked = ref.read(unlockedNotesProvider.notifier);
-    final before = <LockOptions, List<String>>{};
-    for (final note in notes) {
-      before.putIfAbsent(note.lockOptionsBy(tags), () => []).add(note.id);
-    }
+    final ids = _idsOf(notes);
     await beforeChange?.call();
-    await locked.removeLock(_idsOf(notes));
-    _idsOf(notes).forEach(unlocked.relock);
+    await locked.removeLock(ids);
+    ids.forEach(unlocked.relock);
     if (!context.mounted) return;
     AppSnackbar.show(
       context,
       l10n.lockRemoved(notes.length),
       actionLabel: l10n.commonUndo,
-      onAction: () async {
-        for (final MapEntry(key: options, value: ids) in before.entries) {
-          await locked.lock(ids, options);
-        }
-      },
+      onAction: () => locked.lock(ids),
     );
   }
 

@@ -170,6 +170,16 @@ class _ChipShell extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill ?? appearance.colors.surface,
         borderRadius: BorderRadius.circular(AnchorTokens.radiusPill),
+        // Lifts it off the words behind it on a card.
+        boxShadow: isSmall && Theme.of(context).brightness == Brightness.light
+            ? const [
+                BoxShadow(
+                  color: Color(0x38000000),
+                  offset: Offset(0, 1),
+                  blurRadius: 2,
+                ),
+              ]
+            : null,
       ),
       foregroundDecoration: hasBorder
           ? BoxDecoration(

@@ -380,10 +380,6 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
       context,
       isPinned: note.isPinned,
       isLocked: isLocked,
-      showsTitle: note.lockOptionsBy(lockTags).showsTitle,
-      onShowTitle: (isOn) => ref
-          .read(lockedNotesProvider)
-          .lock([note.id], LockOptions(showsTitle: isOn)),
       isOwner: note.isOwner,
       isArchived: note.isArchived,
       canSeeHistory: !_draft.isViewOnly,
@@ -598,6 +594,8 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
         _editor?.insertMedia(
           NoteMedia(id: attachmentId, noteId: id, name: file.name),
         );
+      } else {
+        unawaited(ref.read(isMediaFoldedProvider.notifier).unfold());
       }
       final online = ref.read(isOnlineProvider);
       AppSnackbar.show(

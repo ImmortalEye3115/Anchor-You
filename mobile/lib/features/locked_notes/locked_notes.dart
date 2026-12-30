@@ -10,67 +10,43 @@ import '../tags/data/repository/tags_repository.dart';
 import '../tags/domain/tag.dart';
 
 /// Notes are locked by a tag with this name. A tag already syncs, works
-/// offline and is in every backup; the app just never lists this one or the
-/// one for the lock's choice. The names must match `LOCK_TAGS` on the server
-/// and `LOCK_TAG_NAMES` in the web app.
+/// offline and is in every backup; the app just never lists this one. The
+/// names must match `LOCK_TAGS` on the server and `LOCK_TAG_NAMES` in the web
+/// app.
 const lockTagName = 'Hidden (Anchor You)';
-const showTitleTagName = 'Show title (Anchor You)';
 
-/// No longer a choice: only a title that shows can be found. A tag from before
-/// is still kept out of sight and taken off.
-const _searchableTagName = 'Searchable (Anchor You)';
+/// Choices from before: the title always shows, and finds the note. Notes may
+/// still have these tags, so they are kept out of sight and taken off.
+const oldLockTagNames = {
+  'Show title (Anchor You)',
+  'Searchable (Anchor You)',
+};
 
-const _lockTagNames = {lockTagName, showTitleTagName, _searchableTagName};
+const _lockTagNames = {lockTagName, ...oldLockTagNames};
 const _lockTagColor = '#90A4AE';
 
 bool isLockTag(Tag tag) => _lockTagNames.contains(tag.name);
 
-@immutable
-class LockOptions {
-  const LockOptions({this.showsTitle = false});
-
-  /// The title stays readable on the card and in reminders, and a search finds
-  /// the note by it.
-  final bool showsTitle;
-
-  @override
-  bool operator ==(Object other) =>
-      other is LockOptions && other.showsTitle == showsTitle;
-
-  @override
-  int get hashCode => showsTitle.hashCode;
-}
-
 /// The ids of the tags that lock notes.
 @immutable
 class LockTags {
-  const LockTags({this.lock = const {}, this.showTitle = const {}});
+  const LockTags({this.lock = const {}});
 
-  factory LockTags.of(List<Tag> tags) {
-    Set<String> named(String name) => {
+  factory LockTags.of(List<Tag> tags) => LockTags(
+    lock: {
       for (final tag in tags)
-        if (tag.name == name) tag.id,
-    };
-    return LockTags(
-      lock: named(lockTagName),
-      showTitle: named(showTitleTagName),
-    );
-  }
+        if (tag.name == lockTagName) tag.id,
+    },
+  );
 
   final Set<String> lock;
-  final Set<String> showTitle;
 
   @override
   bool operator ==(Object other) =>
-      other is LockTags &&
-      setEquals(other.lock, lock) &&
-      setEquals(other.showTitle, showTitle);
+      other is LockTags && setEquals(other.lock, lock);
 
   @override
-  int get hashCode => Object.hash(
-    Object.hashAllUnordered(lock),
-    Object.hashAllUnordered(showTitle),
-  );
+  int get hashCode => Object.hashAllUnordered(lock);
 }
 
 /// No value until the tags are read, so nothing shows a locked note early.
@@ -84,9 +60,6 @@ final lockTagsProvider = StreamProvider<LockTags>(
 
 extension NoteLock on Note {
   bool isLockedBy(LockTags tags) => tagIds.any(tags.lock.contains);
-
-  LockOptions lockOptionsBy(LockTags tags) =>
-      LockOptions(showsTitle: tagIds.any(tags.showTitle.contains));
 }
 
 /// The notes with locked ones left out, for the home screen widget.
@@ -103,8 +76,8 @@ final openActiveNotesProvider = Provider<AsyncValue<List<Note>>>((ref) {
       );
 });
 
-/// The notes with nothing of a locked one but its reminder, and its title when
-/// that may show, for notifications.
+/// The notes with only the title and reminder of locked ones, for
+/// notifications.
 final discreetActiveNotesProvider = Provider<AsyncValue<List<Note>>>((ref) {
   final tags = ref.watch(lockTagsProvider).value;
   if (tags == null) return const AsyncLoading();
@@ -115,9 +88,7 @@ final discreetActiveNotesProvider = Provider<AsyncValue<List<Note>>>((ref) {
           for (final note in notes)
             if (note.isLockedBy(tags))
               note.copyWith(
-                title: note.lockOptionsBy(tags).showsTitle && note.hasTitle
-                    ? note.title
-                    : deviceL10n().lockedNote,
+                title: note.hasTitle ? note.title : deviceL10n().lockedNote,
                 content: null,
               )
             else
@@ -133,33 +104,26 @@ class LockedNotes {
 
   final Ref _ref;
 
-  /// Locks the notes, or changes the choices of locked ones.
-  Future<void> lock(List<String> noteIds, LockOptions options) async {
+  Future<void> lock(List<String> noteIds) async {
     if (noteIds.isEmpty) return;
     final tags = _ref.read(tagsRepositoryProvider);
     final notes = _ref.read(notesRepositoryProvider);
-    final stored = (await tags.getTags()).where(isLockTag).toList();
-
-    Future<String> idFor(String name) async {
-      for (final tag in stored) {
-        if (tag.name == name) return tag.id;
-      }
-      final tag = await tags.createTag(
-        Tag(id: newId(), name: name, color: _lockTagColor, isSynced: false),
-      );
-      return tag.id;
-    }
-
-    final wanted = {
-      lockTagName,
-      if (options.showsTitle) showTitleTagName,
-    };
-    final unwantedIds = [
+    final stored = await tags.getTags();
+    var lockId = stored.where((tag) => tag.name == lockTagName).firstOrNull?.id;
+    lockId ??= (await tags.createTag(
+      Tag(
+        id: newId(),
+        name: lockTagName,
+        color: _lockTagColor,
+        isSynced: false,
+      ),
+    )).id;
+    await notes.addTags(noteIds, [lockId]);
+    final oldIds = [
       for (final tag in stored)
-        if (!wanted.contains(tag.name)) tag.id,
+        if (oldLockTagNames.contains(tag.name)) tag.id,
     ];
-    await notes.addTags(noteIds, [for (final name in wanted) await idFor(name)]);
-    if (unwantedIds.isNotEmpty) await notes.removeTags(noteIds, unwantedIds);
+    if (oldIds.isNotEmpty) await notes.removeTags(noteIds, oldIds);
   }
 
   Future<void> removeLock(List<String> noteIds) async {

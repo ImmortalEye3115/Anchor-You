@@ -30,10 +30,7 @@ class _LockWatcherState extends ConsumerState<LockWatcher> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
-    // Fetches the account's choices before the first note is locked.
-    ref
-      ..listenManual(lockDefaultsProvider, (_, _) {})
-      ..listenManual(lockAfterProvider, (_, _) => _unlocked.checkTime());
+    ref.listenManual(lockAfterProvider, (_, _) => _unlocked.checkTime());
   }
 
   @override

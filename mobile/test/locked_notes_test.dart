@@ -4,7 +4,6 @@ import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/auth/domain/user.dart';
 import 'package:anchor/features/auth/presentation/auth_controller.dart';
 import 'package:anchor/features/locked_notes/account_password.dart';
-import 'package:anchor/features/locked_notes/lock_preferences.dart';
 import 'package:anchor/features/locked_notes/lock_watcher.dart';
 import 'package:anchor/features/locked_notes/locked_card_cover.dart';
 import 'package:anchor/features/locked_notes/locked_note_gate.dart';
@@ -15,13 +14,12 @@ import 'package:anchor/features/locked_notes/unlocked_notes.dart';
 import 'package:anchor/features/notes/data/repository/notes_repository.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/presentation/notes_controller.dart';
+import 'package:anchor/features/notes/presentation/widgets/card_body.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_card.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_chips.dart';
-import 'package:anchor/features/notes/presentation/widgets/note_more_sheet.dart';
 import 'package:anchor/features/tags/data/repository/tags_repository.dart';
 import 'package:anchor/features/tags/domain/tag.dart';
 import 'package:anchor/features/tags/presentation/tags_controller.dart';
-import 'package:anchor/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,11 +31,6 @@ class _MockNotes extends Mock implements NotesRepository {}
 class _MockTags extends Mock implements TagsRepository {}
 
 class _MockPreferences extends Mock implements PreferencesRepository {}
-
-class _Defaults extends LockDefaults {
-  @override
-  Future<LockOptions> build() async => const LockOptions();
-}
 
 class _NoUser extends ActiveUserId {
   @override
@@ -104,19 +97,14 @@ class _SignedIn extends AuthController {
 }
 
 const _lockTag = Tag(id: 'h', name: lockTagName);
-const _lockTags = LockTags(lock: {'h'}, showTitle: {'s'});
+const _lockTags = LockTags(lock: {'h'});
 const _secret = Note(
   id: 'n1',
   title: 'Birthday surprise',
   content: 'A trip to Lisbon',
   tagIds: ['h'],
 );
-const _titled = Note(
-  id: 'n3',
-  title: 'Birthday surprise',
-  content: 'A trip to Lisbon',
-  tagIds: ['h', 's'],
-);
+const _untitled = Note(id: 'n3', content: 'A trip to Lisbon', tagIds: ['h']);
 
 void main() {
   setUpAll(() => registerFallbackValue(_lockTag));
@@ -125,10 +113,10 @@ void main() {
     test('are never listed with the other tags', () async {
       final tags = _MockTags();
       when(tags.watchTags).thenAnswer(
-        (_) => Stream.value(const [
+        (_) => Stream.value([
           _lockTag,
-          Tag(id: 's', name: showTitleTagName),
-          Tag(id: 't', name: 'trips'),
+          for (final name in oldLockTagNames) Tag(id: name, name: name),
+          const Tag(id: 't', name: 'trips'),
         ]),
       );
       final container = ProviderContainer(
@@ -142,15 +130,18 @@ void main() {
       expect(shown.map((tag) => tag.name), ['trips']);
       expect(
         await container.read(lockTagsProvider.future),
-        const LockTags(lock: {'h'}, showTitle: {'s'}),
+        const LockTags(lock: {'h'}),
       );
     });
 
-    test('are made once, and follow the choices', () async {
+    test('are made once, and old choices are taken off', () async {
       final tags = _MockTags();
       final notes = _MockNotes();
-      final stored = <Tag>[];
-      final onNotes = <String, Set<String>>{'n1': {}, 'n2': {}};
+      final stored = [Tag(id: 'old', name: oldLockTagNames.first)];
+      final onNotes = <String, Set<String>>{
+        'n1': {'old'},
+        'n2': {},
+      };
       when(tags.getTags).thenAnswer((_) async => [...stored]);
       when(() => tags.createTag(any())).thenAnswer((call) async {
         final tag = call.positionalArguments.single as Tag;
@@ -180,13 +171,10 @@ void main() {
           if (onNotes[noteId]!.contains(tag.id)) tag.name,
       };
 
-      await locked.lock(['n1'], const LockOptions(showsTitle: true));
-      await locked.lock(['n2'], const LockOptions());
-      expect(namesOn('n1'), {lockTagName, showTitleTagName});
-      expect(namesOn('n2'), {lockTagName});
-
-      await locked.lock(['n1'], const LockOptions());
+      await locked.lock(['n1']);
+      await locked.lock(['n2']);
       expect(namesOn('n1'), {lockTagName});
+      expect(namesOn('n2'), {lockTagName});
       expect(stored, hasLength(2));
 
       await locked.removeLock(['n1']);
@@ -195,8 +183,8 @@ void main() {
     });
   });
 
-  test('widgets leave locked notes out, notifications keep only the reminder '
-      'and a title that may show', () async {
+  test('widgets leave locked notes out, notifications keep only the title '
+      'and the reminder', () async {
     final container = ProviderContainer(
       overrides: [
         lockTagsProvider.overrideWith((ref) => Stream.value(_lockTags)),
@@ -204,7 +192,7 @@ void main() {
           (ref) => Stream.value(const [
             _secret,
             Note(id: 'n2', title: 'Open'),
-            _titled,
+            _untitled,
           ]),
         ),
       ],
@@ -220,9 +208,9 @@ void main() {
     expect(open.map((note) => note.id), ['n2']);
     final discreet = container.read(discreetActiveNotesProvider).value!;
     expect(discreet.map((note) => note.title), [
-      'Locked note',
-      'Open',
       'Birthday surprise',
+      'Open',
+      'Locked note',
     ]);
     expect(discreet.first.content, isNull);
     expect(discreet.last.content, isNull);
@@ -249,17 +237,66 @@ void main() {
       ),
     );
 
-    testWidgets('draws none of a locked note', (tester) async {
+    testWidgets('shows only the title of a locked note', (tester) async {
       final semantics = tester.ensureSemantics();
       await pumpCard(
         tester,
         const NoteCard(note: _secret, tags: [], lock: CardLock.closed),
       );
-      expect(find.textContaining('Birthday'), findsNothing);
+      expect(find.text('Birthday surprise'), findsOneWidget);
       expect(find.textContaining('Lisbon'), findsNothing);
-      expect(find.byIcon(LucideIcons.lock), findsOneWidget);
-      expect(find.bySemanticsLabel('Locked note'), findsOneWidget);
+      expect(find.byType(LockedCardIcon), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Locked note. Birthday surprise'),
+        findsOneWidget,
+      );
       semantics.dispose();
+    });
+
+    testWidgets('names a locked note without a title', (tester) async {
+      await pumpCard(
+        tester,
+        const NoteCard(note: _untitled, tags: [], lock: CardLock.closed),
+      );
+      expect(find.text('Locked note'), findsOneWidget);
+      expect(find.textContaining('Lisbon'), findsNothing);
+    });
+
+    testWidgets('is as tall locked as with one line', (tester) async {
+      const reminder = NoteReminder(remindAt: '2030-01-01T09:00');
+      for (final layout in CardLayout.values) {
+        for (final tags in const [
+          <Tag>[],
+          [Tag(id: 't1', name: 'home')],
+        ]) {
+          for (final due in [null, reminder]) {
+            final heights = <double>[];
+            for (final lock in [CardLock.none, CardLock.closed]) {
+              await pumpCard(
+                tester,
+                NoteCard(
+                  note: Note(
+                    id: 'n1',
+                    title: 'Trip',
+                    content: 'One line',
+                    updatedAt: DateTime(2026, 9, 23),
+                    reminder: due,
+                  ),
+                  tags: tags,
+                  lock: lock,
+                  layout: layout,
+                ),
+              );
+              heights.add(tester.getSize(find.byType(NoteCard)).height);
+            }
+            expect(
+              heights.last,
+              heights.first,
+              reason: '$layout, ${tags.length} tags, reminder: ${due != null}',
+            );
+          }
+        }
+      }
     });
 
     testWidgets('always shows the tags and the reminder', (tester) async {
@@ -275,17 +312,7 @@ void main() {
       );
       expect(find.text('home'), findsOneWidget);
       expect(find.byType(ReminderChip), findsOneWidget);
-      expect(find.textContaining('Birthday'), findsNothing);
-    });
-
-    testWidgets('shows only the title when that is chosen', (tester) async {
-      await pumpCard(
-        tester,
-        const NoteCard(note: _titled, tags: [], lock: CardLock.titled),
-      );
-      expect(find.text('Birthday surprise'), findsWidgets);
       expect(find.textContaining('Lisbon'), findsNothing);
-      expect(find.byIcon(LucideIcons.lock), findsOneWidget);
     });
 
     testWidgets('shows an unlocked note, and its padlock locks it', (
@@ -312,58 +339,16 @@ void main() {
       expect((opened, relocked), (1, 1));
     });
 
-    testWidgets('has no padlock to stretch on its way to the page', (
+    testWidgets('has no open padlock to stretch on its way to the page', (
       tester,
     ) async {
-      for (final lock in [CardLock.closed, CardLock.open]) {
-        await pumpCard(
-          tester,
-          NoteCard(note: _secret, tags: const [], lock: lock),
-          isInFlight: true,
-        );
-        expect(find.byIcon(LucideIcons.lock), findsNothing);
-        expect(find.byIcon(LucideIcons.lockOpen), findsNothing);
-      }
+      await pumpCard(
+        tester,
+        const NoteCard(note: _secret, tags: [], lock: CardLock.open),
+        isInFlight: true,
+      );
+      expect(find.byIcon(LucideIcons.lockOpen), findsNothing);
     });
-  });
-
-  testWidgets('Show title sits under Remove lock and leaves the sheet open', (
-    tester,
-  ) async {
-    final changes = <bool>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showNoteMoreSheet(
-              context,
-              isPinned: false,
-              isLocked: true,
-              onShowTitle: changes.add,
-              isOwner: true,
-              isArchived: false,
-              canSeeHistory: true,
-              shareCount: 0,
-            ),
-            child: const Text('Open'),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(find.text('Show title')).dx,
-      greaterThan(tester.getTopLeft(find.text('Remove lock')).dx),
-    );
-    await tester.tap(find.text('Show title'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Show title'));
-    await tester.pumpAndSettle();
-    expect(changes, [true, false]);
   });
 
   group('opening a locked note', () {
@@ -391,7 +376,6 @@ void main() {
         overrides: [
           activeUserIdProvider.overrideWith(_NoUser.new),
           preferencesRepositoryProvider.overrideWithValue(preferences),
-          lockDefaultsProvider.overrideWith(_Defaults.new),
           screenLockProvider.overrideWithValue(lock),
           accountPasswordProvider.overrideWithValue(_FakePassword()),
           authControllerProvider.overrideWith(

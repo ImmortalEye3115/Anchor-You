@@ -14,7 +14,6 @@ import '../../../core/theme/context_extensions.dart';
 import '../../../core/theme/tokens/anchor_tokens.dart';
 import '../../locked_notes/locked_card_cover.dart';
 import 'widgets/card_registry.dart';
-import 'widgets/note_card_content.dart';
 import 'widgets/note_surface.dart';
 import 'widgets/notes_bottom_bar.dart';
 
@@ -613,19 +612,6 @@ class _NoteMorphState extends State<_NoteMorph>
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-              ),
-            // Drawn apart from the card, which is stretched on its way.
-            if (cardContent is NoteCardContent && cardContent.lock.isFrosted)
-              Positioned.fromRect(
-                rect: rect,
-                child: IgnorePointer(
-                  child: Center(
-                    child: Opacity(
-                      opacity: contentOpacity,
-                      child: const LockedCardIcon(),
                     ),
                   ),
                 ),

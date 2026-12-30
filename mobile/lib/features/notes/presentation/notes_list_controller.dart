@@ -110,7 +110,7 @@ VisibleNotes visibleNotes(Ref ref) {
     final isInTitle = note.title.toLowerCase().contains(words);
     // Finding a locked note by its text would tell what is in it.
     return note.isLockedBy(lockTags)
-        ? isInTitle && note.lockOptionsBy(lockTags).showsTitle
+        ? isInTitle
         : isInTitle || searchText.of(note).contains(words);
   }
   if (folder == NoteFolder.reminders) {

@@ -75,7 +75,7 @@ void main() {
         notesProvider.overrideWith((ref) => Stream.value(active ?? notes)),
         lockTagsProvider.overrideWith(
           (ref) => Stream.value(
-            const LockTags(lock: {'h'}, showTitle: {'f'}),
+            const LockTags(lock: {'h'}),
           ),
         ),
         allActiveNotesProvider.overrideWith(
@@ -192,11 +192,11 @@ void main() {
     expect(shown.notes.map((n) => n.id), ['n3']);
   });
 
-  test('a search finds a locked note only by a title that shows', () async {
+  test('a search finds a locked note only by its title', () async {
     final container = containerWith(
       active: [
         notes[0].copyWith(tagIds: const ['h']),
-        notes[1].copyWith(tagIds: const ['h', 'f']),
+        notes[1].copyWith(tagIds: const ['h']),
       ],
     );
     Future<Iterable<String>> find(String words) async {
@@ -204,7 +204,7 @@ void main() {
       return (await visibleIn(container)).notes.map((n) => n.id);
     }
 
-    expect(await find('groceries'), isEmpty);
+    expect(await find('groceries'), ['n1']);
     expect(await find('milk'), isEmpty);
     expect(await find('lisbon'), isEmpty);
     expect(await find('trip'), ['n2']);

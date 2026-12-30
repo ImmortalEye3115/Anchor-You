@@ -272,8 +272,6 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
             ? CardLock.none
             : unlockedIds.contains(note.id)
             ? CardLock.open
-            : note.lockOptionsBy(lockTags).showsTitle
-            ? CardLock.titled
             : CardLock.closed,
         onRelock: () =>
             ref.read(unlockedNotesProvider.notifier).relock(note.id),

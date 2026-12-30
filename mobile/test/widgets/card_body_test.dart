@@ -31,9 +31,10 @@ void main() {
               width: 160,
               child: Builder(
                 builder: (context) => CardBody(
-                  content:
-                      r'{"ops":[{"insert":"Ship it"},'
-                      r'{"insert":"\n","attributes":{"list":"ordered"}}]}',
+                  lines: cardLinesOf(
+                    r'{"ops":[{"insert":"Ship it"},'
+                    r'{"insert":"\n","attributes":{"list":"ordered"}}]}',
+                  ),
                   appearance: NoteAppearance.of(context, null),
                   layout: CardLayout.masonry,
                 ),

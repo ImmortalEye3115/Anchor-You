@@ -12,43 +12,56 @@ import 'note_text.dart';
 
 enum CardLayout { masonry, grid, list }
 
+/// The lines a card may show. It shows the note's pictures on their own.
+List<CardLine> cardLinesOf(String? content) => foldCheckedItems(
+  parseNoteBlocks(
+    content,
+  ).where((b) => !b.isEmpty && b.media == null).toList(),
+);
+
+int cardLineLimit(BuildContext context, CardLayout layout) {
+  final density = context.density;
+  return switch (layout) {
+    CardLayout.list => density.previewList,
+    CardLayout.grid => density.previewGrid,
+    CardLayout.masonry => density.previewMasonry,
+  };
+}
+
+TextStyle cardBodyStyle(BuildContext context) => context
+    .noteTypography
+    .cardBody
+    .withSize(13) // off-scale: card text
+    .copyWith(height: 1.5, color: context.anchor.appText);
+
 class CardBody extends StatelessWidget {
   const CardBody({
     super.key,
-    required this.content,
+    required this.lines,
     required this.appearance,
     required this.layout,
+    this.extraLines = 0,
     this.firstLineEndInset = 0,
   });
 
-  final String? content;
+  final List<CardLine> lines;
   final NoteAppearance appearance;
   final CardLayout layout;
+
+  /// Shown over the layout's limit.
+  final int extraLines;
 
   /// Room kept at the end of the first line, for the selection check.
   final double firstLineEndInset;
 
   @override
   Widget build(BuildContext context) {
-    // The card shows the note's pictures on their own.
-    final blocks = parseNoteBlocks(
-      content,
-    ).where((b) => !b.isEmpty && b.media == null).toList();
-    if (blocks.isEmpty) return const SizedBox.shrink();
-    final lines = foldCheckedItems(blocks);
-    final density = context.density;
-    final cap = switch (layout) {
-      CardLayout.list => density.previewList,
-      CardLayout.grid => density.previewGrid,
-      CardLayout.masonry => density.previewMasonry,
-    };
-    final isTruncated = lines.length > cap;
-    final shown = lines.take(cap).toList();
+    if (lines.isEmpty) return const SizedBox.shrink();
+    final shown = lines
+        .take(cardLineLimit(context, layout) + extraLines)
+        .toList();
     final numbers = orderedMarkers(shown.map((l) => l.block).toList());
-    final colors = context.anchor;
-    final base = context.noteTypography.cardBody
-        .withSize(13) // off-scale: card text
-        .copyWith(height: 1.5, color: colors.appText);
+    final base = cardBodyStyle(context);
 
     final rows = <Widget>[];
     for (var i = 0; i < shown.length; i++) {
@@ -93,28 +106,11 @@ class CardBody extends StatelessWidget {
         child: rows[0],
       );
     }
-    final column = Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       spacing: 3, // off-scale: card lines
       children: rows,
-    );
-    // A done count ends the preview at full strength, not faded.
-    if (!isTruncated ||
-        layout == CardLayout.list ||
-        shown.last.checkedCount != null) {
-      return column;
-    }
-    final line = MediaQuery.textScalerOf(context).scale(13) * 1.7;
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (rect) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        stops: [((rect.height - line) / rect.height).clamp(0.0, 1.0), 1],
-        colors: const [Color(0xFF000000), Color(0x00000000)],
-      ).createShader(rect),
-      child: column,
     );
   }
 }

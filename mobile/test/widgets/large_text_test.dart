@@ -93,7 +93,7 @@ void main() {
     await pumpAt2x(
       tester,
       (context) => CardBody(
-        content: content,
+        lines: cardLinesOf(content),
         appearance: NoteAppearance.of(context, null),
         layout: CardLayout.list,
       ),

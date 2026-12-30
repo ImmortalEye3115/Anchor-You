@@ -24,13 +24,8 @@ enum CardLock {
   /// Unlocked for now; a padlock in the corner says so.
   open,
 
-  /// Frosted, but for the tags and the reminder.
+  /// Frosted, but for the title, the tags and the reminder.
   closed,
-
-  /// The title shows too.
-  titled;
-
-  bool get isFrosted => this == closed || this == titled;
 }
 
 class NoteCard extends StatefulWidget {
@@ -105,14 +100,11 @@ class _NoteCardState extends State<NoteCard>
         (widget.layout == CardLayout.list && note.updatedAt != null
             ? shortDayLabel(note.updatedAt!.toLocal(), l10n)
             : null);
-    // Without a title there is none to show.
-    final lock = widget.lock == CardLock.titled && !note.hasTitle
-        ? CardLock.closed
-        : widget.lock;
-    final label = lock.isFrosted
+    final isLocked = widget.lock == CardLock.closed;
+    final label = isLocked
         ? [
             l10n.lockedNote,
-            if (lock == CardLock.titled) note.title,
+            if (note.hasTitle) note.title,
             for (final tag in widget.tags) l10n.tagSheetLabel(tag.name),
             if (reminder != null)
               reminderSpokenLabel(reminder, l10n),
@@ -146,11 +138,9 @@ class _NoteCardState extends State<NoteCard>
         child: RepaintBoundary(
           key: CardRegistry.keyFor(note.id),
           child: NoteCardContent(
-            note: lock.isFrosted
-                ? coveredNote(note, showsTitle: lock == CardLock.titled)
-                : note,
+            note: isLocked ? coveredNote(note) : note,
             tags: widget.tags,
-            lock: lock,
+            lock: widget.lock,
             onRelock: widget.onRelock,
             appearance: appearance,
             layout: widget.layout,

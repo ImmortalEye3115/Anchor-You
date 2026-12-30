@@ -38,7 +38,6 @@ import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/oidc_config_provider.dart';
 import '../../locked_notes/lock_preferences.dart';
-import '../../locked_notes/locked_notes.dart';
 import '../../locked_notes/notes_pin.dart';
 import '../../locked_notes/pin_sheet.dart';
 import '../../look/font_list.dart';
@@ -321,8 +320,7 @@ class _LockedNotesSectionState extends ConsumerState<_LockedNotesSection> {
   @override
   void initState() {
     super.initState();
-    // Another device may have changed them.
-    ref.read(lockDefaultsProvider.notifier).refresh();
+    // Another device may have changed it.
     ref.read(notesPinProvider.notifier).refresh();
   }
 
@@ -360,21 +358,8 @@ class _LockedNotesSectionState extends ConsumerState<_LockedNotesSection> {
     );
   }
 
-  Future<void> _change(LockOptions options) async {
-    final isSaved = await ref
-        .read(lockDefaultsProvider.notifier)
-        .change(options);
-    if (isSaved || !mounted) return;
-    AppSnackbar.show(
-      context,
-      context.l10n.lockDefaultsNotSaved,
-      kind: SnackbarKind.error,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final defaults = ref.watch(lockDefaultsProvider).value;
     final pin = ref.watch(notesPinProvider).value ?? const PinStatus();
     final hasPassword =
         ref.watch(authControllerProvider).value?.hasPassword ?? true;
@@ -383,14 +368,6 @@ class _LockedNotesSectionState extends ConsumerState<_LockedNotesSection> {
       label: l10n.settingsLockedNotes,
       child: GroupedList(
         children: [
-          SwitchRow(
-            label: l10n.lockShowTitle,
-            subtitle: l10n.lockShowTitleHelp,
-            value: defaults?.showsTitle ?? false,
-            onChanged: defaults == null
-                ? null
-                : (isOn) => _change(LockOptions(showsTitle: isOn)),
-          ),
           StackedListTile(
             label: l10n.settingsLockAfter,
             subtitle: l10n.settingsLockAfterHelp,

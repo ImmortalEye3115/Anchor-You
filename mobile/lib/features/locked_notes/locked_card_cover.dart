@@ -7,20 +7,19 @@ import '../../core/theme/context_extensions.dart';
 import '../../core/theme/tokens/anchor_tokens.dart';
 import '../notes/domain/note.dart';
 
-/// What a locked note's card draws under the frost. The real words never reach
-/// the screen, so not even their length shows through; a title that may show
-/// is drawn above the frost.
-Note coveredNote(Note note, {bool showsTitle = false}) => note.copyWith(
-  title: showsTitle ? note.title : 'Aaaaaaaa',
-  content: 'Aaaaaaa aaaa aaaaaaaa\nAaaaa aaaaaaa',
+/// What a locked note's card is made from: only what may be read. Its words are
+/// left out, so not even their length shows through the frost.
+Note coveredNote(Note note) => note.copyWith(
+  content: null,
   imagePreviewData: const [],
   attachmentCount: 0,
   shareIds: null,
   sharedBy: null,
+  isSynced: true,
 );
 
 /// Around a card that is growing into its page or shrinking back, which
-/// stretches it. Padlocks leave themselves out, so none is stretched.
+/// stretches it. The open padlock leaves itself out, so it isn't stretched.
 class CardInFlight extends InheritedWidget {
   const CardInFlight({super.key, required super.child});
 
@@ -31,75 +30,155 @@ class CardInFlight extends InheritedWidget {
   bool updateShouldNotify(CardInFlight oldWidget) => false;
 }
 
-class LockedCardIcon extends StatelessWidget {
-  const LockedCardIcon({super.key});
-
-  @override
-  Widget build(BuildContext context) => Icon(
-    LucideIcons.lock,
-    size: 26, // off-scale: the padlock on the frost
-    color: context.anchor.appText,
-  );
-}
-
-/// The inside of a locked note's card: [child] under the frost with the padlock
-/// over it, and what may be read above and below.
-class LockedCardCover extends StatelessWidget {
-  const LockedCardCover({
+/// The title of a locked note's card, with a filled padlock beside it. Over a
+/// pattern, a blurred outline in [glow] keeps both clear of it.
+class LockedCardTitle extends StatelessWidget {
+  const LockedCardTitle({
     super.key,
-    required this.child,
-    this.title,
-    this.foot = const [],
+    required this.title,
+    required this.style,
+    required this.maxLines,
+    this.glow,
   });
 
-  final Widget child;
-  final Widget? title;
-
-  /// The tags and the reminder.
-  final List<Widget> foot;
+  final String title;
+  final TextStyle style;
+  final int maxLines;
+  final Color? glow;
 
   @override
   Widget build(BuildContext context) {
-    final density = context.density;
-    return ColoredBox(
-      color: context.anchor.appText.withValues(alpha: 0.16),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: AnchorTokens.space12,
-          vertical: density.space12,
+    Widget words(TextStyle style) => Text(
+      title,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: LockedCardIcon.size,
+          height: lineHeight,
+          child: OverflowBox(
+            minHeight: 0,
+            maxHeight: LockedCardIcon.size,
+            // Its weight is in the body, so it looks low when it's centered.
+            child: Transform.translate(
+              offset: const Offset(0, -2),
+              child: LockedCardIcon(glow: glow),
+            ),
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          spacing: density.space8,
-          children: [
-            ?title,
-            Stack(
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AnchorTokens.space32,
-                  ),
+        const SizedBox(width: 10), // off-scale: beside the padlock
+        Expanded(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (glow case final glow?)
+                ExcludeSemantics(
                   child: ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
-                    child: child,
+                    imageFilter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+                    child: words(
+                      style.copyWith(
+                        foreground: Paint()
+                          ..style = PaintingStyle.stroke
+                          ..strokeWidth = 14
+                          ..strokeJoin = StrokeJoin.round
+                          ..color = glow,
+                      ),
+                    ),
                   ),
                 ),
-                if (!CardInFlight.of(context))
-                  const Positioned.fill(child: Center(child: LockedCardIcon())),
-              ],
-            ),
-            for (final part in foot)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                heightFactor: 1,
-                child: part,
-              ),
-          ],
+              words(style),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
+}
+
+class LockedCardIcon extends StatelessWidget {
+  const LockedCardIcon({super.key, this.glow});
+
+  final Color? glow;
+
+  static const double size = 20; // off-scale: beside a card's title
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(size),
+    painter: _PadlockPainter(color: context.anchor.appText, glow: glow),
+  );
+}
+
+/// Lucide's padlock, which has no filled one.
+class _PadlockPainter extends CustomPainter {
+  const _PadlockPainter({required this.color, required this.glow});
+
+  final Color color;
+  final Color? glow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final body = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(3, 11, 18, 11),
+      const Radius.circular(2),
+    );
+    final shackle = Path()
+      ..moveTo(7, 11)
+      ..lineTo(7, 7)
+      ..arcToPoint(const Offset(17, 7), radius: const Radius.circular(5))
+      ..lineTo(17, 11);
+    if (glow case final glow?) {
+      final around = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 12
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round
+        ..color = glow
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+      canvas
+        ..drawPath(shackle, around)
+        ..drawRRect(body, around);
+    }
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
+    canvas
+      ..drawPath(shackle, line)
+      ..drawRRect(body, line)
+      ..drawRRect(body, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_PadlockPainter old) =>
+      old.color != color || old.glow != glow;
+}
+
+/// A line of made-up words that can't be read.
+class FrostedLine extends StatelessWidget {
+  const FrostedLine(this.words, {super.key, required this.style});
+
+  final String words;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => ImageFiltered(
+    imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+    child: Text(
+      words,
+      maxLines: 1,
+      overflow: TextOverflow.clip,
+      style: style,
+    ),
+  );
 }
 
 /// In the corner of a locked note that is open: locks it again.

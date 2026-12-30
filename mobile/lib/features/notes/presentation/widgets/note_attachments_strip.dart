@@ -234,6 +234,9 @@ final isMediaFoldedProvider = NotifierProvider<IsMediaFolded, bool>(
 );
 
 class IsMediaFolded extends Notifier<bool> {
+  /// Set before the stored choice was read, which then comes too late.
+  bool _isChosen = false;
+
   @override
   bool build() {
     unawaited(_load());
@@ -245,13 +248,25 @@ class IsMediaFolded extends Notifier<bool> {
       final isFolded = await ref
           .read(preferencesRepositoryProvider)
           .getMediaFolded();
-      if (ref.mounted && isFolded) state = true;
+      if (ref.mounted && isFolded && !_isChosen) state = true;
     } catch (_) {
       // Stays open.
     }
   }
 
+  /// So that a file that was just added is in sight.
+  Future<void> unfold() async {
+    _isChosen = true;
+    state = false;
+    try {
+      await ref.read(preferencesRepositoryProvider).setMediaFolded(false);
+    } catch (_) {
+      // Open for now.
+    }
+  }
+
   Future<void> toggle() async {
+    _isChosen = true;
     state = !state;
     await ref.read(preferencesRepositoryProvider).setMediaFolded(state);
   }

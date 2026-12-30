@@ -12,7 +12,6 @@ class SheetChoice<T> {
     this.subtitle,
     this.detail,
     this.showChevron = false,
-    this.child,
     this.isDanger = false,
     this.enabled = true,
   });
@@ -25,9 +24,6 @@ class SheetChoice<T> {
   final String? detail;
 
   final bool showChevron;
-
-  /// A setting of this choice, right below it.
-  final Widget? child;
   final bool isDanger;
   final bool enabled;
 }
@@ -104,7 +100,7 @@ class _ChoiceRow extends GroupedListRow {
 
   @override
   Widget build(BuildContext context) {
-    final tile = GroupedListTile(
+    return GroupedListTile(
       icon: choice.icon,
       label: choice.label,
       subtitle: choice.subtitle,
@@ -114,8 +110,5 @@ class _ChoiceRow extends GroupedListRow {
       enabled: choice.enabled,
       onTap: onTap,
     );
-    final child = choice.child;
-    if (child == null) return tile;
-    return Column(mainAxisSize: MainAxisSize.min, children: [tile, child]);
   }
 }

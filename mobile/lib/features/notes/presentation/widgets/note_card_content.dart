@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,7 @@ import 'card_body.dart';
 import 'note_card.dart';
 import 'note_chips.dart';
 import 'note_surface.dart';
+import 'running_text.dart';
 
 class NoteCardContent extends StatelessWidget {
   const NoteCardContent({
@@ -61,89 +63,153 @@ class NoteCardContent extends StatelessWidget {
         ? AnchorTokens.space24
         : 0.0;
 
-    final title = Text(
-      note.title,
-      maxLines: list ? 1 : 2,
-      overflow: TextOverflow.ellipsis,
-      style: context.noteTypography.cardTitle
-          .withSize(AnchorTokens.typeUi.fontSize!)
-          .copyWith(color: colors.appText, height: 1.3),
-    );
+    final titleStyle = context.noteTypography.cardTitle
+        .withSize(AnchorTokens.typeUi.fontSize!)
+        .copyWith(color: colors.appText, height: 1.3);
+    final titleLines = list ? 1 : 2;
+    final isLocked = lock == CardLock.closed;
+    // Takes the place of the note's own color.
+    final cover = isLocked
+        ? Color.alphaBlend(
+            colors.appText.withValues(alpha: 0.16),
+            appearance.colors.bg,
+          )
+        : null;
+    final lines = cardLinesOf(note.content);
+    final hasTitle = isLocked || note.hasTitle;
 
-    final content = Padding(
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: density.space12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final title = Padding(
+      padding: EdgeInsets.only(right: checkInset),
+      child: isLocked
+          ? LockedCardTitle(
+              title: note.hasTitle ? note.title : context.l10n.lockedNote,
+              style: titleStyle,
+              maxLines: titleLines,
+              glow: appearance.pattern == null ? null : cover,
+            )
+          : Text(
+              note.title,
+              maxLines: titleLines,
+              overflow: TextOverflow.ellipsis,
+              style: titleStyle,
+            ),
+    );
+    final footer = _Footer(
+      note: note,
+      appearance: appearance,
+      status: status,
+      showDate: list,
+      isDateHidden: isLocked,
+      tags: list ? tags : const [],
+    );
+    final hasFooter = !footer.isEmpty(context);
+    final hasTagRow = !list && tags.isNotEmpty;
+    final tagRow = _Tags(tags: tags, appearance: appearance);
+
+    final Widget content;
+    final limit = cardLineLimit(context, layout);
+    if (!list && lines.length > limit) {
+      final extra = hasTagRow && hasFooter ? 3 : 2;
+      // What should be readable stays clear of the tags without more lines.
+      final missing =
+          math.max(0, limit + extra - lines.length) *
+          MediaQuery.textScalerOf(context).scale(13) *
+          1.7;
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        spacing: density.space8,
         children: [
-          if (note.hasTitle)
+          SizedBox(height: density.space12),
+          if (hasTitle)
             Padding(
-              padding: EdgeInsets.only(right: checkInset),
+              padding: EdgeInsets.fromLTRB(
+                AnchorTokens.space12,
+                0,
+                AnchorTokens.space12,
+                density.space8,
+              ),
               child: title,
             ),
-          CardBody(
-            content: note.content,
-            appearance: appearance,
-            layout: layout,
-            firstLineEndInset: note.hasTitle ? 0 : checkInset,
+          RunningText(
+            bottom: density.space12,
+            words: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AnchorTokens.space12,
+                0,
+                AnchorTokens.space12,
+                missing,
+              ),
+              child: CardBody(
+                lines: lines,
+                extraLines: extra,
+                appearance: appearance,
+                layout: layout,
+                firstLineEndInset: hasTitle ? 0 : checkInset,
+              ),
+            ),
+            foot: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: density.space8,
+              children: [
+                if (hasTagRow) tagRow,
+                if (hasFooter) footer,
+              ],
+            ),
           ),
-          if (list)
-            _Footer(
-              note: note,
-              appearance: appearance,
-              status: status,
-              showDate: true,
-              tags: tags,
-            )
-          else ...[
-            if (tags.isNotEmpty) _Tags(tags: tags, appearance: appearance),
-            _Footer(
-              note: note,
-              appearance: appearance,
-              status: status,
-              showDate: false,
-            ),
-          ],
         ],
-      ),
-    );
-
-    Widget body;
-    if (lock.isFrosted) {
-      final reminder = note.reminder;
-      body = LockedCardCover(
-        title: lock == CardLock.titled
-            ? Padding(
-                padding: EdgeInsets.only(right: checkInset),
-                child: title,
-              )
-            : null,
-        foot: [
-          if (tags.isNotEmpty) _Tags(tags: tags, appearance: appearance),
-          if (reminder != null)
-            ReminderChip(
-              reminder: reminder,
-              appearance: appearance,
-              isSmall: true,
-            ),
-        ],
+      );
+    } else {
+      final bodyStyle = cardBodyStyle(context);
+      content = Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: AnchorTokens.space12,
+          vertical: density.space12,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           spacing: density.space8,
           children: [
-            if (lock != CardLock.titled) title,
-            CardBody(
-              content: note.content,
-              appearance: appearance,
-              layout: layout,
-              firstLineEndInset: 0,
-            ),
+            if (hasTitle) title,
+            if (isLocked)
+              FrostedLine('Aaaaaaa aaaa aaaaaaaa', style: bodyStyle)
+            else
+              CardBody(
+                lines: lines,
+                appearance: appearance,
+                layout: layout,
+                firstLineEndInset: hasTitle ? 0 : checkInset,
+              ),
+            if (isLocked && (hasTagRow || hasFooter))
+              // The tags or the reminder lie over a second line.
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  PositionedDirectional(
+                    top: 0,
+                    start: 0,
+                    child: FrostedLine('Aaaaa aaaaaaa', style: bodyStyle),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: density.space8,
+                    children: [if (hasTagRow) tagRow, footer],
+                  ),
+                ],
+              )
+            else ...[
+              if (hasTagRow) tagRow,
+              footer,
+            ],
           ],
         ),
       );
-    } else if (list) {
+    }
+
+    Widget body;
+    if (list) {
       body = Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -221,6 +287,7 @@ class NoteCardContent extends StatelessWidget {
           borderRadius: radius,
           child: NoteSurface(
             appearance: appearance,
+            fill: cover,
             child: Stack(
               children: [
                 body,
@@ -286,6 +353,7 @@ class _Footer extends StatelessWidget {
     required this.appearance,
     required this.status,
     required this.showDate,
+    this.isDateHidden = false,
     this.tags = const [],
   });
 
@@ -293,10 +361,28 @@ class _Footer extends StatelessWidget {
   final NoteAppearance appearance;
   final String? status;
   final bool showDate;
+
+  /// Keeps the date's room, so a locked card is as tall as another.
+  final bool isDateHidden;
   final List<Tag> tags;
+
+  String? _date(BuildContext context) =>
+      status ??
+      (showDate && note.updatedAt != null
+          ? shortDayLabel(note.updatedAt!.toLocal(), context.l10n)
+          : null);
+
+  bool isEmpty(BuildContext context) =>
+      tags.isEmpty &&
+      note.isSynced &&
+      note.reminder == null &&
+      note.sharedBy == null &&
+      !(note.isOwner && note.hasShares) &&
+      _date(context) == null;
 
   @override
   Widget build(BuildContext context) {
+    if (isEmpty(context)) return const SizedBox.shrink();
     final muted = appearance.colors.muted;
     final style = AppTypography.footnote.copyWith(color: muted);
     final items = <Widget>[
@@ -353,16 +439,16 @@ class _Footer extends StatelessWidget {
           ),
         ),
     ];
-    final date =
-        status ??
-        (showDate && note.updatedAt != null
-            ? shortDayLabel(note.updatedAt!.toLocal(), context.l10n)
-            : null);
-    if (items.isEmpty && date == null) return const SizedBox.shrink();
+    final date = _date(context);
     return TrailingWrap(
       spacing: 6, // off-scale: card footer
       runSpacing: 4,
-      trailing: date == null ? null : Text(date, style: style),
+      trailing: date == null
+          ? null
+          : Opacity(
+              opacity: isDateHidden ? 0 : 1,
+              child: Text(date, style: style),
+            ),
       children: items,
     );
   }

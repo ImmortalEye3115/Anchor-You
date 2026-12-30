@@ -15,7 +15,6 @@ class StorageKeys {
   static const notesPin = 'locks_pin';
   static const notesPinStatus = 'locks_pin_status';
   static const notesPinTries = 'locks_pin_tries';
-  static const lockShowsTitle = 'locks_show_title';
   static const displayDensity = 'display_density';
   static const sortChecklistItems = 'editor_sort_checklist_items';
   static const foldedChecklistNotes = 'editor_folded_checklist_notes';

@@ -184,6 +184,29 @@ void main() {
     expect(find.byIcon(LucideIcons.imageOff), findsOneWidget);
   });
 
+  testWidgets('a long note runs on behind its tags to the edge', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      Note(
+        id: 'n1',
+        title: 'Trip',
+        content: [for (var i = 1; i < 30; i++) 'Line $i'].join('\n'),
+      ),
+      160,
+      tags: const [Tag(id: 't1', name: 'work')],
+    );
+
+    final card = tester.getRect(find.byType(NoteCardContent));
+    final words = tester.getRect(find.byType(CardBody).first);
+    final tag = tester.getRect(find.text('work'));
+    expect(words.bottom, closeTo(card.bottom, 0.5));
+    expect(tag.bottom, lessThan(card.bottom));
+    expect(words.bottom, greaterThan(tag.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('no reminder still lays out', (tester) async {
     await pumpCard(tester, noteWith(null), 160);
     expect(tester.takeException(), isNull);

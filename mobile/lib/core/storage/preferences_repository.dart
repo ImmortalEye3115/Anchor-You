@@ -123,16 +123,6 @@ class PreferencesRepository {
     await _storage.write(key: StorageKeys.lockAfterMinutes, value: '$minutes');
   }
 
-  /// Null until the account's choice was read once.
-  Future<bool?> getLockShowsTitle() async =>
-      switch (await _storage.read(key: StorageKeys.lockShowsTitle)) {
-        final saved? => saved == 'true',
-        null => null,
-      };
-
-  Future<void> setLockShowsTitle(bool showsTitle) =>
-      _storage.write(key: StorageKeys.lockShowsTitle, value: '$showsTitle');
-
   Future<String?> getDisplayDensity() =>
       _storage.read(key: StorageKeys.displayDensity);
 
