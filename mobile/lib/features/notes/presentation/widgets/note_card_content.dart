@@ -195,13 +195,16 @@ class NoteCardContent extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     spacing: density.space8,
-                    children: [if (hasTagRow) tagRow, footer],
+                    children: [
+                      if (hasTagRow) tagRow,
+                      if (hasFooter) footer,
+                    ],
                   ),
                 ],
               )
             else ...[
               if (hasTagRow) tagRow,
-              footer,
+              if (hasFooter) footer,
             ],
           ],
         ),

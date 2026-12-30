@@ -61,7 +61,8 @@ class LockedCardTitle extends StatelessWidget {
       children: [
         SizedBox(
           width: LockedCardIcon.size,
-          height: lineHeight,
+          // Never taller than the line, whose height is rounded.
+          height: lineHeight.floorToDouble(),
           child: OverflowBox(
             minHeight: 0,
             maxHeight: LockedCardIcon.size,

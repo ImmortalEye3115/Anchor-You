@@ -10,6 +10,7 @@ import 'package:anchor/core/widgets/platform_switch.dart';
 import 'package:anchor/core/widgets/selection_bar.dart';
 import 'package:anchor/core/widgets/switch_row.dart';
 import 'package:anchor/features/notes/domain/note.dart';
+import 'package:anchor/features/notes/presentation/widgets/card_body.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_card.dart';
 import 'package:anchor/features/tags/presentation/tags_controller.dart';
 import 'package:anchor/l10n/app_localizations.dart';
@@ -169,8 +170,9 @@ void main() {
       content: '{"ops":[{"insert":"$lines\\n"}]}',
     );
     for (final (density, shown) in [
-      (DisplayDensity.standard, 6),
-      (DisplayDensity.compact, 4),
+      // Two of them blur away at the bottom.
+      (DisplayDensity.standard, 8),
+      (DisplayDensity.compact, 6),
     ]) {
       await tester.pumpWidget(
         app(
@@ -183,7 +185,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.textContaining(RegExp(r'^Line \d$'), findRichText: true),
+        find.descendant(
+          of: find.byType(CardBody).first,
+          matching: find.textContaining(
+            RegExp(r'^Line \d$'),
+            findRichText: true,
+          ),
+        ),
         findsNWidgets(shown),
       );
     }
