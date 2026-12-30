@@ -11,7 +11,6 @@ import { useAuth } from "@/features/auth";
 import {
   canLockNotes,
   LockedNoteGate,
-  type LockOptions,
   lockNotes,
   offerPin,
   PIN_SETTINGS,
@@ -152,11 +151,7 @@ function NoteEditor({
 
   const locks = useLockReader();
   const tagged = { tagIds: editor.selectedTagIds };
-  const lock: LockOptions | null = locks?.isLocked(tagged)
-    ? {
-        showTitle: locks.showsTitle(tagged),
-      }
-    : null;
+  const isLocked = !!locks?.isLocked(tagged);
   const refreshNotes = useRefreshNotes();
   const { relock, release, setClosing } = useLocksStore.getState();
   const takeServerTags = async () => {
@@ -170,17 +165,15 @@ function NoteEditor({
   const router = useRouter();
   const openPinSettings = () => router.push(PIN_SETTINGS);
   const lockMutation = useMutation({
-    mutationFn: async (options: LockOptions) => {
-      if (!lock && !(await canLockNotes(queryClient, openPinSettings)))
-        return null;
+    mutationFn: async () => {
+      if (!(await canLockNotes(queryClient, openPinSettings))) return null;
       await editor.flushEdits();
       // Else the page would ask for the password while it closes.
-      if (!lock) setClosing(noteId, true);
-      return lockNotes([noteId], options);
+      setClosing(noteId, true);
+      return lockNotes([noteId]);
     },
     onSuccess: async (tokens) => {
       if (!tokens) return;
-      if (lock) return takeServerTags();
       // Locking closes the note, so what was just locked isn't left on screen.
       actions.goBack();
       setTimeout(() => setClosing(noteId, false), 1000);
@@ -358,8 +351,8 @@ function NoteEditor({
             canResetChecklist={canResetChecklist}
             isPinned={editor.isPinned}
             isArchived={editor.isArchived}
-            lock={lock}
-            onLock={lockMutation.mutate}
+            isLocked={isLocked}
+            onLock={() => lockMutation.mutate()}
             onRemoveLock={removeLockMutation.mutate}
             onRelock={relockThisNote}
             isMarkdown={isMarkdown}

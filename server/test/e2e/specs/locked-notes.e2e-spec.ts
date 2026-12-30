@@ -65,7 +65,7 @@ describe('locked notes', () => {
   it('keeps the words out of every answer', async () => {
     const [covered] = (await listed()).filter((note) => note.id === noteId);
     expect(covered).toMatchObject({
-      title: '',
+      title: 'Bank',
       content: null,
       isWithheld: true,
     });
@@ -82,7 +82,6 @@ describe('locked notes', () => {
       await send('get', '/api/notes/trash').expect(200),
       await send('patch', `/api/notes/${noteId}/restore`).expect(200),
     ]) {
-      expect(res.text).not.toContain('Bank"');
       expect(res.text).not.toContain('account 42');
     }
   });
@@ -100,7 +99,7 @@ describe('locked notes', () => {
     await send('put', '/api/locks')
       .send({ noteIds: [noteId], isLocked: false })
       .expect(403);
-    await lock({ showTitle: true }).expect(403);
+    await lock().expect(403);
     await send('post', '/api/sync').send({ limit: 10 }).expect(403);
   });
 
@@ -148,12 +147,7 @@ describe('locked notes', () => {
     );
   });
 
-  it('shows and finds the title only as the note allows', async () => {
-    expect(await listed('/api/notes?search=bank')).toHaveLength(1);
-
-    const token = await unlock(noteId);
-    await lock({ showTitle: true }, token).expect(200);
-
+  it('finds a locked note by its title, never by its text', async () => {
     const found = await listed('/api/notes?search=bank');
     expect(found).toHaveLength(2);
     expect(found.find((note) => note.id === noteId)).toMatchObject({
@@ -211,19 +205,5 @@ describe('locked notes', () => {
     expect(bodyOf<ListedNote>(res)).toMatchObject({ title: 'Bank' });
     await owner.http.get(`/api/notes/${noteId}/revisions`).expect(200);
     await owner.http.post('/api/sync').send({ limit: 10 }).expect(200);
-  });
-
-  it('keeps the choices for new locks with the account', async () => {
-    const before = await send('get', '/api/preferences').expect(200);
-    expect(before.body).toMatchObject({
-      lockShowsTitle: false,
-    });
-    await send('patch', '/api/preferences')
-      .send({ lockShowsTitle: true })
-      .expect(200);
-    const after = await owner.http.get('/api/preferences').expect(200);
-    expect(after.body).toMatchObject({
-      lockShowsTitle: true,
-    });
   });
 });

@@ -39,7 +39,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Tip } from "@/components/ui/tooltip";
-import { LockMenuItems, type LockOptions } from "@/features/locked-notes";
+import { LockMenuItems } from "@/features/locked-notes";
 import { useSyncStatus } from "@/features/sync";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { cn } from "@/lib/utils";
@@ -66,9 +66,8 @@ interface NoteEditorHeaderProps {
   canViewHistory: boolean;
   isPinned: boolean;
   isArchived: boolean;
-  /** The locked note's choices; null when it isn't locked. */
-  lock: LockOptions | null;
-  onLock: (options: LockOptions) => void;
+  isLocked: boolean;
+  onLock: () => void;
   onRemoveLock: () => void;
   /** Closes the note and locks it again. */
   onRelock: () => void;
@@ -137,7 +136,7 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
       )}
       {!props.trashed && (
         <div className="ed-head-r">
-          {props.lock && (
+          {props.isLocked && (
             <Tip label="Relock this note">
               <IconButton
                 label="Relock this note"
@@ -294,7 +293,7 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                       </DropdownMenuItem>
                     )}
                     <LockMenuItems
-                      lock={props.lock}
+                      isLocked={props.isLocked}
                       onLock={props.onLock}
                       onRemoveLock={props.onRemoveLock}
                     />

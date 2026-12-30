@@ -17,14 +17,12 @@ import { askToUnlock, checkIdleTime, useLocksStore } from "./store";
  */
 export function LockedNoteCard({
   note,
-  showsTitle,
   tagMap,
   picking,
   picked,
   onPick,
 }: {
   note: Note;
-  showsTitle: boolean;
   tagMap: Map<string, TagLabel>;
   picking?: boolean;
   picked?: boolean;
@@ -32,7 +30,7 @@ export function LockedNoteCard({
 }) {
   const router = useRouter();
   const href = `/notes/${note.id}`;
-  const title = showsTitle && hasTitle(note.title) ? note.title : "";
+  const title = hasTitle(note.title) ? note.title : "Locked note";
   const label = title ? `Locked note: ${title}` : "Locked note";
   return (
     <article
@@ -68,7 +66,7 @@ export function LockedNoteCard({
         <button
           type="button"
           className="nc-pick"
-          aria-label={`Select ${title || "locked note"}`}
+          aria-label={`Select ${title}`}
           aria-pressed={!!picked}
           onClick={(e) => {
             e.stopPropagation();
@@ -79,23 +77,40 @@ export function LockedNoteCard({
         </button>
       )}
       <div className="nc-in">
-        {title && <div className="nc-title">{title}</div>}
-        <div className="nc-covered" aria-hidden>
-          <div className="nc-frost">
-            {!title && <div className="nc-title">Aaaaaaaa</div>}
-            <div>Aaaaaaa aaaa aaaaaaaa</div>
-            <div>Aaaaa aaaaaaa</div>
+        <div className="nc-lock-row">
+          <Lock aria-hidden />
+          <div className="nc-glow">
+            <div className="nc-title" aria-hidden>
+              {title}
+            </div>
+            <div className="nc-title">{title}</div>
           </div>
-          <Lock />
         </div>
-        <CardTags tagIds={note.tagIds} tagMap={tagMap} />
-        {note.reminder && (
-          <div className="nc-foot">
-            <ReminderChip noteId={note.id} reminder={note.reminder} size="sm" />
+        <div className="nc-main">
+          <div className="nc-frost" aria-hidden>
+            Aaaaaaa aaaa aaaaaaaa
           </div>
-        )}
+          <div className="nc-row">
+            <div className="nc-frost" aria-hidden>
+              Aaaaa aaaaaaa
+            </div>
+            <CardTags tagIds={note.tagIds} tagMap={tagMap} />
+            <div className="nc-foot">
+              {note.reminder && (
+                <ReminderChip
+                  noteId={note.id}
+                  reminder={note.reminder}
+                  size="sm"
+                />
+              )}
+              {/* Keeps the height of a card that shows its date. */}
+              <span className="nc-date invisible" aria-hidden>
+                0
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
-      <span className="nc-shade" aria-hidden />
     </article>
   );
 }

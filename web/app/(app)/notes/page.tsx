@@ -31,8 +31,6 @@ import { Tip } from "@/components/ui/tooltip";
 import {
   askForPassword,
   canLockNotes,
-  fetchLockDefaults,
-  type LockOptions,
   lockNotes,
   offerPin,
   PIN_SETTINGS,
@@ -226,7 +224,7 @@ function NotesView({ tagId }: { tagId: string | null }) {
     mutationFn: async () => {
       if (!(await canLockNotes(queryClient, openPinSettings))) return null;
       const ids = chosen.filter((n) => !locks?.isLocked(n)).map((n) => n.id);
-      const tokens = await lockNotes(ids, await fetchLockDefaults(queryClient));
+      const tokens = await lockNotes(ids);
       return { ids, tokens };
     },
     onSuccess: (locked) => {
@@ -243,38 +241,24 @@ function NotesView({ tagId }: { tagId: string | null }) {
   });
   const removeChosenLocks = useMutation({
     mutationFn: async () => {
-      const before = chosen.map((note) => ({
-        id: note.id,
-        showTitle: !!locks?.showsTitle(note),
-      }));
+      const ids = chosen.map((note) => note.id);
       const token = await askForPassword({
         isForNotes: true,
-        title: `Remove ${before.length === 1 ? "lock" : "locks"}`,
-        passwordDescription: `${plural(before.length, "note")} will open without a password.`,
+        title: `Remove ${ids.length === 1 ? "lock" : "locks"}`,
+        passwordDescription: `${plural(ids.length, "note")} will open without a password.`,
         confirmLabel: "Remove lock",
       });
       if (!token) return null;
-      await removeLocks(
-        before.map(({ id }) => id),
-        token,
-      );
-      return before;
+      await removeLocks(ids, token);
+      return ids;
     },
-    onSuccess: (before) => {
-      if (!before) return;
-      for (const { id } of before) useLocksStore.getState().release(id);
+    onSuccess: (ids) => {
+      if (!ids) return;
+      for (const id of ids) useLocksStore.getState().release(id);
       refresh();
       list.stopPicking();
-      toast.success(`Lock removed from ${plural(before.length, "note")}`, {
-        undo: () =>
-          undoLockChange(() =>
-            eachLimited(
-              before,
-              ({ id, ...options }: { id: string } & LockOptions) =>
-                lockNotes([id], options),
-              1,
-            ),
-          ),
+      toast.success(`Lock removed from ${plural(ids.length, "note")}`, {
+        undo: () => undoLockChange(() => lockNotes(ids)),
       });
     },
     onError: () => toast.error("Error, try again later"),

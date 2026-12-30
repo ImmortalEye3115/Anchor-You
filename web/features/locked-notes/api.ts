@@ -1,11 +1,6 @@
 import { api } from "@/lib/api/client";
 import { unlockHeaders } from "@/lib/api/unlock-tokens";
 
-export interface LockOptions {
-  /** The title stays readable on the card, and a search finds it. */
-  showTitle: boolean;
-}
-
 type UnlockTokens = Record<string, string>;
 
 const NOTES_PER_REQUEST = 200;
@@ -14,7 +9,7 @@ const TOKENS_PER_REQUEST = 20;
 
 async function setLock(
   noteIds: string[],
-  lock: { isLocked: boolean } & Partial<LockOptions>,
+  isLocked: boolean,
   tokens?: UnlockTokens | string,
 ): Promise<UnlockTokens> {
   const size =
@@ -30,7 +25,7 @@ async function setLock(
           : [];
     const { unlockTokens } = await api
       .put("api/locks", {
-        json: { noteIds: batch, ...lock },
+        json: { noteIds: batch, isLocked },
         headers: unlockHeaders(sent),
       })
       .json<{ unlockTokens: UnlockTokens }>();
@@ -42,10 +37,9 @@ async function setLock(
 /** Returns what undoes it without the password, since the notes were open. */
 export function lockNotes(
   noteIds: string[],
-  options: LockOptions,
   token?: string,
 ): Promise<UnlockTokens> {
-  return setLock(noteIds, { isLocked: true, ...options }, token);
+  return setLock(noteIds, true, token);
 }
 
 /** Without tokens, only for notes that are unlocked in this tab. */
@@ -53,24 +47,5 @@ export async function removeLocks(
   noteIds: string[],
   tokens?: UnlockTokens | string,
 ): Promise<void> {
-  await setLock(noteIds, { isLocked: false }, tokens);
-}
-
-interface AccountPreferences {
-  lockShowsTitle: boolean;
-}
-
-export async function getLockDefaults(): Promise<LockOptions> {
-  const saved = await api.get("api/preferences").json<AccountPreferences>();
-  return {
-    showTitle: saved.lockShowsTitle,
-  };
-}
-
-export async function saveLockDefaults(options: LockOptions): Promise<void> {
-  await api.patch("api/preferences", {
-    json: {
-      lockShowsTitle: options.showTitle,
-    },
-  });
+  await setLock(noteIds, false, tokens);
 }

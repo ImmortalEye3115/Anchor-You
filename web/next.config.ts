@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   experimental: {
     proxyClientMaxBodySize: "50mb",
   },
+  // Before any page loads, so a bookmark of "/" gets the icon of the notes.
+  redirects: async () => [
+    { source: "/", destination: "/notes", permanent: false },
+  ],
   rewrites: async () => {
     const serverUrl = process.env.SERVER_URL || "http://127.0.0.1:3001";
     return [

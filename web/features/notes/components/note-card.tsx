@@ -16,7 +16,7 @@ import { deltaToBlocks, type NoteBlock } from "../note-blocks";
 import { hasTitle } from "../title";
 import type { Note } from "../types";
 import { CardTags } from "./card-tags";
-import { NoteBody } from "./note-body";
+import { countCardRows, NoteBody } from "./note-body";
 import { ReminderChip } from "./reminder-chip";
 
 export type CardLayout = "masonry" | "grid" | "list";
@@ -98,6 +98,12 @@ export const NoteCard = React.memo(function NoteCard({
   const title = hasTitle(note.title) ? note.title : "";
   const label = title || "Untitled";
   const isList = layout === "list";
+  // Runs on behind the tags and the date, down to the edge of the card.
+  const rowCount = countCardRows(blocks);
+  const isLong = !isList && rowCount > ROW_LIMIT[layout];
+  const hasTags = note.tagIds?.some((id) => tagMap.has(id));
+  const maxRows =
+    ROW_LIMIT[layout] + (isLong ? (hasTags && note.reminder ? 3 : 2) : 0);
   const pictureIds = note.imagePreviewIds ?? [];
   const attachmentCount = note.attachmentCount ?? 0;
   const loadPictures = useNearScreen(cardRef, pictureIds.length > 0);
@@ -246,23 +252,25 @@ export const NoteCard = React.memo(function NoteCard({
       )}
       <div className="nc-in">
         {title && <div className="nc-title">{title}</div>}
-        <NoteBody
-          ref={bodyRef}
-          blocks={blocks}
-          variant="card"
-          maxRows={ROW_LIMIT[layout]}
-        />
-        {isList ? (
+        <div
+          className={isList ? "contents" : cn("nc-main", isLong && "long")}
+          style={
+            {
+              "--rows-short": Math.max(0, maxRows - rowCount),
+            } as React.CSSProperties
+          }
+        >
+          <NoteBody
+            ref={bodyRef}
+            blocks={blocks}
+            variant="card"
+            maxRows={maxRows}
+          />
           <div className="nc-row">
             <CardTags tagIds={note.tagIds} tagMap={tagMap} />
             {footer}
           </div>
-        ) : (
-          <>
-            <CardTags tagIds={note.tagIds} tagMap={tagMap} />
-            {footer}
-          </>
-        )}
+        </div>
       </div>
       {isList && pictureIds.length > 0 && (
         <div className="nc-thumb">

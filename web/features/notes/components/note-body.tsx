@@ -11,6 +11,18 @@ import {
 
 const CARD_CODE_LINES = 3;
 
+/** How many rows a note would take on a card with room for all of them. */
+export const countCardRows = (blocks: NoteBlock[]): number =>
+  cardRows(blocks).length;
+
+// Cards show the note's pictures on their own.
+const cardRows = (blocks: NoteBlock[], keepsEmptyLines = false): Row[] =>
+  foldTickedItems(
+    blocks.filter(
+      (b) => !b.media && (keepsEmptyLines || b.runs.some((r) => r.text.trim())),
+    ),
+  );
+
 type ListKind = "check" | "bullet" | "ordered";
 type Row = NoteBlock | DoneRow;
 type Segment =
@@ -51,15 +63,14 @@ export function NoteBody({
   ref,
 }: NoteBodyProps) {
   const card = variant === "card";
-  // Cards show the note's pictures on their own.
-  const shown = blocks.filter(
-    (b) =>
-      !(card && b.media) &&
-      (keepsEmptyLines ||
-        (b.type === "code" && !card) ||
-        b.runs.some((r) => r.text.trim())),
-  );
-  let rows: Row[] = card ? foldTickedItems(shown) : shown;
+  let rows: Row[] = card
+    ? cardRows(blocks, keepsEmptyLines)
+    : blocks.filter(
+        (b) =>
+          keepsEmptyLines ||
+          b.type === "code" ||
+          b.runs.some((r) => r.text.trim()),
+      );
   const truncated = rows.length > maxRows;
   rows = rows.slice(0, maxRows);
 

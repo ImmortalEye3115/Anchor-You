@@ -3,7 +3,6 @@ import {
   IsArray,
   IsBoolean,
   IsNotEmpty,
-  IsOptional,
   IsString,
 } from 'class-validator';
 import { BULK_MAX_NOTE_IDS } from '../../notes/constants/notes.constants';
@@ -17,8 +16,4 @@ export class SetLockDto {
 
   @IsBoolean()
   isLocked: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  showTitle?: boolean;
 }

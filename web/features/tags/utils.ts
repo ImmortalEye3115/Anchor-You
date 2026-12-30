@@ -4,13 +4,12 @@ import { TAG_COLORS } from "@/lib/design/tokens";
 type TagColor = (typeof TAG_COLORS)[number];
 
 /**
- * Tags that lock a note and keep the choices for it. No list of tags shows
- * them. The names must match the server's `LOCK_TAGS` and the mobile app's.
+ * Tags that lock a note. No list of tags shows them. The names must match the server's `LOCK_TAGS` and the mobile app's.
  */
 export const LOCK_TAG_NAMES = {
   lock: "Hidden (Anchor You)",
+  // From before; nothing sets them any more, but they still aren’t for lists.
   showTitle: "Show title (Anchor You)",
-  // From before; nothing sets it any more, but it still isn’t for lists.
   searchable: "Searchable (Anchor You)",
 } as const;
 

@@ -20,10 +20,21 @@ export function countThatFit(
   return count;
 }
 
-/** The fewest rows for `cells`, then the fewest columns that keep to them. */
-export function gridFor(cells: number, most: number) {
-  const rows = Math.ceil(cells / Math.max(1, most));
-  return { rows, columns: Math.ceil(cells / rows) };
+/**
+ * The fewest rows for `buttons` and the end, then the fewest columns that keep
+ * to them. `endCells` tells how many of a row's columns the end takes.
+ */
+export function gridFor(
+  buttons: number,
+  most: number,
+  endCells: (columns: number) => number,
+) {
+  let columns = Math.max(1, most);
+  const rowsWith = (count: number) =>
+    Math.ceil((buttons + endCells(count)) / count);
+  const rows = rowsWith(columns);
+  while (columns > 1 && rowsWith(columns - 1) === rows) columns--;
+  return { rows, columns };
 }
 
 /**
@@ -46,11 +57,13 @@ export function useToolbarFit(
     const tools = el?.querySelector<HTMLElement>(".tb-tools");
     const end = el?.querySelector<HTMLElement>(".tb-end");
     if (!el || !tools || !end) return;
-    let lastWidth = -1;
+    const children = [...tools.children] as HTMLElement[];
+    // The buttons grow on phones, and not always together with the bar.
+    const sizes = () =>
+      [el.clientWidth, end.offsetWidth, children[0]?.offsetWidth].join();
+    let lastSizes = "";
     const arrange = () => {
-      if (el.clientWidth === lastWidth) return;
-      lastWidth = el.clientWidth;
-      const children = [...tools.children] as HTMLElement[];
+      if (sizes() === lastSizes) return;
       for (const child of children) child.hidden = false;
       // Their own widths, as one row would have them.
       el.dataset.measuring = "";
@@ -78,17 +91,22 @@ export function useToolbarFit(
         countThatFit(items, room - (endWidth - moreWidth) - GAP) ===
         items.length;
       setIsTight(!isAll);
+      lastSizes = sizes();
       if (isAll) return;
       if (isExpanded) {
         const buttons = items.filter(({ isDivider }) => !isDivider);
         const widest = Math.max(...buttons.map(({ width }) => width));
-        const { rows, columns } = gridFor(
-          // The end takes the place of two.
-          buttons.length + 2,
-          Math.floor((room + GAP) / (widest + GAP)),
+        const most = Math.floor((room + GAP) / (widest + GAP));
+        const { rows, columns } = gridFor(buttons.length, most, (count) =>
+          // Of the row, whose cells are wider than the buttons.
+          Math.ceil((endWidth + GAP) / ((room + GAP) / count)),
         );
         el.style.setProperty("--tb-rows", String(rows));
         el.style.setProperty("--tb-columns", String(columns));
+        el.style.setProperty(
+          "--tb-end",
+          String(Math.ceil((endWidth + GAP) / ((room + GAP) / columns))),
+        );
         return;
       }
       const count = countThatFit(items, room - endWidth - GAP);
@@ -98,7 +116,7 @@ export function useToolbarFit(
     };
     arrange();
     const observer = new ResizeObserver(arrange);
-    observer.observe(el);
+    for (const part of [el, end, children[0]]) if (part) observer.observe(part);
     return () => observer.disconnect();
   }, [bar, isExpanded, contents]);
 

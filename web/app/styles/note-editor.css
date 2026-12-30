@@ -151,7 +151,7 @@ mark.hl {
 }
 .tb[data-expanded] .tb-end {
   grid-row: 1;
-  grid-column: -3 / -1;
+  grid-column: calc(-1 - var(--tb-end)) / -1;
   /* Where they are in one row, so a second click needs no aiming. */
   justify-content: flex-end;
   width: 100%;

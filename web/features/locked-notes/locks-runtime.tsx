@@ -5,7 +5,6 @@ import * as React from "react";
 import { toast } from "@/components/ui/toast";
 import { hasUnsentText, savesSettled } from "@/features/notes/save-queues";
 import type { Note } from "@/features/notes/types";
-import { useLockReader } from "@/features/tags/hooks";
 import { dropUnlockToken } from "@/lib/api/unlock-tokens";
 import { plural } from "@/lib/utils";
 import { PasswordDialog } from "./password-dialog";
@@ -26,19 +25,12 @@ const CLOSING_TIME = 1500;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-type ShowsTitle = (note: Note) => boolean;
-
-/** Takes the note's words out of the page's memory, but a title that shows. */
-function forgetText(
-  queryClient: QueryClient,
-  noteId: string,
-  showsTitle: ShowsTitle,
-) {
+/** Takes the note's words out of the page's memory, all but the title. */
+function forgetText(queryClient: QueryClient, noteId: string) {
   const cover = (note: Note): Note =>
     note.id === noteId
       ? {
           ...note,
-          title: showsTitle(note) ? note.title : "",
           content: null,
           attachmentCount: 0,
           imagePreviewIds: [],
@@ -52,13 +44,9 @@ function forgetText(
     queryClient.removeQueries({ queryKey: [key, noteId], type: "inactive" });
 }
 
-async function closeLocked(
-  queryClient: QueryClient,
-  noteId: string,
-  showsTitle: ShowsTitle,
-) {
+async function closeLocked(queryClient: QueryClient, noteId: string) {
   const isLockedStill = () => !useLocksStore.getState().unlocked.has(noteId);
-  forgetText(queryClient, noteId, showsTitle);
+  forgetText(queryClient, noteId);
   void queryClient.invalidateQueries({ queryKey: ["notes"] });
   do {
     await wait(CLOSING_TIME);
@@ -66,7 +54,7 @@ async function closeLocked(
   } while (hasUnsentText(noteId));
   if (!isLockedStill()) return;
   dropUnlockToken(noteId);
-  forgetText(queryClient, noteId, showsTitle);
+  forgetText(queryClient, noteId);
   void queryClient.invalidateQueries({ queryKey: ["notes"] });
 }
 
@@ -88,22 +76,8 @@ export function LocksRuntime() {
   const hasUnlocked = useLocksStore((s) => s.unlocked.size > 0);
   const isLockingSoon = useLocksStore((s) => s.isLockingSoon);
 
-  const locks = useLockReader();
-  const locksRef = React.useRef(locks);
-  React.useLayoutEffect(() => {
-    locksRef.current = locks;
-  });
-
   React.useEffect(
-    () =>
-      onRelock(
-        (noteId) =>
-          void closeLocked(
-            queryClient,
-            noteId,
-            (note) => !!locksRef.current?.showsTitle(note),
-          ),
-      ),
+    () => onRelock((noteId) => void closeLocked(queryClient, noteId)),
     [queryClient],
   );
 

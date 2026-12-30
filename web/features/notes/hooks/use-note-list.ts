@@ -81,14 +81,14 @@ export function useNoteList(
   const lastPick = React.useRef<string | null>(null);
 
   const term = searchedQuery.trim().toLowerCase();
-  // A locked note is found by a title that shows, never by its text, which
-  // would tell what is in it.
+  // A locked note is found by its title, never by its text, which would tell
+  // what is in it.
   const findLocked = React.useCallback(
     (note: Note) =>
       !locks
         ? false
         : locks.isLocked(note)
-          ? locks.showsTitle(note) && note.title.toLowerCase().includes(term)
+          ? note.title.toLowerCase().includes(term)
           : null,
     [locks, term],
   );

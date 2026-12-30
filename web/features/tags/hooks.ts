@@ -21,15 +21,8 @@ function listedTags(tags: Tag[]): Tag[] {
   return tags.filter((tag) => !isLockTag(tag));
 }
 
-type LockTagIds = Record<"lock" | "showTitle", string | undefined>;
-
-const lockTagIds = (tags: Tag[]): LockTagIds => {
-  const idOf = (name: string) => tags.find((tag) => tag.name === name)?.id;
-  return {
-    lock: idOf(LOCK_TAG_NAMES.lock),
-    showTitle: idOf(LOCK_TAG_NAMES.showTitle),
-  };
-};
+const lockTagId = (tags: Tag[]): string | null =>
+  tags.find((tag) => tag.name === LOCK_TAG_NAMES.lock)?.id ?? null;
 
 export function useTags() {
   return useQuery({
@@ -43,7 +36,6 @@ type Tagged = { tagIds?: string[] };
 
 export interface LockReader {
   isLocked: (note: Tagged) => boolean;
-  showsTitle: (note: Tagged) => boolean;
 }
 
 /**
@@ -54,22 +46,14 @@ export function useLockReader(): LockReader | undefined {
   const { data, isError } = useQuery({
     queryKey: ["tags"],
     queryFn: getTags,
-    select: lockTagIds,
+    select: lockTagId,
   });
   return useMemo(() => {
-    if (!data) {
+    if (data === undefined) {
       if (!isError) return undefined;
-      return {
-        isLocked: (note) => !!note.tagIds?.length,
-        showsTitle: () => false,
-      };
+      return { isLocked: (note) => !!note.tagIds?.length };
     }
-    const has = (id: string | undefined) => (note: Tagged) =>
-      !!id && !!note.tagIds?.includes(id);
-    return {
-      isLocked: has(data.lock),
-      showsTitle: has(data.showTitle),
-    };
+    return { isLocked: (note) => !!data && !!note.tagIds?.includes(data) };
   }, [data, isError]);
 }
 

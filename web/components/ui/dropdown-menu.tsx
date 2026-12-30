@@ -92,35 +92,12 @@ function DropdownMenuLabel({
 }
 
 /** A switch in a menu, which stays open to show the change. */
-function DropdownMenuSwitchItem({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem>) {
-  return (
-    <DropdownMenuPrimitive.CheckboxItem
-      className={cn(menuItem, "group justify-between", className)}
-      onSelect={(e) => e.preventDefault()}
-      {...props}
-    >
-      {children}
-      <span
-        aria-hidden
-        className="relative ml-4 h-5 w-8.5 flex-none rounded-pill bg-[color-mix(in_srgb,var(--muted-foreground)_75%,var(--card))] transition-colors duration-(--duration-fade) group-data-[state=checked]:bg-accent-strong"
-      >
-        <span className="absolute top-0.5 left-0.5 size-4 rounded-full bg-knob shadow-knob transition-transform duration-(--duration-move) ease-standard group-data-[state=checked]:translate-x-3.5" />
-      </span>
-    </DropdownMenuPrimitive.CheckboxItem>
-  );
-}
-
 export {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSwitchItem,
   DropdownMenuTrigger,
   menuItem,
 };

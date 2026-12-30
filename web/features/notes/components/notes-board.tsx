@@ -125,7 +125,6 @@ export const NotesBoard = React.forwardRef<HTMLDivElement, NotesBoardProps>(
                       <LockedNoteCard
                         key={note.id}
                         note={note}
-                        showsTitle={locks.showsTitle(note)}
                         tagMap={tagMap}
                         picking={picking}
                         picked={picked.has(note.id)}

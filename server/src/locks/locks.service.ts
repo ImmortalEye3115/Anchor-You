@@ -88,7 +88,7 @@ export class LocksService {
 
     const wanted: Record<LockTag, boolean> = {
       lock: dto.isLocked,
-      showTitle: dto.isLocked && !!dto.showTitle,
+      showTitle: false,
       searchable: false,
     };
     if (noteIds.length) {

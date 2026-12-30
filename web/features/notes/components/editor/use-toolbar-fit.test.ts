@@ -15,8 +15,8 @@ describe("fitting a toolbar", () => {
   });
 
   it("evens out the rows", () => {
-    expect(gridFor(21, 8)).toEqual({ rows: 3, columns: 7 });
-    expect(gridFor(20, 16)).toEqual({ rows: 2, columns: 10 });
-    expect(gridFor(6, 8)).toEqual({ rows: 1, columns: 6 });
+    expect(gridFor(19, 8, () => 2)).toEqual({ rows: 3, columns: 7 });
+    expect(gridFor(18, 16, () => 2)).toEqual({ rows: 2, columns: 10 });
+    expect(gridFor(4, 8, () => 2)).toEqual({ rows: 1, columns: 6 });
   });
 });

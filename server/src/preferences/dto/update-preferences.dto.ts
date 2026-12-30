@@ -1,11 +1,6 @@
-import { IsBoolean, IsInt, IsOptional, Matches, Min } from 'class-validator';
+import { IsInt, IsOptional, Matches, Min } from 'class-validator';
 
 export class UpdatePreferencesDto {
-  /** Whether a note that gets locked keeps its title in sight. */
-  @IsOptional()
-  @IsBoolean()
-  lockShowsTitle?: boolean;
-
   /** A color, or `anchor` for Anchor's own look; null for the app's default. */
   @IsOptional()
   @Matches(/^(#[0-9A-F]{6}|anchor)$/)

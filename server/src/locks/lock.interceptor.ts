@@ -21,7 +21,7 @@ const isNote = (value: unknown): value is NoteLike =>
   Array.isArray((value as NoteLike).tagIds) &&
   typeof (value as NoteLike).title === 'string';
 
-/** Leaves the words and pictures of locked notes out of every answer. */
+/** Leaves all but the titles of locked notes out of every answer. */
 @Injectable()
 export class LockInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -60,10 +60,8 @@ export function cover(value: unknown, access: LockAccess): unknown {
   ) {
     return value;
   }
-  const { showTitle } = access.tagIds;
   return {
     ...value,
-    title: showTitle && value.tagIds.includes(showTitle) ? value.title : '',
     content: null,
     attachmentCount: 0,
     imagePreviewIds: [],
@@ -78,12 +76,7 @@ function mayBeFound(
   access: LockAccess,
 ): boolean {
   if (!isNote(value) || !isLocked(value, access)) return true;
-  const { showTitle } = access.tagIds;
-  return (
-    !!showTitle &&
-    value.tagIds.includes(showTitle) &&
-    value.title.toLowerCase().includes(search.toLowerCase())
-  );
+  return value.title.toLowerCase().includes(search.toLowerCase());
 }
 
 function coverConflict(error: unknown, access: LockAccess): unknown {
