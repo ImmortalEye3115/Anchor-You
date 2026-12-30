@@ -104,7 +104,12 @@ const _secret = Note(
   content: 'A trip to Lisbon',
   tagIds: ['h'],
 );
-const _untitled = Note(id: 'n3', content: 'A trip to Lisbon', tagIds: ['h']);
+const _untitled = Note(
+  id: 'n3',
+  title: '',
+  content: 'A trip to Lisbon',
+  tagIds: ['h'],
+);
 
 void main() {
   setUpAll(() => registerFallbackValue(_lockTag));
